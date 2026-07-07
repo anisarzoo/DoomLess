@@ -67,6 +67,7 @@ class DoomLessApp extends ConsumerWidget {
 
     return MaterialApp(
       title: 'DoomLess',
+      debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       home: homeScreen,
     );

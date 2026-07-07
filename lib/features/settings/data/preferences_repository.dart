@@ -12,6 +12,10 @@ class PreferencesRepository {
   static const _bedtimeMinuteKey = 'bedtimeMinute';
   static const _lastReflectionDateKey = 'lastReflectionDate';
   
+  static const _isManualSunsetActiveKey = 'isManualSunsetActive';
+  static const _manualSunsetStartTimeKey = 'manualSunsetStartTime';
+  static const _sunsetDurationMinutesKey = 'sunsetDurationMinutes';
+  
   static const _moduleVisualKey = 'moduleVisual';
   static const _moduleInteractionKey = 'moduleInteraction';
   static const _moduleAudioKey = 'moduleAudio';
@@ -56,6 +60,30 @@ class PreferencesRepository {
   Future<void> clearBedtime() async {
     await _prefs.remove(_bedtimeHourKey);
     await _prefs.remove(_bedtimeMinuteKey);
+  }
+
+  bool get isManualSunsetActive => _prefs.getBool(_isManualSunsetActiveKey) ?? false;
+
+  DateTime? getManualSunsetStartTime() {
+    final ms = _prefs.getInt(_manualSunsetStartTimeKey);
+    if (ms == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  int get sunsetDurationMinutes => _prefs.getInt(_sunsetDurationMinutesKey) ?? 90;
+
+  Future<void> setSunsetDurationMinutes(int minutes) async {
+    await _prefs.setInt(_sunsetDurationMinutesKey, minutes);
+  }
+
+  Future<void> startManualSunset() async {
+    await _prefs.setBool(_isManualSunsetActiveKey, true);
+    await _prefs.setInt(_manualSunsetStartTimeKey, DateTime.now().millisecondsSinceEpoch);
+  }
+
+  Future<void> stopManualSunset() async {
+    await _prefs.setBool(_isManualSunsetActiveKey, false);
+    await _prefs.remove(_manualSunsetStartTimeKey);
   }
 
   bool isModuleEnabled(String moduleKey) {

@@ -303,6 +303,42 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
                           color: intensity > 0 ? primaryColor : Colors.white70,
                         ),
                       ),
+                      const SizedBox(height: 32),
+                      if (intensity == 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: FilledButton(
+                            onPressed: () {
+                              ref.read(sunsetEngineProvider.notifier).startManualSunset();
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: ColorTokens.primaryAccent,
+                              minimumSize: const Size(double.infinity, 64),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                            ),
+                            child: const Text('Start Sunset Now', style: TextStyle(color: ColorTokens.background, fontWeight: FontWeight.bold, fontSize: 18)),
+                          ),
+                        )
+                      else
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: OutlinedButton(
+                            onPressed: () {
+                              ref.read(sunsetEngineProvider.notifier).stopManualSunset();
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: ColorTokens.textPrimary,
+                              side: const BorderSide(color: Colors.white24, width: 2),
+                              minimumSize: const Size(double.infinity, 64),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                            ),
+                            child: const Text('Stop Wind-Down', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                          ),
+                        ),
                       const SizedBox(height: 16),
                       Center(
                         child: ActionChip(
