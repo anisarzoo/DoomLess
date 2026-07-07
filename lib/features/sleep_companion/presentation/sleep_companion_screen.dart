@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vibration/vibration.dart';
+import 'package:doomless/features/settings/data/preferences_repository.dart';
+import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 
 class SleepCompanionScreen extends ConsumerStatefulWidget {
   const SleepCompanionScreen({super.key});
@@ -115,10 +117,9 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen> wit
                 opacity: 0.1, // Very faded to prevent distraction
                 child: IconButton(
                   icon: const Icon(Icons.close),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Sunset is complete. Goodnight.')),
-                    );
+                  onPressed: () async {
+                    await ref.read(preferencesRepositoryProvider).clearBedtime();
+                    ref.invalidate(sunsetEngineProvider);
                   },
                 ),
               ),

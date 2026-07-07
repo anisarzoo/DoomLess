@@ -18,6 +18,14 @@ class SunsetAccessibilityService : AccessibilityService() {
 
     private var windowManager: WindowManager? = null
     private var overlayView: FrameLayout? = null
+    private var sharedPrefs: android.content.SharedPreferences? = null
+
+    private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
+        if (key == "flutter.sunset_intensity") {
+            val intensityStr = prefs.getString(key, "0.0") ?: "0.0"
+            setSunsetIntensity(intensityStr.toDoubleOrNull() ?: 0.0)
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -25,6 +33,12 @@ class SunsetAccessibilityService : AccessibilityService() {
         Log.d(TAG, "Service connected")
         
         setupOverlay()
+
+        sharedPrefs = getSharedPreferences("FlutterSharedPreferences", android.content.Context.MODE_PRIVATE)
+        sharedPrefs?.registerOnSharedPreferenceChangeListener(prefListener)
+        
+        val initialStr = sharedPrefs?.getString("flutter.sunset_intensity", "0.0") ?: "0.0"
+        setSunsetIntensity(initialStr.toDoubleOrNull() ?: 0.0)
     }
 
     private fun setupOverlay() {
@@ -70,6 +84,7 @@ class SunsetAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        sharedPrefs?.unregisterOnSharedPreferenceChangeListener(prefListener)
         if (overlayView != null) {
             try {
                 windowManager?.removeView(overlayView)

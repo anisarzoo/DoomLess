@@ -46,6 +46,11 @@ class PreferencesRepository {
     await _prefs.setInt(_bedtimeHourKey, hour);
     await _prefs.setInt(_bedtimeMinuteKey, minute);
   }
+
+  Future<void> clearBedtime() async {
+    await _prefs.remove(_bedtimeHourKey);
+    await _prefs.remove(_bedtimeMinuteKey);
+  }
 }
 
 @Riverpod(keepAlive: true)

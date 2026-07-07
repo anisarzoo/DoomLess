@@ -28,5 +28,15 @@ class MainActivity: FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.doomless.app/accessibility").setMethodCallHandler { call, result ->
+            if (call.method == "openAccessibilitySettings") {
+                val intent = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                startActivity(intent)
+                result.success(true)
+            } else {
+                result.notImplemented()
+            }
+        }
     }
 }

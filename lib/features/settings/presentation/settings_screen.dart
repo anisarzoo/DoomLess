@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
@@ -52,10 +53,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const Divider(),
           ListTile(
+            leading: const Icon(Icons.accessibility_new),
+            title: const Text('System Permissions'),
+            subtitle: const Text('Enable DoomLess to dim your screen'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              const platform = MethodChannel('com.doomless.app/accessibility');
+              platform.invokeMethod('openAccessibilitySettings');
+            },
+          ),
+          ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('About DoomLess'),
             subtitle: const Text('The science of gentle disengagement.'),
-            onTap: () {},
+            onTap: () {
+              showAboutDialog(
+                context: context,
+                applicationName: 'DoomLess',
+                applicationVersion: '1.0.0 MVP',
+                applicationLegalese: '© 2026 The DoomLess Team',
+                children: [
+                  const SizedBox(height: 16),
+                  const Text(
+                    'DoomLess is a digital sleep-readiness app that gradually and scientifically makes the phone boring and unstimulating before bedtime — without hard lockouts or shame-based time restrictions.',
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
