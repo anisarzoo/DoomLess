@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
@@ -93,7 +94,11 @@ void onStart(ServiceInstance service) async {
       } else if (diffMinutes > sunsetDurationMinutes || diffMinutes <= -120) {
         progress = 0.0;
       } else {
-        progress = 1.0 - (diffMinutes / sunsetDurationMinutes);
+        final k = 0.1;
+        final t0 = sunsetDurationMinutes / 2;
+        final t = sunsetDurationMinutes - diffMinutes;
+        
+        progress = 1 / (1 + math.exp(-k * (t - t0)));
         progress = progress.clamp(0.0, 1.0);
       }
 

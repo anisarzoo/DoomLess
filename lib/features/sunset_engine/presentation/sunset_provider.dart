@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 
@@ -12,7 +13,7 @@ class SunsetEngine extends _$SunsetEngine {
   @override
   double build() {
     _startTimer();
-    
+
     ref.onDispose(() {
       _timer?.cancel();
     });
@@ -40,9 +41,9 @@ class SunsetEngine extends _$SunsetEngine {
 
     // Handle crossing midnight
     if (targetMinutes < 12 * 60 && nowMinutes > 12 * 60) {
-       targetMinutes += 24 * 60;
+      targetMinutes += 24 * 60;
     } else if (nowMinutes < 12 * 60 && targetMinutes > 12 * 60) {
-       targetMinutes -= 24 * 60;
+      targetMinutes -= 24 * 60;
     }
 
     final diffMinutes = targetMinutes - nowMinutes;
@@ -53,7 +54,11 @@ class SunsetEngine extends _$SunsetEngine {
     } else if (diffMinutes > _sunsetDurationMinutes || diffMinutes <= -120) {
       return 0.0;
     } else {
-      final progress = 1.0 - (diffMinutes / _sunsetDurationMinutes);
+      final k = 0.1;
+      final t0 = _sunsetDurationMinutes / 2;
+      final t = _sunsetDurationMinutes - diffMinutes;
+
+      final progress = 1 / (1 + math.exp(-k * (t - t0)));
       return progress.clamp(0.0, 1.0);
     }
   }
