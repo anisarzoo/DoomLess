@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AccessibilityChannel {
@@ -13,6 +14,18 @@ class AccessibilityChannel {
       return true;
     } catch (e) {
       log("Failed to set sunset intensity: $e");
+      return false;
+    }
+  }
+
+  /// Checks if the Accessibility Service is enabled in Android settings
+  static Future<bool> isAccessibilityEnabled() async {
+    try {
+      const platform = MethodChannel('com.doomless.app/accessibility');
+      final result = await platform.invokeMethod<bool>('isAccessibilityEnabled');
+      return result ?? false;
+    } catch (e) {
+      log("Failed to check accessibility status: $e");
       return false;
     }
   }

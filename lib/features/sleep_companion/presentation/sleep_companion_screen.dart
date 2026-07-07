@@ -48,12 +48,13 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen> wit
 
   Future<void> _triggerHeartbeat() async {
     final hasVibrator = await Vibration.hasVibrator();
-    if (hasVibrator) {
+    if (hasVibrator == true) {
       final hasCustom = await Vibration.hasCustomVibrationsSupport();
-      if (hasCustom) {
-        Vibration.vibrate(duration: 50, amplitude: 30);
+      if (hasCustom == true) {
+        // Organic double thump (lub-dub)
+        Vibration.vibrate(pattern: [0, 40, 150, 50], intensities: [0, 30, 0, 60]);
       } else {
-        Vibration.vibrate(duration: 50);
+        Vibration.vibrate(pattern: [0, 40, 150, 50]);
       }
     }
   }

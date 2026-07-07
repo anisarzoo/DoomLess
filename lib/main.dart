@@ -14,9 +14,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   final prefs = await SharedPreferences.getInstance();
-  
-  // Force reset for testing so the user sees the Onboarding & Permissions flow!
-  await prefs.clear();
 
   try {
     await initializeService();

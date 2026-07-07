@@ -34,6 +34,14 @@ class MainActivity: FlutterActivity() {
                 val intent = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
                 startActivity(intent)
                 result.success(true)
+            } else if (call.method == "isAccessibilityEnabled") {
+                val am = getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
+                val enabledServices = android.provider.Settings.Secure.getString(
+                    contentResolver,
+                    android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                )
+                val isEnabled = enabledServices?.contains(packageName) == true
+                result.success(isEnabled)
             } else {
                 result.notImplemented()
             }

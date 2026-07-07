@@ -30,10 +30,15 @@ class AppTheme {
         ),
       ),
       appBarTheme: const AppBarTheme(
-        backgroundColor: ColorTokens.background,
+        backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: TextStyles.displayMedium,
+        titleTextStyle: TextStyle(
+          fontFamily: 'Fraunces',
+          fontSize: 24,
+          fontWeight: FontWeight.bold,
+          color: ColorTokens.textPrimary,
+        ),
         iconTheme: IconThemeData(color: ColorTokens.textPrimary),
       ),
     );
