@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_description">DoomLess requires accessibility service to apply calming interventions during your sleep wind-down.</string>
+</resources>

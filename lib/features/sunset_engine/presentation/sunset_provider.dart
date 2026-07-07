@@ -1,0 +1,71 @@
+import 'dart:async';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:doomless/features/settings/data/preferences_repository.dart';
+
+part 'sunset_provider.g.dart';
+
+@riverpod
+class SunsetEngine extends _$SunsetEngine {
+  Timer? _timer;
+  static const int _sunsetDurationMinutes = 90;
+
+  @override
+  double build() {
+    _startTimer();
+    
+    ref.onDispose(() {
+      _timer?.cancel();
+    });
+
+    return _calculateProgress();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      final progress = _calculateProgress();
+      if (state != progress) {
+        state = progress;
+      }
+    });
+  }
+
+  double _calculateProgress() {
+    final bedtime = ref.read(preferencesRepositoryProvider).getBedtime();
+    if (bedtime == null) return 0.0;
+
+    final now = DateTime.now();
+    final nowMinutes = now.hour * 60 + now.minute;
+    var targetMinutes = bedtime.hour * 60 + bedtime.minute;
+
+    // Handle crossing midnight
+    if (targetMinutes < 12 * 60 && nowMinutes > 12 * 60) {
+       targetMinutes += 24 * 60;
+    } else if (nowMinutes < 12 * 60 && targetMinutes > 12 * 60) {
+       targetMinutes -= 24 * 60;
+    }
+
+    final diffMinutes = targetMinutes - nowMinutes;
+
+    if (diffMinutes <= 0 && diffMinutes > -120) {
+      // Up to 2 hours after bedtime, stay at 1.0
+      return 1.0;
+    } else if (diffMinutes > _sunsetDurationMinutes || diffMinutes <= -120) {
+      return 0.0;
+    } else {
+      final progress = 1.0 - (diffMinutes / _sunsetDurationMinutes);
+      return progress.clamp(0.0, 1.0);
+    }
+  }
+
+  void setProgress(double progress) {
+    if (progress >= 0.0 && progress <= 1.0) {
+      state = progress;
+    }
+  }
+
+  void stopSunset() {
+    _timer?.cancel();
+    state = 0.0;
+  }
+}
