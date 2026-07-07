@@ -10,6 +10,7 @@ import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/settings/presentation/settings_screen.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
+import 'package:doomless/features/sleep_companion/presentation/sleep_companion_screen.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -18,7 +19,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTickerProviderStateMixin {
+class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller;
   bool _hasAccessibilityPermission = true;
   Timer? _timer;
@@ -26,6 +27,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 8),
@@ -49,7 +51,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkPermissions();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     _timer?.cancel();
     super.dispose();
@@ -80,6 +90,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
       return "Sunset begins in ${hours}h ${minutes}m";
     }
     return "Sunset begins in ${minutes}m";
+  }
+
+  bool _isMorning() {
+    final now = DateTime.now();
+    return now.hour >= 5 && now.hour < 12;
   }
 
   Future<void> _pickBedtime(BuildContext context, DateTime? currentBedtime) async {
@@ -172,6 +187,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
     final timeString = bedtime != null 
         ? TimeOfDay.fromDateTime(bedtime).format(context)
         : 'Not set';
+
+    final isCognitiveEnabled = ref.watch(preferencesRepositoryProvider).isCognitiveModuleEnabled;
+    if (intensity >= 1.0 && isCognitiveEnabled) {
+      return const SleepCompanionScreen();
+    }
 
     final primaryColor = Theme.of(context).colorScheme.primary;
 
@@ -293,6 +313,38 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
                           onPressed: () => _pickBedtime(context, bedtime),
                         ),
                       ),
+                      if (intensity == 0 && _isMorning()) ...[
+                        const SizedBox(height: 32),
+                        Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: ColorTokens.success.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: ColorTokens.success.withValues(alpha: 0.3)),
+                          ),
+                          child: Column(
+                            children: [
+                              const Icon(Icons.wb_twilight, color: ColorTokens.success, size: 32),
+                              const SizedBox(height: 12),
+                              Text(
+                                "Good morning.",
+                                style: GoogleFonts.fraunces(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: ColorTokens.success,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                "Every sunset brings a new dawn. You successfully gave your brain a break last night.",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: ColorTokens.textSecondary),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const Spacer(),
                     ],
                   ),

@@ -11,6 +11,12 @@ class PreferencesRepository {
   static const _bedtimeHourKey = 'bedtimeHour';
   static const _bedtimeMinuteKey = 'bedtimeMinute';
   static const _lastReflectionDateKey = 'lastReflectionDate';
+  
+  static const _moduleVisualKey = 'moduleVisual';
+  static const _moduleInteractionKey = 'moduleInteraction';
+  static const _moduleAudioKey = 'moduleAudio';
+  static const _moduleHapticKey = 'moduleHaptic';
+  static const _moduleCognitiveKey = 'moduleCognitive';
 
   bool get isOnboardingComplete => _prefs.getBool(_onboardingCompleteKey) ?? false;
 
@@ -51,6 +57,26 @@ class PreferencesRepository {
     await _prefs.remove(_bedtimeHourKey);
     await _prefs.remove(_bedtimeMinuteKey);
   }
+
+  bool isModuleEnabled(String moduleKey) {
+    return _prefs.getBool(moduleKey) ?? true;
+  }
+
+  Future<void> setModuleEnabled(String moduleKey, bool enabled) async {
+    await _prefs.setBool(moduleKey, enabled);
+  }
+
+  bool get isVisualModuleEnabled => isModuleEnabled(_moduleVisualKey);
+  bool get isInteractionModuleEnabled => isModuleEnabled(_moduleInteractionKey);
+  bool get isAudioModuleEnabled => isModuleEnabled(_moduleAudioKey);
+  bool get isHapticModuleEnabled => isModuleEnabled(_moduleHapticKey);
+  bool get isCognitiveModuleEnabled => isModuleEnabled(_moduleCognitiveKey);
+
+  Future<void> setVisualModuleEnabled(bool enabled) => setModuleEnabled(_moduleVisualKey, enabled);
+  Future<void> setInteractionModuleEnabled(bool enabled) => setModuleEnabled(_moduleInteractionKey, enabled);
+  Future<void> setAudioModuleEnabled(bool enabled) => setModuleEnabled(_moduleAudioKey, enabled);
+  Future<void> setHapticModuleEnabled(bool enabled) => setModuleEnabled(_moduleHapticKey, enabled);
+  Future<void> setCognitiveModuleEnabled(bool enabled) => setModuleEnabled(_moduleCognitiveKey, enabled);
 }
 
 @Riverpod(keepAlive: true)

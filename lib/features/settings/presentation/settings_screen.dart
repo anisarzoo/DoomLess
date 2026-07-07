@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:doomless/features/settings/data/preferences_repository.dart';
+import 'package:doomless/platform/android/accessibility_channel.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -49,6 +51,73 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               },
             ),
           ),
+          _buildSectionHeader('Intervention Modules'),
+          Card(
+            margin: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              children: [
+                _buildToggle(
+                  title: 'Visual Layer',
+                  subtitle: 'Dim and warm the screen',
+                  icon: Icons.brightness_4,
+                  value: ref.watch(preferencesRepositoryProvider).isVisualModuleEnabled,
+                  onChanged: (val) async {
+                    await ref.read(preferencesRepositoryProvider).setVisualModuleEnabled(val);
+                    setState(() {});
+                    _syncTogglesToNative();
+                  },
+                ),
+                const Divider(height: 1, indent: 64),
+                _buildToggle(
+                  title: 'Interaction Layer',
+                  subtitle: 'Add resistance to scrolling',
+                  icon: Icons.touch_app,
+                  value: ref.watch(preferencesRepositoryProvider).isInteractionModuleEnabled,
+                  onChanged: (val) async {
+                    await ref.read(preferencesRepositoryProvider).setInteractionModuleEnabled(val);
+                    setState(() {});
+                    _syncTogglesToNative();
+                  },
+                ),
+                const Divider(height: 1, indent: 64),
+                _buildToggle(
+                  title: 'Audio Layer',
+                  subtitle: 'Gradually cap media volume',
+                  icon: Icons.volume_down,
+                  value: ref.watch(preferencesRepositoryProvider).isAudioModuleEnabled,
+                  onChanged: (val) async {
+                    await ref.read(preferencesRepositoryProvider).setAudioModuleEnabled(val);
+                    setState(() {});
+                    _syncTogglesToNative();
+                  },
+                ),
+                const Divider(height: 1, indent: 64),
+                _buildToggle(
+                  title: 'Haptic Layer',
+                  subtitle: 'Subtle heartbeat pulses',
+                  icon: Icons.vibration,
+                  value: ref.watch(preferencesRepositoryProvider).isHapticModuleEnabled,
+                  onChanged: (val) async {
+                    await ref.read(preferencesRepositoryProvider).setHapticModuleEnabled(val);
+                    setState(() {});
+                    _syncTogglesToNative();
+                  },
+                ),
+                const Divider(height: 1, indent: 64),
+                _buildToggle(
+                  title: 'Cognitive Layer',
+                  subtitle: 'Show the sleep companion',
+                  icon: Icons.psychology,
+                  value: ref.watch(preferencesRepositoryProvider).isCognitiveModuleEnabled,
+                  onChanged: (val) async {
+                    await ref.read(preferencesRepositoryProvider).setCognitiveModuleEnabled(val);
+                    setState(() {});
+                    _syncTogglesToNative();
+                  },
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -59,13 +128,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       padding: const EdgeInsets.only(left: 8, bottom: 8),
       child: Text(
         title.toUpperCase(),
-        style: TextStyle(
+        style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.bold,
           letterSpacing: 1.2,
           color: Colors.white54,
         ),
       ),
+    );
+  }
+
+  Widget _buildToggle({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return SwitchListTile(
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+      secondary: Icon(icon, color: Colors.white70),
+      value: value,
+      onChanged: onChanged,
+      activeTrackColor: Theme.of(context).colorScheme.primary,
+    );
+  }
+
+  void _syncTogglesToNative() {
+    final prefs = ref.read(preferencesRepositoryProvider);
+    // Sync the toggles down to Android so the background service knows
+    AccessibilityChannel.syncToggles(
+      visual: prefs.isVisualModuleEnabled,
+      interaction: prefs.isInteractionModuleEnabled,
+      audio: prefs.isAudioModuleEnabled,
+      haptic: prefs.isHapticModuleEnabled,
     );
   }
 }

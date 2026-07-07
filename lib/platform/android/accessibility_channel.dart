@@ -18,7 +18,6 @@ class AccessibilityChannel {
     }
   }
 
-  /// Checks if the Accessibility Service is enabled in Android settings
   static Future<bool> isAccessibilityEnabled() async {
     try {
       const platform = MethodChannel('com.doomless.app/accessibility');
@@ -27,6 +26,23 @@ class AccessibilityChannel {
     } catch (e) {
       log("Failed to check accessibility status: $e");
       return false;
+    }
+  }
+
+  static Future<void> syncToggles({
+    required bool visual,
+    required bool interaction,
+    required bool audio,
+    required bool haptic,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('flutter.moduleVisual', visual);
+      await prefs.setBool('flutter.moduleInteraction', interaction);
+      await prefs.setBool('flutter.moduleAudio', audio);
+      await prefs.setBool('flutter.moduleHaptic', haptic);
+    } catch (e) {
+      log("Failed to sync toggles: $e");
     }
   }
 }

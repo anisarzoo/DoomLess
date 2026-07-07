@@ -8,6 +8,11 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
+import android.media.AudioManager
+import android.content.Context
+import android.os.Vibrator
+import android.os.VibrationEffect
+import android.os.Build
 
 class SunsetAccessibilityService : AccessibilityService() {
 
@@ -19,10 +24,138 @@ class SunsetAccessibilityService : AccessibilityService() {
     private var windowManager: WindowManager? = null
     private var overlayView: FrameLayout? = null
     private var sharedPrefs: android.content.SharedPreferences? = null
+    private var audioManager: AudioManager? = null
+    private var vibrator: Vibrator? = null
+
+    private val stutterHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var isStutterBlocking = false
+    private var currentIntensity = 0.0
+
+    private val heartbeatHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private val stutterRunnable = object : Runnable {
+        override fun run() {
+            if (currentIntensity <= 0.0) {
+                setOverlayBlocking(false)
+                return
+            }
+
+            val isInteractionEnabled = sharedPrefs?.getBoolean("flutter.moduleInteraction", true) ?: true
+            val isAudioEnabled = sharedPrefs?.getBoolean("flutter.moduleAudio", true) ?: true
+
+            val cycleMs = 300L
+            val maxDelayMs = 200L
+            
+            // At intensity 1.0, block time is 200ms.
+            val blockMs = (currentIntensity * maxDelayMs).toLong().coerceIn(0L, maxDelayMs)
+            val allowMs = cycleMs - blockMs
+
+            if (!isInteractionEnabled || blockMs <= 0L) {
+                setOverlayBlocking(false)
+                stutterHandler.postDelayed(this, cycleMs)
+            } else {
+                if (isStutterBlocking) {
+                    // Currently blocking, switch to allowing
+                    setOverlayBlocking(false)
+                    isStutterBlocking = false
+                    stutterHandler.postDelayed(this, allowMs)
+                } else {
+                    // Currently allowing, switch to blocking
+                    setOverlayBlocking(true)
+                    isStutterBlocking = true
+                    stutterHandler.postDelayed(this, blockMs)
+                }
+            }
+            
+            // Audio Volume Cap
+            if (isAudioEnabled) {
+                capMediaVolume(currentIntensity)
+            }
+        }
+    }
+
+    private val heartbeatRunnable = object : Runnable {
+        override fun run() {
+            if (currentIntensity <= 0.0) return
+
+            val isHapticEnabled = sharedPrefs?.getBoolean("flutter.moduleHaptic", true) ?: true
+            if (!isHapticEnabled) return
+
+            // Map intensity (0.0 -> 1.0) to BPM (0 -> 60)
+            // Start heartbeat at 50% intensity
+            if (currentIntensity < 0.5) {
+                heartbeatHandler.postDelayed(this, 5000L)
+                return
+            }
+            
+            // Map 0.5 -> 1.0 to 30 BPM -> 60 BPM
+            val bpm = (currentIntensity * 60).coerceAtLeast(30.0)
+            val beatIntervalMs = (60000 / bpm).toLong()
+
+            triggerHeartbeat()
+            heartbeatHandler.postDelayed(this, beatIntervalMs)
+        }
+    }
+
+    private fun triggerHeartbeat() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val timings = longArrayOf(0, 30, 100, 30)
+                val amplitudes = intArrayOf(0, 50, 0, 50)
+                val effect = VibrationEffect.createWaveform(timings, amplitudes, -1)
+                vibrator?.vibrate(effect)
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(longArrayOf(0, 30, 100, 30), -1)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to vibrate", e)
+        }
+    }
+
+    private fun capMediaVolume(intensity: Double) {
+        if (audioManager == null) return
+        try {
+            val maxVol = audioManager!!.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            val currentVol = audioManager!!.getStreamVolume(AudioManager.STREAM_MUSIC)
+            
+            // Volume cap: 100% -> 40% (linear)
+            // cap = 1.0 - (0.6 * intensity)
+            val capPercentage = 1.0 - (0.6 * intensity)
+            val maxAllowedVol = (maxVol * capPercentage).toInt()
+            
+            if (currentVol > maxAllowedVol) {
+                audioManager!!.setStreamVolume(AudioManager.STREAM_MUSIC, maxAllowedVol, 0)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to cap volume", e)
+        }
+    }
+
+    private fun setOverlayBlocking(isBlocking: Boolean) {
+        overlayView?.let { view ->
+            val params = view.layoutParams as WindowManager.LayoutParams
+            val wasBlocking = (params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) == 0
+            if (isBlocking == wasBlocking) return
+
+            if (isBlocking) {
+                // Remove FLAG_NOT_TOUCHABLE so overlay consumes touches
+                params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+            } else {
+                // Add FLAG_NOT_TOUCHABLE so touches pass through to system
+                params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            }
+            try {
+                windowManager?.updateViewLayout(view, params)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to update layout params", e)
+            }
+        }
+    }
 
     private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
-        if (key == "flutter.sunset_intensity") {
-            val intensityStr = prefs.getString(key, "0.0") ?: "0.0"
+        if (key == "flutter.sunset_intensity" || key?.startsWith("flutter.module") == true) {
+            val intensityStr = prefs.getString("flutter.sunset_intensity", "0.0") ?: "0.0"
             setSunsetIntensity(intensityStr.toDoubleOrNull() ?: 0.0)
         }
     }
@@ -31,6 +164,9 @@ class SunsetAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         Log.d(TAG, "Service connected")
+        
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         
         setupOverlay()
 
@@ -45,8 +181,8 @@ class SunsetAccessibilityService : AccessibilityService() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         overlayView = FrameLayout(this)
         
-        // Initial color is completely transparent
-        overlayView?.setBackgroundColor(Color.argb(0, 15, 15, 20))
+        // Initial color is completely transparent (amber spectrum)
+        overlayView?.setBackgroundColor(Color.argb(0, 255, 140, 0))
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -99,6 +235,8 @@ class SunsetAccessibilityService : AccessibilityService() {
             overlayView = null
         }
         instance = null
+        stutterHandler.removeCallbacks(stutterRunnable)
+        heartbeatHandler.removeCallbacks(heartbeatRunnable)
         Log.d(TAG, "Service destroyed")
     }
 
@@ -106,17 +244,39 @@ class SunsetAccessibilityService : AccessibilityService() {
 
     fun setSunsetIntensity(intensity: Double) {
         Log.d(TAG, "Sunset intensity updated to $intensity")
+        currentIntensity = intensity
+
+        if (intensity <= 0.0) {
+            setOverlayBlocking(false)
+            stutterHandler.removeCallbacks(stutterRunnable)
+            heartbeatHandler.removeCallbacks(heartbeatRunnable)
+        } else {
+            // Ensure the loop is running
+            stutterHandler.removeCallbacks(stutterRunnable)
+            stutterHandler.post(stutterRunnable)
+            
+            heartbeatHandler.removeCallbacks(heartbeatRunnable)
+            heartbeatHandler.post(heartbeatRunnable)
+        }
+        val isVisualEnabled = sharedPrefs?.getBoolean("flutter.moduleVisual", true) ?: true
         
-        val maxAlpha = 200
+        if (!isVisualEnabled) {
+            overlayView?.setBackgroundColor(Color.argb(0, 255, 140, 0))
+            currentAnimator?.cancel()
+            return
+        }
+
+        // A pleasant warm amber for blue light reduction, rather than dark brown
+        val maxAlpha = 120 
         val targetAlpha = (intensity * maxAlpha).toInt().coerceIn(0, maxAlpha)
-        val targetColor = Color.argb(targetAlpha, 25, 15, 5)
+        val targetColor = Color.argb(targetAlpha, 255, 140, 0)
         
         overlayView?.post {
             val background = overlayView?.background
             val startColor = if (background is android.graphics.drawable.ColorDrawable) {
                 background.color
             } else {
-                Color.argb(0, 25, 15, 5)
+                Color.argb(0, 255, 140, 0)
             }
 
             currentAnimator?.cancel()

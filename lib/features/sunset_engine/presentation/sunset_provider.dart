@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
+import 'package:doomless/platform/android/accessibility_channel.dart';
 
 part 'sunset_provider.g.dart';
 
@@ -33,7 +34,10 @@ class SunsetEngine extends _$SunsetEngine {
 
   double _calculateProgress() {
     final bedtime = ref.read(preferencesRepositoryProvider).getBedtime();
-    if (bedtime == null) return 0.0;
+    if (bedtime == null) {
+      AccessibilityChannel.setSunsetIntensity(0.0);
+      return 0.0;
+    }
 
     final now = DateTime.now();
     final nowMinutes = now.hour * 60 + now.minute;

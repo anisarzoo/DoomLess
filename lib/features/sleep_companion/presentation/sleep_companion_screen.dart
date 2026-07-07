@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:vibration/vibration.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
-import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 
 class SleepCompanionScreen extends ConsumerStatefulWidget {
   const SleepCompanionScreen({super.key});
@@ -12,120 +12,97 @@ class SleepCompanionScreen extends ConsumerStatefulWidget {
 }
 
 class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+  late final AnimationController _breathingController;
   late final Animation<double> _scaleAnimation;
   late final Animation<double> _opacityAnimation;
-  bool _hasVibratedForThisBreath = false;
 
   @override
   void initState() {
     super.initState();
-    // Smooth 5 second inhale/exhale loop
-    _controller = AnimationController(
+    _breathingController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: const Duration(seconds: 4), // 4 seconds in, 4 seconds out
     )..repeat(reverse: true);
-    
-    _controller.addListener(_onAnimationTick);
 
     _scaleAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine),
+      CurvedAnimation(parent: _breathingController, curve: Curves.easeInOutSine),
     );
-    
-    _opacityAnimation = Tween<double>(begin: 0.1, end: 0.4).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOutSine),
+
+    _opacityAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(
+      CurvedAnimation(parent: _breathingController, curve: Curves.easeInOutSine),
     );
-  }
-
-  void _onAnimationTick() {
-    if (_controller.value > 0.95 && !_hasVibratedForThisBreath) {
-      _hasVibratedForThisBreath = true;
-      _triggerHeartbeat();
-    } else if (_controller.value < 0.90 && _hasVibratedForThisBreath) {
-      _hasVibratedForThisBreath = false;
-    }
-  }
-
-  Future<void> _triggerHeartbeat() async {
-    final hasVibrator = await Vibration.hasVibrator();
-    if (hasVibrator == true) {
-      final hasCustom = await Vibration.hasCustomVibrationsSupport();
-      if (hasCustom == true) {
-        // Organic double thump (lub-dub)
-        Vibration.vibrate(pattern: [0, 40, 150, 50], intensities: [0, 30, 0, 60]);
-      } else {
-        Vibration.vibrate(pattern: [0, 40, 150, 50]);
-      }
-    }
   }
 
   @override
   void dispose() {
-    _controller.removeListener(_onAnimationTick);
-    _controller.dispose();
+    _breathingController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black, // Darkest possible background
+      backgroundColor: Colors.black, // True black for sleep companion
       body: SafeArea(
-        child: Stack(
-          children: [
-            Center(
-              child: AnimatedBuilder(
-                animation: _controller,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedBuilder(
+                animation: _breathingController,
                 builder: (context, child) {
-                  return Transform.scale(
-                    scale: _scaleAnimation.value,
-                    child: Opacity(
-                      opacity: _opacityAnimation.value,
+                  return Opacity(
+                    opacity: _opacityAnimation.value,
+                    child: Transform.scale(
+                      scale: _scaleAnimation.value,
                       child: Container(
-                        width: 250,
-                        height: 250,
+                        width: 120,
+                        height: 120,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Theme.of(context).colorScheme.primary,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
-                              blurRadius: 50,
-                              spreadRadius: 20,
-                            ),
-                          ],
+                          color: ColorTokens.primaryAccent.withValues(alpha: 0.2),
+                          border: Border.all(
+                            color: ColorTokens.primaryAccent,
+                            width: 2,
+                          ),
                         ),
                       ),
                     ),
                   );
                 },
               ),
-            ),
-            Center(
-              child: Text(
-                'The day is done.\nIt\'s time to rest.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                  color: Colors.white70,
-                  height: 1.5,
+              const SizedBox(height: 64),
+              Text(
+                "Time for rest.",
+                style: GoogleFonts.fraunces(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w500,
+                  color: ColorTokens.textPrimary.withValues(alpha: 0.7),
                 ),
               ),
-            ),
-            Positioned(
-              top: 16,
-              right: 16,
-              child: Opacity(
-                opacity: 0.1, // Very faded to prevent distraction
-                child: IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () async {
-                    await ref.read(preferencesRepositoryProvider).clearBedtime();
-                    ref.invalidate(sunsetEngineProvider);
-                  },
+              const SizedBox(height: 16),
+              Text(
+                "Inhale gently... exhale slowly.",
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  color: ColorTokens.textSecondary.withValues(alpha: 0.5),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 64),
+              TextButton(
+                onPressed: () {
+                  // User wants to cancel and go back
+                  ref.read(preferencesRepositoryProvider).clearBedtime();
+                },
+                child: Text(
+                  "Cancel Sunset",
+                  style: GoogleFonts.plusJakartaSans(
+                    color: ColorTokens.textSecondary.withValues(alpha: 0.3),
+                  ),
+                ),
+              )
+            ],
+          ),
         ),
       ),
     );

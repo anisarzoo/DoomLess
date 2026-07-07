@@ -112,6 +112,9 @@ void onStart(ServiceInstance service) async {
 
       // Send to Accessibility service
       AccessibilityChannel.setSunsetIntensity(progress);
+    } else {
+      // Send 0.0 to Accessibility service to clear any stale overlay
+      AccessibilityChannel.setSunsetIntensity(0.0);
     }
   });
 }
