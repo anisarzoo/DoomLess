@@ -243,47 +243,58 @@ class SunsetAccessibilityService : AccessibilityService() {
     private var currentAnimator: android.animation.ValueAnimator? = null
 
     fun setSunsetIntensity(intensity: Double) {
-        Log.d(TAG, "Sunset intensity updated to $intensity")
-        currentIntensity = intensity
+        Log.d(TAG, "Sunset intensity target updated to $intensity")
+        
+        val startIntensity = currentIntensity
+        val targetIntensity = intensity
 
-        if (intensity <= 0.0) {
-            setOverlayBlocking(false)
-            stutterHandler.removeCallbacks(stutterRunnable)
-            heartbeatHandler.removeCallbacks(heartbeatRunnable)
-        } else {
-            // Ensure the loop is running
+        if (targetIntensity > 0.0) {
+            // Ensure the loops are running
             stutterHandler.removeCallbacks(stutterRunnable)
             stutterHandler.post(stutterRunnable)
             
             heartbeatHandler.removeCallbacks(heartbeatRunnable)
             heartbeatHandler.post(heartbeatRunnable)
         }
-        val isVisualEnabled = sharedPrefs?.getBoolean("flutter.moduleVisual", true) ?: true
-        
-        if (!isVisualEnabled) {
-            overlayView?.setBackgroundColor(Color.argb(0, 255, 140, 0))
-            currentAnimator?.cancel()
-            return
-        }
 
-        // A pleasant warm amber for blue light reduction, rather than dark brown
-        val maxAlpha = 120 
-        val targetAlpha = (intensity * maxAlpha).toInt().coerceIn(0, maxAlpha)
-        val targetColor = Color.argb(targetAlpha, 255, 140, 0)
-        
+        val isVisualEnabled = sharedPrefs?.getBoolean("flutter.moduleVisual", true) ?: true
+
         overlayView?.post {
-            val background = overlayView?.background
-            val startColor = if (background is android.graphics.drawable.ColorDrawable) {
-                background.color
+            currentAnimator?.cancel()
+            
+            val durationMs = if (targetIntensity <= 0.0 || Math.abs(targetIntensity - startIntensity) > 0.05) {
+                2000L // Fast 2-second transition for manual stops or big jumps
             } else {
-                Color.argb(0, 255, 140, 0)
+                30000L // Smooth 30-second glide for background ticks
             }
 
-            currentAnimator?.cancel()
-            currentAnimator = android.animation.ValueAnimator.ofObject(android.animation.ArgbEvaluator(), startColor, targetColor).apply {
-                duration = 2000 // Smooth 2-second transition
+            var lastAlpha = -1
+
+            currentAnimator = android.animation.ValueAnimator.ofFloat(startIntensity.toFloat(), targetIntensity.toFloat()).apply {
+                duration = durationMs
                 addUpdateListener { animator ->
-                    overlayView?.setBackgroundColor(animator.animatedValue as Int)
+                    val animatedVal = (animator.animatedValue as Float).toDouble()
+                    currentIntensity = animatedVal
+
+                    if (isVisualEnabled) {
+                        val maxAlpha = 120 
+                        val alpha = (currentIntensity * maxAlpha).toInt().coerceIn(0, maxAlpha)
+                        if (alpha != lastAlpha) {
+                            overlayView?.setBackgroundColor(Color.argb(alpha, 255, 140, 0))
+                            lastAlpha = alpha
+                        }
+                    } else {
+                        if (lastAlpha != 0) {
+                            overlayView?.setBackgroundColor(Color.argb(0, 255, 140, 0))
+                            lastAlpha = 0
+                        }
+                    }
+                    
+                    if (currentIntensity <= 0.0) {
+                        setOverlayBlocking(false)
+                        stutterHandler.removeCallbacks(stutterRunnable)
+                        heartbeatHandler.removeCallbacks(heartbeatRunnable)
+                    }
                 }
                 start()
             }

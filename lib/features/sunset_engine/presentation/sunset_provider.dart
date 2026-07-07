@@ -24,7 +24,7 @@ class SunsetEngine extends _$SunsetEngine {
 
   void _startTimer() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final progress = _calculateProgress();
       if (state != progress) {
         state = progress;
@@ -40,8 +40,8 @@ class SunsetEngine extends _$SunsetEngine {
     }
 
     final now = DateTime.now();
-    final nowMinutes = now.hour * 60 + now.minute;
-    var targetMinutes = bedtime.hour * 60 + bedtime.minute;
+    final nowMinutes = now.hour * 60 + now.minute + now.second / 60.0;
+    var targetMinutes = bedtime.hour * 60.0 + bedtime.minute;
 
     // Handle crossing midnight
     if (targetMinutes < 12 * 60 && nowMinutes > 12 * 60) {

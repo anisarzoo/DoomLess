@@ -68,6 +68,7 @@ void onStart(ServiceInstance service) async {
   });
 
   // The background timer
+  int? lastProgressInt;
   Timer.periodic(const Duration(seconds: 30), (timer) async {
     final prefs = await SharedPreferences.getInstance();
     final hour = prefs.getInt('bedtimeHour');
@@ -75,8 +76,8 @@ void onStart(ServiceInstance service) async {
 
     if (hour != null && minute != null) {
       final now = DateTime.now();
-      final nowMinutes = now.hour * 60 + now.minute;
-      var targetMinutes = hour * 60 + minute;
+      final nowMinutes = now.hour * 60 + now.minute + now.second / 60.0;
+      var targetMinutes = hour * 60.0 + minute;
 
       // Handle crossing midnight
       if (targetMinutes < 12 * 60 && nowMinutes > 12 * 60) {
@@ -102,12 +103,14 @@ void onStart(ServiceInstance service) async {
         progress = progress.clamp(0.0, 1.0);
       }
 
-      // Update the notification UI
-      if (service is AndroidServiceInstance) {
+      // Update the notification UI only if percentage changed
+      final progressInt = (progress * 100).toInt();
+      if (service is AndroidServiceInstance && progressInt != lastProgressInt) {
         service.setForegroundNotificationInfo(
           title: "DoomLess Sunset Engine",
-          content: "Progress: ${(progress * 100).toInt()}%",
+          content: "Progress: $progressInt%",
         );
+        lastProgressInt = progressInt;
       }
 
       // Send to Accessibility service
