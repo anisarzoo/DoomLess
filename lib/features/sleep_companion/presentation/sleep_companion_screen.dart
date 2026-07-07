@@ -24,12 +24,12 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen> wit
       duration: const Duration(seconds: 4), // 4 seconds in, 4 seconds out
     )..repeat(reverse: true);
 
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
-      CurvedAnimation(parent: _breathingController, curve: Curves.easeInOutSine),
+    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
+      CurvedAnimation(parent: _breathingController, curve: Curves.easeInOutCubic),
     );
 
-    _opacityAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(
-      CurvedAnimation(parent: _breathingController, curve: Curves.easeInOutSine),
+    _opacityAnimation = Tween<double>(begin: 0.4, end: 0.8).animate(
+      CurvedAnimation(parent: _breathingController, curve: Curves.easeInOutCubic),
     );
   }
 
@@ -42,7 +42,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen> wit
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black, // True black for sleep companion
+      backgroundColor: ColorTokens.background, // True black for sleep companion
       body: SafeArea(
         child: Center(
           child: Column(
@@ -83,7 +83,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen> wit
               const SizedBox(height: 16),
               Text(
                 "Inhale gently... exhale slowly.",
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.dmSans(
                   fontSize: 16,
                   color: ColorTokens.textSecondary.withValues(alpha: 0.5),
                 ),
@@ -96,7 +96,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen> wit
                 },
                 child: Text(
                   "Cancel Sunset",
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.dmSans(
                     color: ColorTokens.textSecondary.withValues(alpha: 0.3),
                   ),
                 ),

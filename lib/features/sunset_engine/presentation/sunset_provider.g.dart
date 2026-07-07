@@ -13,7 +13,7 @@ part of 'sunset_provider.dart';
 final sunsetEngineProvider = SunsetEngineProvider._();
 
 final class SunsetEngineProvider
-    extends $NotifierProvider<SunsetEngine, double> {
+    extends $NotifierProvider<SunsetEngine, SunsetState> {
   SunsetEngineProvider._()
     : super(
         from: null,
@@ -33,27 +33,27 @@ final class SunsetEngineProvider
   SunsetEngine create() => SunsetEngine();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(double value) {
+  Override overrideWithValue(SunsetState value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<double>(value),
+      providerOverride: $SyncValueProvider<SunsetState>(value),
     );
   }
 }
 
-String _$sunsetEngineHash() => r'df9ea82d3dc942a6293b5b520e56328a8fb9b123';
+String _$sunsetEngineHash() => r'7ddc521b1b26f90ce6eddf349252f7b76288c307';
 
-abstract class _$SunsetEngine extends $Notifier<double> {
-  double build();
+abstract class _$SunsetEngine extends $Notifier<SunsetState> {
+  SunsetState build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<double, double>;
+    final ref = this.ref as $Ref<SunsetState, SunsetState>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<double, double>,
-              double,
+              AnyNotifier<SunsetState, SunsetState>,
+              SunsetState,
               Object?,
               Object?
             >;

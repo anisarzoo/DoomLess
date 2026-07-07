@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
-
+import 'package:doomless/core/constants/sunset_math.dart';
 Future<void> initializeService() async {
   final service = FlutterBackgroundService();
 
@@ -86,22 +85,13 @@ void onStart(ServiceInstance service) async {
          targetMinutes -= 24 * 60;
       }
 
-      final diffMinutes = targetMinutes - nowMinutes;
       const int sunsetDurationMinutes = 90;
 
-      double progress = 0.0;
-      if (diffMinutes <= 0 && diffMinutes > -120) {
-        progress = 1.0;
-      } else if (diffMinutes > sunsetDurationMinutes || diffMinutes <= -120) {
-        progress = 0.0;
-      } else {
-        final k = 0.1;
-        final t0 = sunsetDurationMinutes / 2;
-        final t = sunsetDurationMinutes - diffMinutes;
-        
-        progress = 1 / (1 + math.exp(-k * (t - t0)));
-        progress = progress.clamp(0.0, 1.0);
-      }
+      double progress = SunsetMath.calculateProgressFromBedtime(
+        nowMinutes: nowMinutes,
+        targetMinutes: targetMinutes,
+        sunsetDurationMinutes: sunsetDurationMinutes,
+      );
 
       // Update the notification UI only if percentage changed
       final progressInt = (progress * 100).toInt();

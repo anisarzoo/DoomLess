@@ -38,7 +38,8 @@ class DoomLessApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefsRepo = ref.watch(preferencesRepositoryProvider);
     final isOnboardingComplete = prefsRepo.isOnboardingComplete;
-    final intensity = ref.watch(sunsetEngineProvider);
+    final intensityState = ref.watch(sunsetEngineProvider);
+    final intensity = intensityState.progress;
 
     Widget homeScreen;
     if (!isOnboardingComplete) {

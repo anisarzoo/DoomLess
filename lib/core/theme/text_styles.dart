@@ -18,25 +18,22 @@ class TextStyles {
     letterSpacing: -0.5,
   );
 
-  // Body/UI - Plus Jakarta Sans
-  static TextStyle bodyLarge = GoogleFonts.plusJakartaSans(
-    fontSize: 18,
-    fontWeight: FontWeight.w400,
-    color: ColorTokens.textPrimary,
-    height: 1.6,
-  );
-
-  static TextStyle bodyMedium = GoogleFonts.plusJakartaSans(
+  // Body/UI - DM Sans
+  static TextStyle bodyLarge = GoogleFonts.dmSans(
     fontSize: 16,
-    fontWeight: FontWeight.w400,
-    color: ColorTokens.textPrimary,
-    height: 1.5,
-  );
-
-  static TextStyle bodySmall = GoogleFonts.plusJakartaSans(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
     color: ColorTokens.textSecondary,
     height: 1.5,
+  );
+
+  static TextStyle bodyMedium = GoogleFonts.dmSans(
+    fontSize: 14,
+    color: ColorTokens.textSecondary,
+    height: 1.4,
+  );
+
+  static TextStyle bodySmall = GoogleFonts.dmSans(
+    fontSize: 12,
+    color: ColorTokens.textSecondary,
+    height: 1.3,
   );
 }

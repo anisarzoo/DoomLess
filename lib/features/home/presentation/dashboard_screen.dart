@@ -11,6 +11,7 @@ import 'package:doomless/features/settings/presentation/settings_screen.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 import 'package:doomless/features/sleep_companion/presentation/sleep_companion_screen.dart';
+import 'package:doomless/core/database/doomless_database.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -23,6 +24,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
   late final AnimationController _controller;
   bool _hasAccessibilityPermission = true;
   Timer? _timer;
+  List<SleepLog> _recentLogs = [];
+  bool _isLoadingLogs = true;
 
   @override
   void initState() {
@@ -34,6 +37,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
     )..repeat();
     
     _checkPermissions();
+    _loadLogs();
     
     // Refresh UI every minute to keep countdown accurate
     _timer = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -46,6 +50,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
     if (mounted) {
       setState(() {
         _hasAccessibilityPermission = hasPerm;
+      });
+    }
+  }
+
+  Future<void> _loadLogs() async {
+    final db = ref.read(doomlessDatabaseProvider);
+    final logs = await db.getAllLogs();
+    if (mounted) {
+      setState(() {
+        _recentLogs = logs;
+        _isLoadingLogs = false;
       });
     }
   }
@@ -182,7 +197,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
 
   @override
   Widget build(BuildContext context) {
-    final intensity = ref.watch(sunsetEngineProvider);
+    final intensityState = ref.watch(sunsetEngineProvider);
+    final intensity = intensityState.progress;
     final bedtime = ref.read(preferencesRepositoryProvider).getBedtime();
     final timeString = bedtime != null 
         ? TimeOfDay.fromDateTime(bedtime).format(context)
@@ -339,6 +355,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
                             child: const Text('Stop Wind-Down', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
                           ),
                         ),
+                        if (!_isLoadingLogs && _recentLogs.isNotEmpty && intensity == 0 && !_isMorning()) ...[
+                          const SizedBox(height: 24),
+                          Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 16),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Last Sunset', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                                    Text('${_recentLogs.last.windDownDurationMinutes} min', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                                  ],
+                                ),
+                                const Icon(Icons.show_chart, color: Colors.white54),
+                              ],
+                            ),
+                          ),
+                        ],
                       const SizedBox(height: 16),
                       Center(
                         child: ActionChip(

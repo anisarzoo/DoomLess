@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/home/presentation/dashboard_screen.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/database/doomless_database.dart';
 
 class MorningReflectionScreen extends ConsumerStatefulWidget {
   const MorningReflectionScreen({super.key});
@@ -15,24 +16,38 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
   late final AnimationController _controller;
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
+  SleepLog? _lastLog;
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
+    _loadData();
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.2, 1.0, curve: Curves.easeOut)),
+      CurvedAnimation(parent: _controller, curve: const Interval(0.2, 1.0, curve: Curves.easeInOutCubic)),
     );
 
     _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 1.0, curve: Curves.easeOutCubic)),
+      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 1.0, curve: Curves.easeInOutCubic)),
     );
 
     _controller.forward();
+  }
+
+  Future<void> _loadData() async {
+    final db = ref.read(doomlessDatabaseProvider);
+    final log = await db.getLatestLog();
+    if (mounted) {
+      setState(() {
+        _lastLog = log;
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -43,7 +58,16 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
 
   @override
   Widget build(BuildContext context) {
-    const supportiveMessage = "Your wind-down lasted 47 minutes last night — right in your comfort zone. Every night is different, and you made a conscious choice to rest.";
+    if (_isLoading) {
+      return const Scaffold(
+        backgroundColor: ColorTokens.background,
+        body: Center(child: CircularProgressIndicator(color: ColorTokens.primaryAccent)),
+      );
+    }
+    
+    final supportiveMessage = _lastLog != null 
+        ? "Your wind-down lasted ${_lastLog!.windDownDurationMinutes} minutes last night — right in your comfort zone. Every night is different, and you made a conscious choice to rest."
+        : "You gave your brain a break last night. Every night is different, and you made a conscious choice to rest.";
 
     return Scaffold(
       body: Container(

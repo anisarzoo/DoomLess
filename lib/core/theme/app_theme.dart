@@ -23,7 +23,7 @@ class AppTheme {
         bodyMedium: TextStyles.bodyMedium,
         bodySmall: TextStyles.bodySmall,
       ).apply(
-        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
+        fontFamily: GoogleFonts.dmSans().fontFamily,
       ),
       cardTheme: CardThemeData(
         color: ColorTokens.surface,
