@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/settings/presentation/settings_screen.dart';
@@ -80,29 +82,87 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
     return "Sunset begins in ${minutes}m";
   }
 
-  Future<void> _pickBedtime(BuildContext context, DateTime currentBedtime) async {
-    final initialTime = TimeOfDay.fromDateTime(currentBedtime);
-    final newTime = await showTimePicker(
+  Future<void> _pickBedtime(BuildContext context, DateTime? currentBedtime) async {
+    final initialDateTime = currentBedtime ?? 
+        DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day, 23, 0);
+        
+    DateTime tempTime = initialDateTime;
+
+    await showModalBottomSheet(
       context: context,
-      initialTime: initialTime,
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            timePickerTheme: TimePickerThemeData(
-              backgroundColor: ColorTokens.surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-            ),
+      backgroundColor: ColorTokens.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext builder) {
+        return Container(
+          height: 340,
+          padding: const EdgeInsets.only(top: 8.0),
+          child: Column(
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Set Bedtime',
+                style: GoogleFonts.fraunces(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+              Expanded(
+                child: CupertinoTheme(
+                  data: CupertinoThemeData(
+                    textTheme: CupertinoTextThemeData(
+                      dateTimePickerTextStyle: TextStyle(
+                        color: ColorTokens.textPrimary,
+                        fontSize: 22,
+                      ),
+                    ),
+                  ),
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    initialDateTime: initialDateTime,
+                    onDateTimeChanged: (DateTime newDateTime) {
+                      tempTime = newDateTime;
+                    },
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: FilledButton(
+                  onPressed: () {
+                    Navigator.of(context).pop(tempTime);
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ColorTokens.primaryAccent,
+                    minimumSize: const Size(double.infinity, 56),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text('Save Bedtime', style: TextStyle(color: ColorTokens.background, fontWeight: FontWeight.bold, fontSize: 16)),
+                ),
+              ),
+            ],
           ),
-          child: child!,
         );
       },
-    );
-    
-    if (newTime != null) {
-      await ref.read(preferencesRepositoryProvider).setBedtime(newTime.hour, newTime.minute);
-      ref.invalidate(sunsetEngineProvider);
-      setState(() {});
-    }
+    ).then((selectedTime) async {
+      if (selectedTime != null && selectedTime is DateTime) {
+        await ref.read(preferencesRepositoryProvider).setBedtime(selectedTime.hour, selectedTime.minute);
+        ref.invalidate(sunsetEngineProvider);
+        if (mounted) setState(() {});
+      }
+    });
   }
 
   @override
@@ -230,11 +290,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> with SingleTi
                           label: Text('Target Bedtime: $timeString'),
                           backgroundColor: Colors.white10,
                           side: BorderSide.none,
-                          onPressed: () {
-                            if (bedtime != null) {
-                              _pickBedtime(context, bedtime);
-                            }
-                          },
+                          onPressed: () => _pickBedtime(context, bedtime),
                         ),
                       ),
                       const Spacer(),
