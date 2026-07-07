@@ -102,20 +102,31 @@ class SunsetAccessibilityService : AccessibilityService() {
         Log.d(TAG, "Service destroyed")
     }
 
+    private var currentAnimator: android.animation.ValueAnimator? = null
+
     fun setSunsetIntensity(intensity: Double) {
-        Log.d(TAG, "Sunset intensity updated to \$intensity")
+        Log.d(TAG, "Sunset intensity updated to $intensity")
         
-        // Calculate alpha based on intensity (0.0 to 1.0)
-        // Max alpha is 200 (out of 255) to ensure screen is still slightly visible at 100%
         val maxAlpha = 200
-        val alpha = (intensity * maxAlpha).toInt().coerceIn(0, maxAlpha)
+        val targetAlpha = (intensity * maxAlpha).toInt().coerceIn(0, maxAlpha)
+        val targetColor = Color.argb(targetAlpha, 25, 15, 5)
         
-        // Use a warm, deep charcoal / amber tint
-        val color = Color.argb(alpha, 25, 15, 5)
-        
-        // Need to run on UI thread if this is called from another thread
         overlayView?.post {
-            overlayView?.setBackgroundColor(color)
+            val background = overlayView?.background
+            val startColor = if (background is android.graphics.drawable.ColorDrawable) {
+                background.color
+            } else {
+                Color.argb(0, 25, 15, 5)
+            }
+
+            currentAnimator?.cancel()
+            currentAnimator = android.animation.ValueAnimator.ofObject(android.animation.ArgbEvaluator(), startColor, targetColor).apply {
+                duration = 2000 // Smooth 2-second transition
+                addUpdateListener { animator ->
+                    overlayView?.setBackgroundColor(animator.animatedValue as Int)
+                }
+                start()
+            }
         }
     }
 }
