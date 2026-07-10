@@ -43,7 +43,7 @@ class SunsetEngine extends _$SunsetEngine {
     } else if (sunsetState is SunsetComplete) {
       intensity = 1.0;
     }
-    timeDilation = 1.0 + (intensity * 1.5);
+    timeDilation = intensity > 0.0 ? (1.5 + (intensity * 1.5)) : 1.0;
     AccessibilityChannel.setSunsetIntensity(intensity);
   }
 

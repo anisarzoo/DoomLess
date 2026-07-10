@@ -220,17 +220,17 @@ class SunsetAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || currentIntensity <= 0.15) return
+        if (event == null || currentIntensity <= 0.02) return
         val isInteractionEnabled = sharedPrefs?.getBoolean("flutter.moduleInteraction", true) ?: true
         if (!isInteractionEnabled) return
         
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                // Apply brief viscous scroll resistance only during fast scrolling
+                // Apply genuine, noticeable viscous scroll resistance during rapid scrolling
                 if (!isStutterBlocking) {
                     isStutterBlocking = true
                     setOverlayBlocking(true)
-                    val viscousDelay = (currentIntensity * 35L).toLong().coerceIn(10L, 35L)
+                    val viscousDelay = (120L + (currentIntensity * 180L).toLong()).coerceIn(120L, 300L)
                     stutterHandler.postDelayed({
                         setOverlayBlocking(false)
                         isStutterBlocking = false
