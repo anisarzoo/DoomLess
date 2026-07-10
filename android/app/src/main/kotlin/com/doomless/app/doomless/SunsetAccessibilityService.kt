@@ -73,8 +73,9 @@ class SunsetAccessibilityService : AccessibilityService() {
             android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, scale)
             android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.TRANSITION_ANIMATION_SCALE, scale)
             android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.WINDOW_ANIMATION_SCALE, scale)
+            Log.d(TAG, "SUCCESS: System animation scales set to ${scale}x")
         } catch (e: Exception) {
-            // Permission WRITE_SECURE_SETTINGS not granted; fallback to micro-stutter viscous friction
+            Log.e(TAG, "FAILED: Cannot set system animation scales — WRITE_SECURE_SETTINGS not granted. Error: ${e.message}")
         }
     }
 
@@ -224,17 +225,48 @@ class SunsetAccessibilityService : AccessibilityService() {
         val isInteractionEnabled = sharedPrefs?.getBoolean("flutter.moduleInteraction", true) ?: true
         if (!isInteractionEnabled) return
         
+        // Skip events from our own app to keep DoomLess responsive
+        val pkg = event.packageName?.toString() ?: ""
+        if (pkg == "com.doomless.app.doomless") return
+
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                // Apply genuine, noticeable viscous scroll resistance during rapid scrolling
+                // Heavy scroll viscosity: makes doom-scrolling feel like wading through molasses
                 if (!isStutterBlocking) {
                     isStutterBlocking = true
                     setOverlayBlocking(true)
-                    val viscousDelay = (120L + (currentIntensity * 180L).toLong()).coerceIn(120L, 300L)
+                    val viscousDelay = (200L + (currentIntensity * 400L).toLong()).coerceIn(200L, 600L)
+                    Log.d(TAG, "Scroll viscosity: blocking for ${viscousDelay}ms")
                     stutterHandler.postDelayed({
                         setOverlayBlocking(false)
                         isStutterBlocking = false
                     }, viscousDelay)
+                }
+            }
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+                // Touch lag: every tap in other apps feels slightly delayed/heavy
+                if (!isStutterBlocking) {
+                    isStutterBlocking = true
+                    setOverlayBlocking(true)
+                    val tapDelay = (50L + (currentIntensity * 150L).toLong()).coerceIn(50L, 200L)
+                    Log.d(TAG, "Tap lag: blocking for ${tapDelay}ms")
+                    stutterHandler.postDelayed({
+                        setOverlayBlocking(false)
+                        isStutterBlocking = false
+                    }, tapDelay)
+                }
+            }
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                // Transition pause: simulates slow app opening/closing without WRITE_SECURE_SETTINGS
+                if (!isStutterBlocking) {
+                    isStutterBlocking = true
+                    setOverlayBlocking(true)
+                    val transitionDelay = (100L + (currentIntensity * 300L).toLong()).coerceIn(100L, 400L)
+                    Log.d(TAG, "Transition pause: blocking for ${transitionDelay}ms on window: $pkg")
+                    stutterHandler.postDelayed({
+                        setOverlayBlocking(false)
+                        isStutterBlocking = false
+                    }, transitionDelay)
                 }
             }
         }
