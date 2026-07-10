@@ -8,7 +8,7 @@ class SunsetMath {
     if (elapsedMinutes <= 0) return 0.0;
     if (elapsedMinutes >= totalDurationMinutes) return 1.0;
     
-    final k = 0.1;
+    final k = 9.0 / (totalDurationMinutes > 0 ? totalDurationMinutes : 90);
     final t0 = totalDurationMinutes / 2;
     
     final progress = 1 / (1 + math.exp(-k * (elapsedMinutes - t0)));

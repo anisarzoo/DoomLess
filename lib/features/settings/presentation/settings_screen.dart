@@ -136,10 +136,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Slider(
-                    value: ref.watch(preferencesRepositoryProvider).sunsetDurationMinutes.toDouble(),
-                    min: 30,
+                    value: ref.watch(preferencesRepositoryProvider).sunsetDurationMinutes.toDouble().clamp(1.0, 120.0),
+                    min: 1,
                     max: 120,
-                    divisions: 6,
+                    divisions: 119,
                     label: '${ref.watch(preferencesRepositoryProvider).sunsetDurationMinutes} min',
                     onChanged: (val) {
                       ref.read(preferencesRepositoryProvider).setSunsetDurationMinutes(val.toInt());

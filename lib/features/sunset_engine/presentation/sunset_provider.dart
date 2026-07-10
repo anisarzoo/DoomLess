@@ -19,7 +19,9 @@ class SunsetEngine extends _$SunsetEngine {
       _timer?.cancel();
     });
 
-    return _calculateProgress();
+    final initial = _calculateProgress();
+    _syncAccessibilityOverlay(initial);
+    return initial;
   }
 
   void _startTimer() {
@@ -29,7 +31,18 @@ class SunsetEngine extends _$SunsetEngine {
       if (state != progress) {
         state = progress;
       }
+      _syncAccessibilityOverlay(progress);
     });
+  }
+
+  void _syncAccessibilityOverlay(SunsetState sunsetState) {
+    double intensity = 0.0;
+    if (sunsetState is SunsetActive) {
+      intensity = sunsetState.progress;
+    } else if (sunsetState is SunsetComplete) {
+      intensity = 1.0;
+    }
+    AccessibilityChannel.setSunsetIntensity(intensity);
   }
 
   SunsetState _calculateProgress() {
@@ -83,16 +96,29 @@ class SunsetEngine extends _$SunsetEngine {
   Future<void> startManualSunset() async {
     await ref.read(preferencesRepositoryProvider).startManualSunset();
     state = _calculateProgress();
+    _syncAccessibilityOverlay(state);
     _startTimer();
   }
 
   Future<void> stopManualSunset() async {
     await ref.read(preferencesRepositoryProvider).stopManualSunset();
+    await AccessibilityChannel.setSunsetIntensity(0.0);
     state = _calculateProgress();
+    _syncAccessibilityOverlay(state);
+  }
+
+  Future<void> cancelSunset() async {
+    final prefs = ref.read(preferencesRepositoryProvider);
+    await prefs.stopManualSunset();
+    await prefs.clearBedtime();
+    await AccessibilityChannel.setSunsetIntensity(0.0);
+    _timer?.cancel();
+    state = const SunsetIdle();
   }
 
   void stopSunset() {
     _timer?.cancel();
+    AccessibilityChannel.setSunsetIntensity(0.0);
     state = const SunsetIdle();
   }
 }

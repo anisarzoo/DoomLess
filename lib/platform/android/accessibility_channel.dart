@@ -8,8 +8,9 @@ class AccessibilityChannel {
   /// screen dimming and scroll friction on a system level.
   static Future<bool> setSunsetIntensity(double intensity) async {
     try {
+      const platform = MethodChannel('com.doomless.app/sunset_engine');
+      await platform.invokeMethod('setSunsetIntensity', {'intensity': intensity});
       final prefs = await SharedPreferences.getInstance();
-      // Save as string to avoid Android Double/Float type casting ambiguity
       await prefs.setString('sunset_intensity', intensity.toString());
       return true;
     } catch (e) {
@@ -45,4 +46,14 @@ class AccessibilityChannel {
       log("Failed to sync toggles: $e");
     }
   }
+
+  static Future<void> openAccessibilitySettings() async {
+    try {
+      const platform = MethodChannel('com.doomless.app/accessibility');
+      await platform.invokeMethod('openAccessibilitySettings');
+    } catch (e) {
+      log("Failed to open accessibility settings: $e");
+    }
+  }
 }
+

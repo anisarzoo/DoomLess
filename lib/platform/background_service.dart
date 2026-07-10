@@ -68,7 +68,7 @@ void onStart(ServiceInstance service) async {
 
   // The background timer
   int? lastProgressInt;
-  Timer.periodic(const Duration(seconds: 30), (timer) async {
+  Timer.periodic(const Duration(seconds: 2), (timer) async {
     final prefs = await SharedPreferences.getInstance();
     final hour = prefs.getInt('bedtimeHour');
     final minute = prefs.getInt('bedtimeMinute');
@@ -85,7 +85,7 @@ void onStart(ServiceInstance service) async {
          targetMinutes -= 24 * 60;
       }
 
-      const int sunsetDurationMinutes = 90;
+      final int sunsetDurationMinutes = prefs.getInt('sunsetDurationMinutes') ?? 90;
 
       double progress = SunsetMath.calculateProgressFromBedtime(
         nowMinutes: nowMinutes,

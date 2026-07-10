@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.util.Log
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
@@ -23,6 +24,8 @@ class SunsetAccessibilityService : AccessibilityService() {
 
     private var windowManager: WindowManager? = null
     private var overlayView: FrameLayout? = null
+    private var warmthView: View? = null
+    private var dimmingView: View? = null
     private var sharedPrefs: android.content.SharedPreferences? = null
     private var audioManager: AudioManager? = null
     private var vibrator: Vibrator? = null
@@ -37,40 +40,50 @@ class SunsetAccessibilityService : AccessibilityService() {
         override fun run() {
             if (currentIntensity <= 0.0) {
                 setOverlayBlocking(false)
+                isStutterBlocking = false
+                updateSystemAnimationScales(0.0)
                 return
             }
 
             val isInteractionEnabled = sharedPrefs?.getBoolean("flutter.moduleInteraction", true) ?: true
             val isAudioEnabled = sharedPrefs?.getBoolean("flutter.moduleAudio", true) ?: true
 
-            val cycleMs = 300L
-            val maxDelayMs = 200L
-            
-            // At intensity 1.0, block time is 200ms.
-            val blockMs = (currentIntensity * maxDelayMs).toLong().coerceIn(0L, maxDelayMs)
-            val allowMs = cycleMs - blockMs
+            if (isInteractionEnabled && currentIntensity > 0.2) {
+                // 25ms micro-stutter creates scroll viscosity/sluggishness without ever swallowing a ~100ms tap
+                val cycleMs = 150L
+                val maxDelayMs = 25L
+                val blockMs = (currentIntensity * maxDelayMs).toLong().coerceIn(0L, maxDelayMs)
+                val allowMs = cycleMs - blockMs
 
-            if (!isInteractionEnabled || blockMs <= 0L) {
-                setOverlayBlocking(false)
-                stutterHandler.postDelayed(this, cycleMs)
-            } else {
                 if (isStutterBlocking) {
-                    // Currently blocking, switch to allowing
                     setOverlayBlocking(false)
                     isStutterBlocking = false
                     stutterHandler.postDelayed(this, allowMs)
                 } else {
-                    // Currently allowing, switch to blocking
                     setOverlayBlocking(true)
                     isStutterBlocking = true
                     stutterHandler.postDelayed(this, blockMs)
                 }
+            } else {
+                setOverlayBlocking(false)
+                isStutterBlocking = false
+                stutterHandler.postDelayed(this, 300L)
             }
-            
-            // Audio Volume Cap
+
             if (isAudioEnabled) {
                 capMediaVolume(currentIntensity)
             }
+        }
+    }
+
+    private fun updateSystemAnimationScales(intensity: Double) {
+        try {
+            val scale = if (intensity <= 0.0) 1.0f else (1.0f + (intensity * 1.5f).toFloat())
+            android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, scale)
+            android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.TRANSITION_ANIMATION_SCALE, scale)
+            android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.WINDOW_ANIMATION_SCALE, scale)
+        } catch (e: Exception) {
+            // Permission WRITE_SECURE_SETTINGS not granted; fallback to micro-stutter viscous friction
         }
     }
 
@@ -181,8 +194,14 @@ class SunsetAccessibilityService : AccessibilityService() {
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         overlayView = FrameLayout(this)
         
-        // Initial color is completely transparent (amber spectrum)
-        overlayView?.setBackgroundColor(Color.argb(0, 255, 140, 0))
+        warmthView = View(this).apply {
+            setBackgroundColor(Color.argb(0, 255, 140, 0))
+        }
+        dimmingView = View(this).apply {
+            setBackgroundColor(Color.argb(0, 0, 0, 0))
+        }
+        overlayView?.addView(warmthView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        overlayView?.addView(dimmingView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -233,6 +252,8 @@ class SunsetAccessibilityService : AccessibilityService() {
                 Log.e(TAG, "Failed to remove overlay view", e)
             }
             overlayView = null
+            warmthView = null
+            dimmingView = null
         }
         instance = null
         stutterHandler.removeCallbacks(stutterRunnable)
@@ -249,7 +270,6 @@ class SunsetAccessibilityService : AccessibilityService() {
         val targetIntensity = intensity
 
         if (targetIntensity > 0.0) {
-            // Ensure the loops are running
             stutterHandler.removeCallbacks(stutterRunnable)
             stutterHandler.post(stutterRunnable)
             
@@ -257,46 +277,30 @@ class SunsetAccessibilityService : AccessibilityService() {
             heartbeatHandler.post(heartbeatRunnable)
         }
 
-        val isVisualEnabled = sharedPrefs?.getBoolean("flutter.moduleVisual", true) ?: true
-
-        overlayView?.post {
-            currentAnimator?.cancel()
-            
-            val durationMs = if (targetIntensity <= 0.0 || Math.abs(targetIntensity - startIntensity) > 0.05) {
-                2000L // Fast 2-second transition for manual stops or big jumps
-            } else {
-                30000L // Smooth 30-second glide for background ticks
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            if (overlayView == null) {
+                setupOverlay()
             }
 
-            var lastAlpha = -1
+            currentAnimator?.cancel()
+            currentIntensity = targetIntensity
 
-            currentAnimator = android.animation.ValueAnimator.ofFloat(startIntensity.toFloat(), targetIntensity.toFloat()).apply {
-                duration = durationMs
-                addUpdateListener { animator ->
-                    val animatedVal = (animator.animatedValue as Float).toDouble()
-                    currentIntensity = animatedVal
+            // Apply strong visible warmth and dimming
+            val maxWarmAlpha = 135 // Rich warm amber sunset glow
+            val maxDimAlpha = 225  // Deep soothing twilight dim
+            val wAlpha = (targetIntensity * maxWarmAlpha).toInt().coerceIn(0, maxWarmAlpha)
+            val dAlpha = (targetIntensity * maxDimAlpha).toInt().coerceIn(0, maxDimAlpha)
 
-                    if (isVisualEnabled) {
-                        val maxAlpha = 120 
-                        val alpha = (currentIntensity * maxAlpha).toInt().coerceIn(0, maxAlpha)
-                        if (alpha != lastAlpha) {
-                            overlayView?.setBackgroundColor(Color.argb(alpha, 255, 140, 0))
-                            lastAlpha = alpha
-                        }
-                    } else {
-                        if (lastAlpha != 0) {
-                            overlayView?.setBackgroundColor(Color.argb(0, 255, 140, 0))
-                            lastAlpha = 0
-                        }
-                    }
-                    
-                    if (currentIntensity <= 0.0) {
-                        setOverlayBlocking(false)
-                        stutterHandler.removeCallbacks(stutterRunnable)
-                        heartbeatHandler.removeCallbacks(heartbeatRunnable)
-                    }
-                }
-                start()
+            warmthView?.setBackgroundColor(Color.argb(wAlpha, 255, 140, 0))
+            dimmingView?.setBackgroundColor(Color.argb(dAlpha, 0, 0, 0))
+            overlayView?.invalidate()
+
+            Log.d(TAG, "Applied visual sunset: warmAlpha=$wAlpha, dimAlpha=$dAlpha")
+
+            if (targetIntensity <= 0.0) {
+                setOverlayBlocking(false)
+                stutterHandler.removeCallbacks(stutterRunnable)
+                heartbeatHandler.removeCallbacks(heartbeatRunnable)
             }
         }
     }

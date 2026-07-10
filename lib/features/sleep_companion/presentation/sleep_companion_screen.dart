@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
-import 'package:doomless/features/settings/data/preferences_repository.dart';
+import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 
 class SleepCompanionScreen extends ConsumerStatefulWidget {
   const SleepCompanionScreen({super.key});
@@ -92,7 +92,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen> wit
               TextButton(
                 onPressed: () {
                   // User wants to cancel and go back
-                  ref.read(preferencesRepositoryProvider).clearBedtime();
+                  ref.read(sunsetEngineProvider.notifier).cancelSunset();
                 },
                 child: Text(
                   "Cancel Sunset",
