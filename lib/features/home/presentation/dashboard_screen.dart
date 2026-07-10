@@ -544,19 +544,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       case 0:
       default:
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 22.0),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Spacer(),
+              const SizedBox(height: 12),
 
-              // Exquisite Hero Solar Horizon Showcase Card
+              // Exquisite Hero Solar Horizon Showcase Card (Majestic 290 height)
               AnimatedBuilder(
                 animation: _glowController,
                 builder: (context, child) {
                   return Container(
                     width: double.infinity,
-                    height: 250,
+                    height: 290,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: intensity > 0
@@ -580,7 +579,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       boxShadow: [
                         BoxShadow(
                           color: ColorTokens.primaryAccent.withValues(
-                              alpha: 0.08 + (_glowController.value * 0.08)),
+                              alpha: 0.06 + (_glowController.value * 0.06)),
                           blurRadius: 36,
                           offset: const Offset(0, 12),
                         ),
@@ -602,15 +601,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                           // Top Status Badge & Info
                           Positioned(
-                            top: 20,
-                            left: 22,
-                            right: 22,
+                            top: 24,
+                            left: 24,
+                            right: 24,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
+                                      horizontal: 14, vertical: 7),
                                   decoration: BoxDecoration(
                                     color: Colors.black.withValues(alpha: 0.35),
                                     borderRadius: BorderRadius.circular(20),
@@ -649,16 +648,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                 if (intensity > 0)
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 10, vertical: 4),
+                                        horizontal: 12, vertical: 6),
                                     decoration: BoxDecoration(
                                       color: ColorTokens.primaryAccent
                                           .withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(12),
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: Text(
                                       '${(intensity * 100).toInt()}%',
                                       style: GoogleFonts.fraunces(
-                                        fontSize: 14,
+                                        fontSize: 15,
                                         fontWeight: FontWeight.w700,
                                         color: ColorTokens.primaryAccent,
                                       ),
@@ -670,9 +669,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
                           // Bottom Title & Atmospheric Subtitle
                           Positioned(
-                            bottom: 22,
-                            left: 24,
-                            right: 24,
+                            bottom: 26,
+                            left: 26,
+                            right: 26,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -681,20 +680,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                       ? 'Drifting Into Rest'
                                       : 'Balanced Daylight',
                                   style: GoogleFonts.fraunces(
-                                    fontSize: 26,
+                                    fontSize: 28,
                                     fontWeight: FontWeight.w600,
                                     color: ColorTokens.textPrimary,
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 6),
                                 Text(
                                   intensity > 0
                                       ? 'Screen softening gently • Visuals calm & warm'
-                                      : _buildIdleSubtitle(bedtime),
+                                      : 'Gentle screen wind-down • Harmonized for sleep',
                                   style: GoogleFonts.dmSans(
                                     fontSize: 14,
                                     color: ColorTokens.textSecondary
-                                        .withValues(alpha: 0.8),
+                                        .withValues(alpha: 0.85),
                                   ),
                                 ),
                               ],
@@ -706,7 +705,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   );
                 },
               ),
-              const SizedBox(height: 16),
+
+              const SizedBox(height: 20),
 
               // Tonight's Bedtime Schedule Glass Card
               InkWell(
@@ -802,7 +802,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
               ),
 
-              const SizedBox(height: 14),
+              // Spacer absorbs vertical room so the action button rests naturally at the bottom
+              const Spacer(),
 
               // Primary Sunset Action Button (Dark, Relaxing, Ultra-Premium)
               SizedBox(
@@ -853,26 +854,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(height: 12),
             ],
           ),
         );
-    }
-  }
-
-  String _buildIdleSubtitle(DateTime? bedtime) {
-    if (bedtime == null) return 'No bedtime set — tap below to schedule';
-    final now = DateTime.now();
-    final diff = bedtime.difference(now);
-    if (diff.isNegative) {
-      return 'Sunset scheduled for bedtime';
-    }
-    final hours = diff.inHours;
-    final minutes = diff.inMinutes % 60;
-    if (hours > 0) {
-      return 'Sunset auto-starts in ${hours}h ${minutes}m';
-    } else {
-      return 'Sunset auto-starts in ${minutes}m';
     }
   }
 
