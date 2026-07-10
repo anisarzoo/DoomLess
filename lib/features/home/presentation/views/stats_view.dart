@@ -58,18 +58,30 @@ class _StatsViewState extends ConsumerState<StatsView> {
     final sevenDaysAgo = now.subtract(const Duration(days: 7));
     final recentLogs = _logs.where((l) => l.date.isAfter(sevenDaysAgo)).toList();
 
-    int totalMinutes = 0;
-    int successfulNights = 0;
-    for (final log in recentLogs) {
+    int weeklySuccessNights = 0;
+    int totalMinutesAllTime = 0;
+    int totalSuccessAllTime = 0;
+
+    for (final log in _logs) {
       if (log.success) {
-        successfulNights++;
-        totalMinutes += log.windDownDurationMinutes;
+        totalSuccessAllTime++;
+        totalMinutesAllTime += log.windDownDurationMinutes;
       }
     }
 
-    final avgMinutes = successfulNights > 0
-        ? (totalMinutes / successfulNights).round()
+    for (final log in recentLogs) {
+      if (log.success) {
+        weeklySuccessNights++;
+      }
+    }
+
+    final avgMinutes = totalSuccessAllTime > 0
+        ? (totalMinutesAllTime / totalSuccessAllTime).round()
         : targetDuration;
+
+    final completionRate = _logs.isNotEmpty
+        ? ((totalSuccessAllTime / _logs.length) * 100).round()
+        : 100;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -127,7 +139,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        _logs.isEmpty ? 'Live Data' : '$successfulNights Nights',
+                        _logs.isEmpty ? 'Live Data' : '$weeklySuccessNights Nights',
                         style: GoogleFonts.dmSans(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -149,7 +161,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
           ),
           const SizedBox(height: 20),
 
-          // 2x2 Grid of Scientific Wind-Down Stats
+          // 2x2 Grid of Intuitive Wind-Down Stats
           Row(
             children: [
               Expanded(
@@ -157,7 +169,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
                   icon: Icons.timer_outlined,
                   title: 'Wind-Down Avg',
                   value: '$avgMinutes mins',
-                  subtitle: successfulNights > 0
+                  subtitle: totalSuccessAllTime > 0
                       ? 'Avg across recorded nights'
                       : 'Configured sunset duration',
                   accentColor: ColorTokens.primaryAccent,
@@ -168,7 +180,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
                 child: _buildStatCard(
                   icon: Icons.nightlight_round,
                   title: 'Weekly Rhythm',
-                  value: '$successfulNights nights',
+                  value: '$weeklySuccessNights nights',
                   subtitle: 'Completed sunsets this week',
                   accentColor: const Color(0xFFE8836B),
                 ),
@@ -180,20 +192,20 @@ class _StatsViewState extends ConsumerState<StatsView> {
             children: [
               Expanded(
                 child: _buildStatCard(
-                  icon: Icons.brightness_medium_outlined,
-                  title: 'Screen Dimming',
-                  value: '18% floor',
-                  subtitle: 'Warmth shift to 1800K applied',
+                  icon: Icons.spa_outlined,
+                  title: 'Total Mindful Time',
+                  value: '$totalMinutesAllTime mins',
+                  subtitle: 'Cumulative screen-free calm',
                   accentColor: const Color(0xFF7EC8A0),
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: _buildStatCard(
-                  icon: Icons.touch_app_outlined,
-                  title: 'Scroll Viscosity',
-                  value: '2.5x heavy',
-                  subtitle: 'Tactile scroll resistance active',
+                  icon: Icons.check_circle_outline_rounded,
+                  title: 'Completion Rate',
+                  value: '$completionRate%',
+                  subtitle: 'Sunsets finished peacefully',
                   accentColor: const Color(0xFFC8C8D4),
                 ),
               ),
