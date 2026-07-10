@@ -251,7 +251,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '100% On-Device Privacy',
+                        '100% Private & On-Device',
                         style: GoogleFonts.dmSans(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -260,7 +260,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Your sleep records and wind-down statistics are stored locally on your device in SQLite.',
+                        'Your sleep routines and wind-down history stay entirely on your phone. No tracking, no ads, and no cloud data collection.',
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: ColorTokens.textSecondary.withValues(alpha: 0.85),
