@@ -1,12 +1,76 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/database/doomless_database.dart';
+import 'package:doomless/features/settings/data/preferences_repository.dart';
 
-class StatsView extends StatelessWidget {
+class StatsView extends ConsumerStatefulWidget {
   const StatsView({super.key});
 
   @override
+  ConsumerState<StatsView> createState() => _StatsViewState();
+}
+
+class _StatsViewState extends ConsumerState<StatsView> {
+  List<SleepLog> _logs = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLogs();
+  }
+
+  Future<void> _loadLogs() async {
+    try {
+      final db = ref.read(doomlessDatabaseProvider);
+      final logs = await db.getAllLogs();
+      if (mounted) {
+        setState(() {
+          _logs = logs;
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(40),
+          child: CircularProgressIndicator(color: ColorTokens.primaryAccent),
+        ),
+      );
+    }
+
+    final prefs = ref.watch(preferencesRepositoryProvider);
+    final targetDuration = prefs.sunsetDurationMinutes;
+
+    // Calculate real stats from database
+    final now = DateTime.now();
+    final sevenDaysAgo = now.subtract(const Duration(days: 7));
+    final recentLogs = _logs.where((l) => l.date.isAfter(sevenDaysAgo)).toList();
+
+    int totalMinutes = 0;
+    int successfulNights = 0;
+    for (final log in recentLogs) {
+      if (log.success) {
+        successfulNights++;
+        totalMinutes += log.windDownDurationMinutes;
+      }
+    }
+
+    final avgMinutes = successfulNights > 0
+        ? (totalMinutes / successfulNights).round()
+        : targetDuration;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -23,7 +87,7 @@ class StatsView extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Every night is unique. Here is your recent wind-down pattern.',
+            'Live metrics calculated from your real on-device sleep logs.',
             style: GoogleFonts.dmSans(
               fontSize: 14,
               color: ColorTokens.textSecondary.withValues(alpha: 0.8),
@@ -63,7 +127,7 @@ class StatsView extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'This Week',
+                        _logs.isEmpty ? 'Live Data' : '$successfulNights Nights',
                         style: GoogleFonts.dmSans(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -74,19 +138,11 @@ class StatsView extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 24),
-                // Bars
+                // Dynamic 7-day bars based on real logs
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _buildDayBar('Mon', 0.85, true),
-                    _buildDayBar('Tue', 0.90, true),
-                    _buildDayBar('Wed', 0.65, true),
-                    _buildDayBar('Thu', 0.95, true),
-                    _buildDayBar('Fri', 0.40, false),
-                    _buildDayBar('Sat', 0.80, true),
-                    _buildDayBar('Sun', 1.0, true, isToday: true),
-                  ],
+                  children: _buildPast7DaysBars(),
                 ),
               ],
             ),
@@ -100,8 +156,10 @@ class StatsView extends StatelessWidget {
                 child: _buildStatCard(
                   icon: Icons.timer_outlined,
                   title: 'Wind-Down Avg',
-                  value: '42 mins',
-                  subtitle: 'Optimal for melatonin onset',
+                  value: '$avgMinutes mins',
+                  subtitle: successfulNights > 0
+                      ? 'Avg across recorded nights'
+                      : 'Configured sunset duration',
                   accentColor: ColorTokens.primaryAccent,
                 ),
               ),
@@ -110,8 +168,8 @@ class StatsView extends StatelessWidget {
                 child: _buildStatCard(
                   icon: Icons.nightlight_round,
                   title: 'Weekly Rhythm',
-                  value: '5 nights',
-                  subtitle: 'Consistent wind-down routine',
+                  value: '$successfulNights nights',
+                  subtitle: 'Completed sunsets this week',
                   accentColor: const Color(0xFFE8836B),
                 ),
               ),
@@ -125,7 +183,7 @@ class StatsView extends StatelessWidget {
                   icon: Icons.brightness_medium_outlined,
                   title: 'Screen Dimming',
                   value: '18% floor',
-                  subtitle: 'Visual warmth shift applied',
+                  subtitle: 'Warmth shift to 1800K applied',
                   accentColor: const Color(0xFF7EC8A0),
                 ),
               ),
@@ -135,7 +193,7 @@ class StatsView extends StatelessWidget {
                   icon: Icons.touch_app_outlined,
                   title: 'Scroll Viscosity',
                   value: '2.5x heavy',
-                  subtitle: 'Tactile scroll resistance',
+                  subtitle: 'Tactile scroll resistance active',
                   accentColor: const Color(0xFFC8C8D4),
                 ),
               ),
@@ -181,7 +239,7 @@ class StatsView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Sunset Engine Optimized',
+                        '100% On-Device Privacy',
                         style: GoogleFonts.dmSans(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -190,7 +248,7 @@ class StatsView extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Your phone smoothly reduces dopamine stimulation leading up to bedtime without forced lockouts.',
+                        'Your sleep records and wind-down statistics are stored locally on your device in SQLite.',
                         style: GoogleFonts.dmSans(
                           fontSize: 13,
                           color: ColorTokens.textSecondary.withValues(alpha: 0.85),
@@ -207,6 +265,29 @@ class StatsView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  List<Widget> _buildPast7DaysBars() {
+    final now = DateTime.now();
+    final dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final widgets = <Widget>[];
+
+    for (int i = 6; i >= 0; i--) {
+      final dayDate = now.subtract(Duration(days: i));
+      final dayLabel = dayNames[dayDate.weekday - 1];
+      final isToday = i == 0;
+
+      // Check if there is a successful log on this date
+      final hasLog = _logs.any((l) =>
+          l.date.year == dayDate.year &&
+          l.date.month == dayDate.month &&
+          l.date.day == dayDate.day &&
+          l.success);
+
+      final fraction = hasLog ? 1.0 : (isToday ? 0.3 : 0.18);
+      widgets.add(_buildDayBar(dayLabel, fraction, hasLog, isToday: isToday));
+    }
+    return widgets;
   }
 
   Widget _buildDayBar(String day, double fraction, bool isCompleted, {bool isToday = false}) {
@@ -231,12 +312,12 @@ class StatsView extends StatelessWidget {
                       ]
                     : isCompleted
                         ? [
-                            ColorTokens.primaryAccent.withValues(alpha: 0.75),
-                            ColorTokens.primaryAccent.withValues(alpha: 0.35),
+                            ColorTokens.primaryAccent.withValues(alpha: 0.8),
+                            ColorTokens.primaryAccent.withValues(alpha: 0.4),
                           ]
                         : [
-                            Colors.white.withValues(alpha: 0.15),
-                            Colors.white.withValues(alpha: 0.05),
+                            Colors.white.withValues(alpha: 0.14),
+                            Colors.white.withValues(alpha: 0.04),
                           ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,

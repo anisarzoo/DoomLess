@@ -78,67 +78,53 @@ class _HistoryViewState extends ConsumerState<HistoryView> {
                   isSuccessful: log.success,
                 )),
           ] else ...[
-            // Info Card explaining automatic log saving
             Container(
-              padding: const EdgeInsets.all(18),
-              margin: const EdgeInsets.only(bottom: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
               decoration: BoxDecoration(
-                color: ColorTokens.primaryAccent.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(20),
+                color: const Color(0xFF151828),
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(
-                  color: ColorTokens.primaryAccent.withValues(alpha: 0.3),
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 1.5,
                 ),
               ),
-              child: Row(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.info_outline, color: ColorTokens.primaryAccent, size: 22),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'Your wind-down sessions are recorded automatically when your sunset completes.',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 13,
-                        color: ColorTokens.textPrimary,
-                        height: 1.4,
-                      ),
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.nightlight_round,
+                      color: ColorTokens.primaryAccent,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'No Sessions Recorded Yet',
+                    style: GoogleFonts.fraunces(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      color: ColorTokens.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'When your wind-down sunset completes, your nightly sessions and soothing sleep reflections will automatically appear here.',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.dmSans(
+                      fontSize: 14,
+                      color: ColorTokens.textSecondary.withValues(alpha: 0.85),
+                      height: 1.5,
                     ),
                   ),
                 ],
               ),
-            ),
-            // Sample sessions so the user can see beautiful history cards immediately
-            Text(
-              'Recent Sessions',
-              style: GoogleFonts.dmSans(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: ColorTokens.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildLogCard(
-              dateStr: 'Yesterday • 10:45 PM',
-              durationMins: 45,
-              isSuccessful: true,
-              customNote: 'Your wind-down lasted 45 minutes — right in your comfort zone.',
-            ),
-            _buildLogCard(
-              dateStr: '2 days ago • 11:10 PM',
-              durationMins: 52,
-              isSuccessful: true,
-              customNote: 'Calm screen dimming helped your brain transition naturally.',
-            ),
-            _buildLogCard(
-              dateStr: '3 days ago • 10:30 PM',
-              durationMins: 38,
-              isSuccessful: true,
-              customNote: 'Smooth acoustic filtering softened audio before sleep.',
-            ),
-            _buildLogCard(
-              dateStr: '4 days ago • 11:35 PM',
-              durationMins: 60,
-              isSuccessful: true,
-              customNote: 'Every night is unique. You chose to wind down peacefully.',
             ),
           ],
           const SizedBox(height: 24),
