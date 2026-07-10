@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
@@ -198,8 +199,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     divisions: 21,
                     label: '${ref.watch(preferencesRepositoryProvider).sunsetDurationMinutes} min',
                     onChanged: (val) {
-                      ref.read(preferencesRepositoryProvider).setSunsetDurationMinutes(val.toInt());
-                      setState(() {});
+                      final newMinutes = val.toInt();
+                      final current = ref.read(preferencesRepositoryProvider).sunsetDurationMinutes;
+                      if (newMinutes != current) {
+                        HapticFeedback.selectionClick();
+                        ref.read(preferencesRepositoryProvider).setSunsetDurationMinutes(newMinutes);
+                        setState(() {});
+                      }
                     },
                   ),
                   const SizedBox(height: 4),
@@ -244,7 +250,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
       secondary: Icon(icon, color: Colors.white70),
       value: value,
-      onChanged: onChanged,
+      onChanged: (newValue) {
+        HapticFeedback.lightImpact();
+        onChanged(newValue);
+      },
       activeTrackColor: Theme.of(context).colorScheme.primary,
     );
   }
