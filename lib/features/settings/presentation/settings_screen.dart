@@ -11,16 +11,74 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _hasAccessibilityPermission = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkPermission();
+  }
+
+  Future<void> _checkPermission() async {
+    final granted = await AccessibilityChannel.isAccessibilityEnabled();
+    if (mounted) {
+      setState(() => _hasAccessibilityPermission = granted);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(24.0),
-        children: [
-          _buildSectionHeader('About'),
+      body: RefreshIndicator(
+        onRefresh: _checkPermission,
+        child: ListView(
+          padding: const EdgeInsets.all(24.0),
+          children: [
+            _buildSectionHeader('System Permissions'),
+            Card(
+              margin: const EdgeInsets.only(bottom: 24),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _hasAccessibilityPermission
+                        ? const Color(0xFF7EC8A0).withValues(alpha: 0.15)
+                        : const Color(0xFFF5A623).withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    _hasAccessibilityPermission ? Icons.verified_user_outlined : Icons.accessibility_new,
+                    color: _hasAccessibilityPermission ? const Color(0xFF7EC8A0) : const Color(0xFFF5A623),
+                  ),
+                ),
+                title: const Text(
+                  'Sunset Engine Service',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+                subtitle: Text(
+                  _hasAccessibilityPermission
+                      ? 'Active — Screen warmth, dimming, and scroll resistance enabled'
+                      : 'Required — Tap to enable Accessibility Service in Android Settings',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: _hasAccessibilityPermission ? Colors.white70 : const Color(0xFFF5A623),
+                  ),
+                ),
+                trailing: _hasAccessibilityPermission
+                    ? const Icon(Icons.check_circle, color: Color(0xFF7EC8A0))
+                    : const Icon(Icons.arrow_forward_ios, size: 16, color: Color(0xFFF5A623)),
+                onTap: () async {
+                  await AccessibilityChannel.openAccessibilitySettings();
+                  await Future.delayed(const Duration(seconds: 1));
+                  _checkPermission();
+                },
+              ),
+            ),
+            _buildSectionHeader('About'),
           Card(
             margin: const EdgeInsets.only(bottom: 24),
             child: ListTile(
@@ -154,6 +212,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ],
       ),
+    ),
     );
   }
 
