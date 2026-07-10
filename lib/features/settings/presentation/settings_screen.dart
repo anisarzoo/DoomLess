@@ -192,18 +192,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Slider(
-                    value: ref.watch(preferencesRepositoryProvider).sunsetDurationMinutes.toDouble().clamp(1.0, 120.0),
-                    min: 1,
+                    value: ref.watch(preferencesRepositoryProvider).sunsetDurationMinutes.toDouble().clamp(15.0, 120.0),
+                    min: 15,
                     max: 120,
-                    divisions: 119,
+                    divisions: 21,
                     label: '${ref.watch(preferencesRepositoryProvider).sunsetDurationMinutes} min',
                     onChanged: (val) {
                       ref.read(preferencesRepositoryProvider).setSunsetDurationMinutes(val.toInt());
                       setState(() {});
                     },
                   ),
-                  const Text('How long the phone takes to fully dim before bedtime.', 
-                    style: TextStyle(fontSize: 12, color: Colors.white70)),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Recommended: 45 min. Shorter durations feel faster; longer durations feel like a subconscious natural sunset.',
+                    style: TextStyle(fontSize: 12, color: Colors.white70, height: 1.4),
+                  ),
                 ],
               ),
             ),
