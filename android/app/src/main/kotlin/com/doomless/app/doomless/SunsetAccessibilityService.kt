@@ -33,6 +33,7 @@ class SunsetAccessibilityService : AccessibilityService() {
     private val stutterHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var isStutterBlocking = false
     private var currentIntensity = 0.0
+    private var lastInteractionTimeMs: Long = System.currentTimeMillis()
 
     private val heartbeatHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -86,19 +87,22 @@ class SunsetAccessibilityService : AccessibilityService() {
             val isHapticEnabled = sharedPrefs?.getBoolean("flutter.moduleHaptic", true) ?: true
             if (!isHapticEnabled) return
 
-            // Map intensity (0.0 -> 1.0) to BPM (0 -> 60)
-            // Start heartbeat at 50% intensity
+            // Auto-shutoff: if no touch/scroll events for 45 seconds (phone put down), pause haptics
+            val idleMs = System.currentTimeMillis() - lastInteractionTimeMs
+            if (idleMs > 45_000L) {
+                heartbeatHandler.postDelayed(this, 5000L)
+                return
+            }
+
+            // Start heartbeat only when intensity >= 50%
             if (currentIntensity < 0.5) {
                 heartbeatHandler.postDelayed(this, 5000L)
                 return
             }
             
-            // Map 0.5 -> 1.0 to 30 BPM -> 60 BPM
-            val bpm = (currentIntensity * 60).coerceAtLeast(30.0)
-            val beatIntervalMs = (60000 / bpm).toLong()
-
+            // Soothing heartbeat rhythm: gentle double pulse every 12 seconds instead of continuous 1s buzzing
             triggerHeartbeat()
-            heartbeatHandler.postDelayed(this, beatIntervalMs)
+            heartbeatHandler.postDelayed(this, 12000L)
         }
     }
 
@@ -228,6 +232,8 @@ class SunsetAccessibilityService : AccessibilityService() {
         // Skip events from our own app to keep DoomLess responsive
         val pkg = event.packageName?.toString() ?: ""
         if (pkg == "com.doomless.app.doomless") return
+
+        lastInteractionTimeMs = System.currentTimeMillis()
 
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
