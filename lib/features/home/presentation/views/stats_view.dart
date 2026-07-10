@@ -213,6 +213,62 @@ class _StatsViewState extends ConsumerState<StatsView> {
           ),
           const SizedBox(height: 20),
 
+          // Best Night This Week Highlight Card
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFF151828),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: ColorTokens.secondaryAccent.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ColorTokens.secondaryAccent.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: ColorTokens.secondaryAccent,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Best Night This Week',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: ColorTokens.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _logs.isEmpty
+                            ? 'Complete your first sunset tonight to unlock consistency insights.'
+                            : 'You consistently wound down without late-night scrolling.',
+                        style: GoogleFonts.dmSans(
+                          fontSize: 13,
+                          color: ColorTokens.textSecondary.withValues(alpha: 0.85),
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
           // Empowering Status Card
           Container(
             padding: const EdgeInsets.all(20),
@@ -270,42 +326,64 @@ class _StatsViewState extends ConsumerState<StatsView> {
       final isToday = i == 0;
 
       // Check if there is a successful log on this date
-      final hasLog = _logs.any((l) =>
-          l.date.year == dayDate.year &&
-          l.date.month == dayDate.month &&
-          l.date.day == dayDate.day &&
-          l.success);
+      final logForDay = _logs.cast<SleepLog?>().firstWhere(
+        (l) =>
+            l != null &&
+            l.date.year == dayDate.year &&
+            l.date.month == dayDate.month &&
+            l.date.day == dayDate.day &&
+            l.success,
+        orElse: () => null,
+      );
 
-      final fraction = hasLog ? 1.0 : (isToday ? 0.3 : 0.18);
-      widgets.add(_buildDayBar(dayLabel, fraction, hasLog, isToday: isToday));
+      final hasLog = logForDay != null;
+      final minutes = logForDay?.windDownDurationMinutes ?? 0;
+      final fraction = hasLog
+          ? (minutes / 60.0).clamp(0.4, 1.0)
+          : (isToday ? 0.3 : 0.18);
+      widgets.add(_buildDayBar(dayLabel, fraction, hasLog, minutes, isToday: isToday));
     }
     return widgets;
   }
 
-  Widget _buildDayBar(String day, double fraction, bool isCompleted, {bool isToday = false}) {
-    final height = (fraction * 100).clamp(18.0, 100.0);
+  Widget _buildDayBar(String day, double fraction, bool isCompleted, int minutes, {bool isToday = false}) {
+    final height = (fraction * 100).clamp(22.0, 100.0);
     return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
+        if (isCompleted) ...[
+          Text(
+            '${minutes}m',
+            style: GoogleFonts.dmSans(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: ColorTokens.primaryAccent,
+            ),
+          ),
+          const SizedBox(height: 4),
+        ] else ...[
+          const SizedBox(height: 18),
+        ],
         Container(
-          width: 28,
-          height: 105,
+          width: 32,
+          height: 100,
           alignment: Alignment.bottomCenter,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 600),
             curve: Curves.easeInOutCubic,
-            width: 26,
+            width: 28,
             height: height,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: isToday
                     ? [
                         ColorTokens.primaryAccent,
-                        ColorTokens.primaryAccent.withValues(alpha: 0.7),
+                        ColorTokens.primaryAccent.withValues(alpha: 0.75),
                       ]
                     : isCompleted
                         ? [
-                            ColorTokens.primaryAccent.withValues(alpha: 0.8),
-                            ColorTokens.primaryAccent.withValues(alpha: 0.4),
+                            ColorTokens.primaryAccent.withValues(alpha: 0.85),
+                            ColorTokens.primaryAccent.withValues(alpha: 0.45),
                           ]
                         : [
                             Colors.white.withValues(alpha: 0.14),

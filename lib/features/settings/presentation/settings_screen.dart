@@ -78,6 +78,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 },
               ),
             ),
+            _buildSectionHeader('Daily Schedule & Reminders'),
+            Card(
+              margin: const EdgeInsets.only(bottom: 24),
+              child: Column(
+                children: [
+                  _buildToggle(
+                    title: 'Auto-Start Tonight',
+                    subtitle: 'Automatically start sunset each night at your target bedtime',
+                    icon: Icons.nightlight_round,
+                    value: ref.watch(preferencesRepositoryProvider).isAutoSunsetEnabled,
+                    onChanged: (val) async {
+                      await ref.read(preferencesRepositoryProvider).setAutoSunsetEnabled(val);
+                      setState(() {});
+                    },
+                  ),
+                  const Divider(height: 1, indent: 64),
+                  _buildToggle(
+                    title: 'Bedtime & Sunset Reminders',
+                    subtitle: 'Gentle notification 30 minutes before your sunset begins',
+                    icon: Icons.notifications_none_rounded,
+                    value: ref.watch(preferencesRepositoryProvider).isSunsetReminderEnabled,
+                    onChanged: (val) async {
+                      await ref.read(preferencesRepositoryProvider).setSunsetReminderEnabled(val);
+                      setState(() {});
+                    },
+                  ),
+                ],
+              ),
+            ),
             _buildSectionHeader('Intervention Modules'),
           Card(
             margin: const EdgeInsets.only(bottom: 24),

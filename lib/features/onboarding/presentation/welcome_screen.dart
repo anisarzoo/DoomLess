@@ -40,13 +40,66 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
     super.dispose();
   }
 
+  Widget _buildPillarCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF151828),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ColorTokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 13,
+                    color: ColorTokens.textSecondary.withValues(alpha: 0.8),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0D0F18),
       body: Stack(
         children: [
-          // Background starry sky & forest reflection illustration
           Positioned(
             left: 0,
             right: 0,
@@ -58,81 +111,50 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
               errorBuilder: (context, error, stackTrace) => const SizedBox(),
             ),
           ),
-          // Subtle top gradient overlay to ensure readability
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    const Color(0xFF0D0F18).withValues(alpha: 0.85),
-                    const Color(0xFF0D0F18).withValues(alpha: 0.35),
-                    const Color(0xFF0D0F18).withValues(alpha: 0.95),
-                  ],
-                  stops: const [0.0, 0.45, 1.0],
-                ),
-              ),
-            ),
-          ),
           SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 20.0),
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  return Opacity(
-                    opacity: _fadeAnimation.value,
-                    child: SlideTransition(
-                      position: _slideAnimation,
-                      child: child,
-                    ),
-                  );
-                },
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, child) {
+                return Opacity(
+                  opacity: _fadeAnimation.value,
+                  child: SlideTransition(
+                    position: _slideAnimation,
+                    child: child,
+                  ),
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 26.0, vertical: 16.0),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Spacer(flex: 2),
-                    // Glassmorphic App Logo Card
+                    const SizedBox(height: 16),
                     Container(
-                      width: 96,
-                      height: 96,
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1A1D2D).withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(28),
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF151828),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          width: 1.5,
+                          color: ColorTokens.primaryAccent.withValues(alpha: 0.25),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
-                            blurRadius: 32,
-                            spreadRadius: 4,
-                          ),
-                        ],
                       ),
-                      child: Center(
-                        child: Icon(
-                          Icons.nightlight_round,
-                          size: 48,
-                          color: ColorTokens.primaryAccent,
-                        ),
+                      child: const Icon(
+                        Icons.wb_twilight_rounded,
+                        size: 38,
+                        color: ColorTokens.primaryAccent,
                       ),
                     ),
-                    const SizedBox(height: 36),
-                    // Title with Highlighted Amber Accent
+                    const SizedBox(height: 20),
                     RichText(
                       textAlign: TextAlign.center,
                       text: TextSpan(
                         style: GoogleFonts.fraunces(
-                          fontSize: 34,
+                          fontSize: 32,
                           fontWeight: FontWeight.w600,
                           color: ColorTokens.textPrimary,
                           height: 1.2,
                         ),
                         children: [
-                          const TextSpan(text: 'Welcome to\n'),
+                          const TextSpan(text: 'Welcome to '),
                           TextSpan(
                             text: 'DoomLess',
                             style: GoogleFonts.fraunces(
@@ -143,22 +165,40 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                         ],
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    // Subtitle
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                      child: Text(
-                        "DoomLess doesn't block anything.\nIt just makes your phone\na little sleepier over time.",
-                        style: GoogleFonts.dmSans(
-                          fontSize: 15,
-                          height: 1.5,
-                          color: ColorTokens.textSecondary.withValues(alpha: 0.85),
-                        ),
-                        textAlign: TextAlign.center,
+                    const SizedBox(height: 8),
+                    Text(
+                      "Your digital wind-down companion.\nNo hard lockouts — just organic calm.",
+                      style: GoogleFonts.dmSans(
+                        fontSize: 14,
+                        color: ColorTokens.textSecondary.withValues(alpha: 0.85),
+                        height: 1.4,
                       ),
+                      textAlign: TextAlign.center,
                     ),
-                    const Spacer(flex: 3),
-                    // Pagination indicator dots
+
+                    const SizedBox(height: 28),
+
+                    _buildPillarCard(
+                      icon: Icons.brightness_4_rounded,
+                      title: 'Gradual Sunset Light',
+                      subtitle: 'Warms & softens screen brightness naturally over 45 minutes before bedtime.',
+                      color: ColorTokens.primaryAccent,
+                    ),
+                    _buildPillarCard(
+                      icon: Icons.touch_app_rounded,
+                      title: 'Viscous Interaction',
+                      subtitle: 'Gently adds resistance to fast scrolling & taps so doom-scrolling feels heavy.',
+                      color: ColorTokens.secondaryAccent,
+                    ),
+                    _buildPillarCard(
+                      icon: Icons.lock_open_rounded,
+                      title: 'No Guilt, No Lockouts',
+                      subtitle: 'You are always in complete control. Skip or adjust at any time.',
+                      color: const Color(0xFF7EC8A0),
+                    ),
+
+                    const Spacer(),
+
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -190,11 +230,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                         ),
                       ],
                     ),
-                    const SizedBox(height: 28),
-                    // Get Started Button
+                    const SizedBox(height: 20),
+
                     SizedBox(
                       width: double.infinity,
-                      height: 58,
+                      height: 56,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: ColorTokens.primaryAccent,
@@ -226,39 +266,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.arrow_forward, size: 20),
+                            const SizedBox(width: 10),
+                            const Icon(Icons.arrow_forward_rounded, size: 20),
                           ],
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    // Legal Disclaimer
-                    RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        style: GoogleFonts.dmSans(
-                          fontSize: 12,
-                          color: ColorTokens.textSecondary.withValues(alpha: 0.6),
-                        ),
-                        children: [
-                          const TextSpan(text: 'By continuing, you agree to our\n'),
-                          TextSpan(
-                            text: 'Privacy Policy',
-                            style: TextStyle(
-                              color: ColorTokens.primaryAccent.withValues(alpha: 0.9),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const TextSpan(text: ' and '),
-                          TextSpan(
-                            text: 'Terms of Service.',
-                            style: TextStyle(
-                              color: ColorTokens.primaryAccent.withValues(alpha: 0.9),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                     const SizedBox(height: 8),

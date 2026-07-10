@@ -105,6 +105,20 @@ class PreferencesRepository {
   Future<void> setAudioModuleEnabled(bool enabled) => setModuleEnabled(_moduleAudioKey, enabled);
   Future<void> setHapticModuleEnabled(bool enabled) => setModuleEnabled(_moduleHapticKey, enabled);
   Future<void> setCognitiveModuleEnabled(bool enabled) => setModuleEnabled(_moduleCognitiveKey, enabled);
+
+  // Auto-sunset: repeats every night automatically
+  static const _isAutoSunsetEnabledKey = 'isAutoSunsetEnabled';
+  bool get isAutoSunsetEnabled => _prefs.getBool(_isAutoSunsetEnabledKey) ?? true;
+  Future<void> setAutoSunsetEnabled(bool enabled) async {
+    await _prefs.setBool(_isAutoSunsetEnabledKey, enabled);
+  }
+
+  // Sunset reminder notification
+  static const _isSunsetReminderEnabledKey = 'isSunsetReminderEnabled';
+  bool get isSunsetReminderEnabled => _prefs.getBool(_isSunsetReminderEnabledKey) ?? true;
+  Future<void> setSunsetReminderEnabled(bool enabled) async {
+    await _prefs.setBool(_isSunsetReminderEnabledKey, enabled);
+  }
 }
 
 @Riverpod(keepAlive: true)

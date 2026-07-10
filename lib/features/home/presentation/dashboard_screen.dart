@@ -623,7 +623,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
               Text(
                 intensity > 0
                     ? 'Wind-down progress: ${(intensity * 100).toInt()}%'
-                    : 'Sunset is idle',
+                    : _buildIdleSubtitle(bedtime),
                 style: GoogleFonts.dmSans(
                   fontSize: 15,
                   color: ColorTokens.textSecondary.withValues(alpha: 0.75),
@@ -722,6 +722,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ],
           ),
         );
+    }
+  }
+
+  String _buildIdleSubtitle(DateTime? bedtime) {
+    if (bedtime == null) return 'No bedtime set — tap below to schedule';
+    final now = DateTime.now();
+    final diff = bedtime.difference(now);
+    if (diff.isNegative) {
+      return 'Sunset scheduled for bedtime';
+    }
+    final hours = diff.inHours;
+    final minutes = diff.inMinutes % 60;
+    if (hours > 0) {
+      return 'Sunset auto-starts in ${hours}h ${minutes}m';
+    } else {
+      return 'Sunset auto-starts in ${minutes}m';
     }
   }
 
