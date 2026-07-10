@@ -11,6 +11,11 @@ import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
 import android.media.AudioManager
 import android.content.Context
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
 import android.os.Vibrator
 import android.os.VibrationEffect
 import android.os.Build
@@ -284,6 +289,7 @@ class SunsetAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        hideSunsetNotification()
         sharedPrefs?.unregisterOnSharedPreferenceChangeListener(prefListener)
         if (overlayView != null) {
             try {
@@ -315,6 +321,9 @@ class SunsetAccessibilityService : AccessibilityService() {
             
             heartbeatHandler.removeCallbacks(heartbeatRunnable)
             heartbeatHandler.post(heartbeatRunnable)
+            showSunsetNotification(targetIntensity)
+        } else {
+            hideSunsetNotification()
         }
 
         android.os.Handler(android.os.Looper.getMainLooper()).post {
@@ -342,7 +351,64 @@ class SunsetAccessibilityService : AccessibilityService() {
                 setOverlayBlocking(false)
                 stutterHandler.removeCallbacks(stutterRunnable)
                 heartbeatHandler.removeCallbacks(heartbeatRunnable)
+                hideSunsetNotification()
             }
+        }
+    }
+
+    private fun showSunsetNotification(intensity: Double) {
+        try {
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val channelId = "doomless_sunset_channel"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    channelId,
+                    "Sunset Wind-Down",
+                    NotificationManager.IMPORTANCE_LOW
+                ).apply {
+                    description = "Displays ongoing wind-down status during sunset"
+                    setShowBadge(false)
+                }
+                notificationManager.createNotificationChannel(channel)
+            }
+
+            val launchIntent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val pendingIntent = PendingIntent.getActivity(this, 0, launchIntent, pendingIntentFlags)
+
+            val progressPct = (intensity * 100).toInt().coerceIn(1, 100)
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(this, channelId)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(this)
+            }
+
+            builder.setContentTitle("DoomLess • Sunset Active")
+                .setContentText("Screen wind-down in progress ($progressPct%) • Tap to open")
+                .setSmallIcon(android.R.drawable.ic_lock_idle_low_battery)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(pendingIntent)
+
+            notificationManager.notify(1001, builder.build())
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to show sunset notification", e)
+        }
+    }
+
+    private fun hideSunsetNotification() {
+        try {
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            notificationManager.cancel(1001)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to hide sunset notification", e)
         }
     }
 }
