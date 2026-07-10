@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/scheduler.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
@@ -42,6 +43,7 @@ class SunsetEngine extends _$SunsetEngine {
     } else if (sunsetState is SunsetComplete) {
       intensity = 1.0;
     }
+    timeDilation = 1.0 + (intensity * 1.5);
     AccessibilityChannel.setSunsetIntensity(intensity);
   }
 
@@ -111,6 +113,7 @@ class SunsetEngine extends _$SunsetEngine {
     final prefs = ref.read(preferencesRepositoryProvider);
     await prefs.stopManualSunset();
     await prefs.clearBedtime();
+    timeDilation = 1.0;
     await AccessibilityChannel.setSunsetIntensity(0.0);
     _timer?.cancel();
     state = const SunsetIdle();
@@ -118,6 +121,7 @@ class SunsetEngine extends _$SunsetEngine {
 
   void stopSunset() {
     _timer?.cancel();
+    timeDilation = 1.0;
     AccessibilityChannel.setSunsetIntensity(0.0);
     state = const SunsetIdle();
   }

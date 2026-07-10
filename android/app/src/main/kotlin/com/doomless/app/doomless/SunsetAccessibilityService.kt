@@ -49,21 +49,12 @@ class SunsetAccessibilityService : AccessibilityService() {
             val isAudioEnabled = sharedPrefs?.getBoolean("flutter.moduleAudio", true) ?: true
 
             if (isInteractionEnabled && currentIntensity > 0.2) {
-                // 25ms micro-stutter creates scroll viscosity/sluggishness without ever swallowing a ~100ms tap
-                val cycleMs = 150L
-                val maxDelayMs = 25L
-                val blockMs = (currentIntensity * maxDelayMs).toLong().coerceIn(0L, maxDelayMs)
-                val allowMs = cycleMs - blockMs
-
+                // Ensure idle touches pass through cleanly
                 if (isStutterBlocking) {
                     setOverlayBlocking(false)
                     isStutterBlocking = false
-                    stutterHandler.postDelayed(this, allowMs)
-                } else {
-                    setOverlayBlocking(true)
-                    isStutterBlocking = true
-                    stutterHandler.postDelayed(this, blockMs)
                 }
+                stutterHandler.postDelayed(this, 300L)
             } else {
                 setOverlayBlocking(false)
                 isStutterBlocking = false
@@ -229,11 +220,22 @@ class SunsetAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
+        if (event == null || currentIntensity <= 0.15) return
+        val isInteractionEnabled = sharedPrefs?.getBoolean("flutter.moduleInteraction", true) ?: true
+        if (!isInteractionEnabled) return
         
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                // Future scroll interception logic
+                // Apply brief viscous scroll resistance only during fast scrolling
+                if (!isStutterBlocking) {
+                    isStutterBlocking = true
+                    setOverlayBlocking(true)
+                    val viscousDelay = (currentIntensity * 35L).toLong().coerceIn(10L, 35L)
+                    stutterHandler.postDelayed({
+                        setOverlayBlocking(false)
+                        isStutterBlocking = false
+                    }, viscousDelay)
+                }
             }
         }
     }
@@ -284,6 +286,7 @@ class SunsetAccessibilityService : AccessibilityService() {
 
             currentAnimator?.cancel()
             currentIntensity = targetIntensity
+            updateSystemAnimationScales(targetIntensity)
 
             // Apply strong visible warmth and dimming
             val maxWarmAlpha = 135 // Rich warm amber sunset glow
