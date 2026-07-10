@@ -31,6 +31,11 @@ class MainActivity: FlutterActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.doomless.app/accessibility").setMethodCallHandler { call, result ->
             if (call.method == "openAccessibilitySettings") {
+                android.widget.Toast.makeText(
+                    this,
+                    "Look for 'Downloaded apps' -> Tap 'DoomLess'",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
                 val intent = android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
                 startActivity(intent)
                 result.success(true)
