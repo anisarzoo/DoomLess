@@ -230,26 +230,9 @@ class _StatsViewState extends ConsumerState<StatsView> {
                 color: ColorTokens.primaryAccent.withValues(alpha: 0.25),
               ),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: ColorTokens.primaryAccent.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    Icons.auto_awesome,
-                    color: ColorTokens.primaryAccent,
-                    size: 26,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
                       Text(
                         '100% Private & On-Device',
                         style: GoogleFonts.dmSans(
@@ -267,10 +250,7 @@ class _StatsViewState extends ConsumerState<StatsView> {
                           height: 1.4,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ],
+               ],
             ),
           ),
           const SizedBox(height: 24),

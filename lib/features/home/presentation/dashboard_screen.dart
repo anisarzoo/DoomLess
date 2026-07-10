@@ -122,7 +122,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             ),
             onPressed: () {
               Navigator.pop(ctx, false);
-              AccessibilityChannel.openAccessibilitySettings();
+              _showAccessibilityGuideSheet(context);
             },
             child: Text(
               'Enable in Settings',
@@ -131,6 +131,149 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           ),
         ],
       ),
+    );
+  }
+
+  void _showAccessibilityGuideSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF151828),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.accessibility_new, color: ColorTokens.primaryAccent),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      'Enable Sunset Engine',
+                      style: GoogleFonts.fraunces(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: ColorTokens.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Android places third-party services inside a sub-menu. Here’s how to find it in 3 quick steps:',
+                style: GoogleFonts.dmSans(
+                  fontSize: 14,
+                  color: ColorTokens.textSecondary.withValues(alpha: 0.85),
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              _buildGuideStep(
+                number: '1',
+                title: 'Look for "Downloaded apps" or "Installed apps"',
+                subtitle: 'On some devices, scroll down to find "DoomLess" directly.',
+              ),
+              const SizedBox(height: 14),
+              _buildGuideStep(
+                number: '2',
+                title: 'Select "DoomLess"',
+                subtitle: 'Tap our service name inside the list.',
+              ),
+              const SizedBox(height: 14),
+              _buildGuideStep(
+                number: '3',
+                title: 'Turn ON "Use DoomLess"',
+                subtitle: 'Toggle the switch and tap Allow to grant screen dimming.',
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ColorTokens.primaryAccent,
+                    foregroundColor: const Color(0xFF0F0F14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    AccessibilityChannel.openAccessibilitySettings();
+                  },
+                  child: Text(
+                    'Got It — Open Accessibility Settings',
+                    style: GoogleFonts.dmSans(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGuideStep({required String number, required String title, required String subtitle}) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: ColorTokens.primaryAccent.withValues(alpha: 0.2),
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            number,
+            style: GoogleFonts.dmSans(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: ColorTokens.primaryAccent,
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.dmSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: ColorTokens.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: GoogleFonts.dmSans(
+                  fontSize: 13,
+                  color: ColorTokens.textSecondary.withValues(alpha: 0.8),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -292,7 +435,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                 child: InkWell(
                   onTap: () {
-                    AccessibilityChannel.openAccessibilitySettings();
+                    _showAccessibilityGuideSheet(context);
                   },
                   borderRadius: BorderRadius.circular(20),
                   child: Container(
