@@ -31,6 +31,74 @@ class InsightsView extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
+          // About DoomLess Card inside Insights
+          GestureDetector(
+            onTap: () {
+              showAboutDialog(
+                context: context,
+                applicationName: 'DoomLess',
+                applicationVersion: '1.0.0 MVP',
+                applicationLegalese: '© 2026 The DoomLess Team',
+                children: [
+                  const SizedBox(height: 16),
+                  const Text(
+                    'DoomLess is a digital sleep-readiness app that gradually and scientifically makes the phone boring and unstimulating before bedtime — without hard lockouts or shame-based time restrictions.',
+                  ),
+                ],
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: const Color(0xFF151828),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: ColorTokens.primaryAccent.withValues(alpha: 0.25),
+                  width: 1.5,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.info_outline, color: ColorTokens.primaryAccent, size: 24),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'About DoomLess',
+                          style: GoogleFonts.fraunces(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: ColorTokens.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'The science of gentle disengagement — tap to inspect version & mission.',
+                          style: GoogleFonts.dmSans(
+                            fontSize: 13,
+                            color: ColorTokens.textSecondary.withValues(alpha: 0.85),
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.white54),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+
           _buildInsightCard(
             icon: Icons.auto_graph_rounded,
             title: 'The Sigmoid Twilight Curve',

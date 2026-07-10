@@ -78,38 +78,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 },
               ),
             ),
-            _buildSectionHeader('About'),
-          Card(
-            margin: const EdgeInsets.only(bottom: 24),
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white12,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.info_outline, color: Colors.white70),
-              ),
-              title: const Text('About DoomLess', style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: const Text('The science of gentle disengagement.'),
-              onTap: () {
-                showAboutDialog(
-                  context: context,
-                  applicationName: 'DoomLess',
-                  applicationVersion: '1.0.0 MVP',
-                  applicationLegalese: '© 2026 The DoomLess Team',
-                  children: [
-                    const SizedBox(height: 16),
-                    const Text(
-                      'DoomLess is a digital sleep-readiness app that gradually and scientifically makes the phone boring and unstimulating before bedtime — without hard lockouts or shame-based time restrictions.',
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-          _buildSectionHeader('Intervention Modules'),
+            _buildSectionHeader('Intervention Modules'),
           Card(
             margin: const EdgeInsets.only(bottom: 24),
             child: Column(
