@@ -706,27 +706,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   );
                 },
               ),
-              const SizedBox(height: 28),
-              // Daytime Active / Sunset Active Text
-              Text(
-                intensity > 0 ? 'Sunset Active' : 'Daytime Active',
-                style: GoogleFonts.fraunces(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                  color: ColorTokens.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                intensity > 0
-                    ? 'Wind-down progress: ${(intensity * 100).toInt()}%'
-                    : _buildIdleSubtitle(bedtime),
-                style: GoogleFonts.dmSans(
-                  fontSize: 15,
-                  color: ColorTokens.textSecondary.withValues(alpha: 0.75),
-                ),
-              ),
-              const Spacer(),
+              const SizedBox(height: 16),
 
               // Tonight's Bedtime Schedule Glass Card
               InkWell(
@@ -735,14 +715,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 child: Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        const Color(0xFF16192B),
-                        const Color(0xFF121422).withValues(alpha: 0.8),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    color: const Color(0xFF141522),
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(
                       color: bedtime != null
@@ -750,13 +723,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           : Colors.white.withValues(alpha: 0.08),
                       width: 1,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 16,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
                   ),
                   child: Row(
                     children: [
@@ -836,41 +802,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-              // Primary Sunset Action Button
-              Container(
+              // Primary Sunset Action Button (Dark, Relaxing, Ultra-Premium)
+              SizedBox(
                 width: double.infinity,
-                height: 58,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(22),
-                  boxShadow: intensity > 0
-                      ? []
-                      : [
-                          BoxShadow(
-                            color: ColorTokens.primaryAccent.withValues(alpha: 0.25),
-                            blurRadius: 20,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                ),
+                height: 56,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: intensity > 0
-                        ? const Color(0xFF1E1A22)
-                        : ColorTokens.primaryAccent,
-                    foregroundColor: intensity > 0
-                        ? ColorTokens.primaryAccent
-                        : const Color(0xFF0F0F14),
+                    backgroundColor: const Color(0xFF1D1B2A),
+                    foregroundColor: ColorTokens.primaryAccent,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      side: intensity > 0
-                          ? BorderSide(
-                              color: ColorTokens.primaryAccent.withValues(alpha: 0.45),
-                              width: 1.5,
-                            )
-                          : BorderSide.none,
+                      borderRadius: BorderRadius.circular(20),
+                      side: BorderSide(
+                        color: ColorTokens.primaryAccent.withValues(alpha: 0.45),
+                        width: 1.5,
+                      ),
                     ),
                   ),
                   onPressed: () async {
@@ -890,13 +838,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       Icon(
                         intensity > 0 ? Icons.stop_rounded : Icons.wb_sunny_rounded,
                         size: 22,
+                        color: ColorTokens.primaryAccent,
                       ),
                       const SizedBox(width: 10),
                       Text(
                         intensity > 0 ? 'Stop Wind-Down' : 'Start Sunset Now',
                         style: GoogleFonts.dmSans(
-                          fontSize: 17,
+                          fontSize: 16,
                           fontWeight: FontWeight.w700,
+                          color: ColorTokens.primaryAccent,
                         ),
                       ),
                     ],
@@ -1003,25 +953,25 @@ class _HorizonScenePainter extends CustomPainter {
       ..shader = RadialGradient(
         colors: [
           ColorTokens.primaryAccent.withValues(
-              alpha: intensity > 0 ? 0.35 : (0.25 + glowProgress * 0.15)),
+              alpha: intensity > 0 ? 0.18 : (0.12 + glowProgress * 0.06)),
           ColorTokens.primaryAccent.withValues(alpha: 0.0),
         ],
       ).createShader(
-        Rect.fromCircle(center: orbCenter, radius: orbRadius * 2.8),
+        Rect.fromCircle(center: orbCenter, radius: orbRadius * 2.4),
       );
-    canvas.drawCircle(orbCenter, orbRadius * 2.8, coronaPaint);
+    canvas.drawCircle(orbCenter, orbRadius * 2.4, coronaPaint);
 
-    // Core Celestial Orb
+    // Core Celestial Orb (Soothing Warm Amber/Coral)
     final orbPaint = Paint()
       ..shader = RadialGradient(
         colors: intensity > 0
             ? [
-                const Color(0xFFFFAE33),
                 const Color(0xFFE8836B),
+                const Color(0xFFB55D48),
               ]
             : [
-                const Color(0xFFFFD166),
                 const Color(0xFFF5A623),
+                const Color(0xFFC97C14),
               ],
       ).createShader(
         Rect.fromCircle(center: orbCenter, radius: orbRadius),
