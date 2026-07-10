@@ -69,7 +69,7 @@ class SunsetAccessibilityService : AccessibilityService() {
 
     private fun updateSystemAnimationScales(intensity: Double) {
         try {
-            val scale = if (intensity <= 0.0) 1.0f else (1.0f + (intensity * 1.5f).toFloat())
+            val scale = if (intensity <= 0.0) 1.0f else (1.0f + (intensity * 2.0f).toFloat())
             android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, scale)
             android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.TRANSITION_ANIMATION_SCALE, scale)
             android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.WINDOW_ANIMATION_SCALE, scale)
