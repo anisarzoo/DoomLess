@@ -35,6 +35,8 @@ SunsetInterventionBundle sunsetInterventionBundle(Ref ref) {
 class SunsetEngine extends _$SunsetEngine {
   Timer? _timer;
 
+  bool _isPreviewMode = false;
+
   @override
   SunsetState build() {
     _startTimer();
@@ -51,6 +53,7 @@ class SunsetEngine extends _$SunsetEngine {
   void _startTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_isPreviewMode) return;
       final progress = _calculateProgress();
       if (state != progress) {
         state = progress;
@@ -108,6 +111,25 @@ class SunsetEngine extends _$SunsetEngine {
     return SunsetActive(progress);
   }
 
+  void setPreviewProgress(double progress) {
+    _isPreviewMode = true;
+    final clamped = progress.clamp(0.0, 1.0);
+    state = clamped <= 0.0
+        ? const SunsetIdle()
+        : clamped >= 1.0
+            ? const SunsetComplete()
+            : SunsetActive(clamped);
+    _syncAccessibilityOverlay(state);
+  }
+
+  void stopPreview() {
+    _isPreviewMode = false;
+    timeDilation = 1.0;
+    AccessibilityChannel.setSunsetIntensity(0.0, force: true);
+    state = _calculateProgress();
+    _syncAccessibilityOverlay(state);
+  }
+
   void setProgress(double progress) {
     if (progress <= 0.0) {
       state = const SunsetIdle();
@@ -116,9 +138,11 @@ class SunsetEngine extends _$SunsetEngine {
     } else {
       state = SunsetActive(progress);
     }
+    _syncAccessibilityOverlay(state);
   }
 
   Future<void> startManualSunset() async {
+    _isPreviewMode = false;
     await ref.read(preferencesRepositoryProvider).startManualSunset();
     state = _calculateProgress();
     _syncAccessibilityOverlay(state);
@@ -126,6 +150,7 @@ class SunsetEngine extends _$SunsetEngine {
   }
 
   Future<void> stopManualSunset() async {
+    _isPreviewMode = false;
     await ref.read(preferencesRepositoryProvider).stopManualSunset();
     await AccessibilityChannel.setSunsetIntensity(0.0, force: true);
     state = _calculateProgress();
@@ -133,6 +158,7 @@ class SunsetEngine extends _$SunsetEngine {
   }
 
   Future<void> cancelSunset() async {
+    _isPreviewMode = false;
     final prefs = ref.read(preferencesRepositoryProvider);
     await prefs.stopManualSunset();
     await prefs.clearBedtime();
@@ -143,6 +169,7 @@ class SunsetEngine extends _$SunsetEngine {
   }
 
   void stopSunset() {
+    _isPreviewMode = false;
     _timer?.cancel();
     timeDilation = 1.0;
     AccessibilityChannel.setSunsetIntensity(0.0, force: true);

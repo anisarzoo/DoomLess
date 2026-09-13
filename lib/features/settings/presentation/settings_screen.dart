@@ -35,31 +35,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final duration = prefsRepo.sunsetDurationMinutes;
 
     return Scaffold(
-      backgroundColor: ColorTokens.background,
-      appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: GoogleFonts.fraunces(
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-            color: ColorTokens.textPrimary,
-          ),
-        ),
-        leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                color: ColorTokens.textPrimary,
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            : null,
-      ),
+      backgroundColor: Colors.transparent,
       body: RefreshIndicator(
         color: ColorTokens.primaryAccent,
         backgroundColor: ColorTokens.surface,
         onRefresh: _checkPermission,
         child: ListView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 22.0, vertical: 8.0),
           children: [
             // Section 1: System Accessibility Permission
             _buildSectionHeader('System Permission'),
