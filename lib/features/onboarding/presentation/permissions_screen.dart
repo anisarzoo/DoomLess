@@ -46,10 +46,10 @@ class PermissionsScreen extends ConsumerWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: ColorTokens.textPrimary.withValues(alpha: 0.08),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                      child: const Icon(Icons.arrow_back_rounded, color: ColorTokens.textPrimary, size: 20),
                     ),
                   ),
                 ],
@@ -108,15 +108,15 @@ class PermissionsScreen extends ConsumerWidget {
                               width: 110,
                               height: 180,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF151828),
+                                color: ColorTokens.surface,
                                 borderRadius: BorderRadius.circular(26),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.15),
-                                  width: 2,
+                                  color: ColorTokens.surfaceBorder,
+                                  width: 1.5,
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.5),
+                                    color: ColorTokens.background.withValues(alpha: 0.5),
                                     blurRadius: 20,
                                     offset: const Offset(0, 10),
                                   ),
@@ -132,7 +132,7 @@ class PermissionsScreen extends ConsumerWidget {
                                       width: 32,
                                       height: 5,
                                       decoration: BoxDecoration(
-                                        color: Colors.white.withValues(alpha: 0.15),
+                                        color: ColorTokens.textPrimary.withValues(alpha: 0.15),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
                                     ),
@@ -173,7 +173,7 @@ class PermissionsScreen extends ConsumerWidget {
                                   ],
                                 ),
                                 child: const Icon(
-                                  Icons.check,
+                                  Icons.check_rounded,
                                   color: Color(0xFF0F0F14),
                                   size: 26,
                                   weight: 800,
@@ -189,10 +189,10 @@ class PermissionsScreen extends ConsumerWidget {
                     Container(
                       padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF151828),
+                        color: ColorTokens.surface,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: ColorTokens.surfaceBorder,
                         ),
                       ),
                       child: Row(

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
@@ -9,9 +11,7 @@ import 'package:doomless/features/settings/presentation/settings_screen.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 import 'package:doomless/features/sleep_companion/presentation/sleep_companion_screen.dart';
-import 'views/stats_view.dart';
-import 'views/history_view.dart';
-import 'views/insights_view.dart';
+import 'views/rhythm_view.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -22,23 +22,28 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late final AnimationController _glowController;
+  late final AnimationController _ambientGlowController;
   bool _hasAccessibilityPermission = true;
-  Timer? _timer;
+  Timer? _clockRefreshTimer;
   int _currentNavIndex = 0;
+
+  // 30-Second Interactive Sunset Preview
+  bool _isPreviewActive = false;
+  int _previewSecondsLeft = 30;
+  Timer? _previewTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _glowController = AnimationController(
+    _ambientGlowController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 4),
+      duration: const Duration(seconds: 5),
     )..repeat(reverse: true);
 
     _checkPermissions();
 
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+    _clockRefreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
   }
@@ -46,8 +51,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _glowController.dispose();
-    _timer?.cancel();
+    _ambientGlowController.dispose();
+    _clockRefreshTimer?.cancel();
+    _previewTimer?.cancel();
     super.dispose();
   }
 
@@ -67,213 +73,43 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     }
   }
 
-  Future<bool?> _showPermissionPrompt(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1D2D),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: BorderSide(color: ColorTokens.primaryAccent.withValues(alpha: 0.4)),
-        ),
-        title: Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: ColorTokens.primaryAccent, size: 26),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Permission Required',
-                style: GoogleFonts.fraunces(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: ColorTokens.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          'To smoothly dim your screen and apply warm sunset colors across your phone, DoomLess needs its Accessibility Service enabled.',
-          style: GoogleFonts.dmSans(
-            fontSize: 14,
-            color: ColorTokens.textSecondary,
-            height: 1.5,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx, true);
-            },
-            child: Text(
-              'Start Without Dimming',
-              style: GoogleFonts.dmSans(
-                color: ColorTokens.textSecondary.withValues(alpha: 0.7),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ColorTokens.primaryAccent,
-              foregroundColor: const Color(0xFF0F0F14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
-            onPressed: () {
-              Navigator.pop(ctx, false);
-              _showAccessibilityGuideSheet(context);
-            },
-            child: Text(
-              'Enable in Settings',
-              style: GoogleFonts.dmSans(fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
+  void _startSunsetPreview() {
+    setState(() {
+      _isPreviewActive = true;
+      _previewSecondsLeft = 30;
+    });
+
+    HapticFeedback.mediumImpact();
+    ref.read(sunsetEngineProvider.notifier).setProgress(0.05);
+
+    _previewTimer?.cancel();
+    _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        _previewSecondsLeft--;
+      });
+
+      if (_previewSecondsLeft <= 0) {
+        _stopSunsetPreview();
+      } else {
+        final simulatedProgress = (30 - _previewSecondsLeft) / 30.0;
+        ref.read(sunsetEngineProvider.notifier).setProgress(simulatedProgress);
+      }
+    });
   }
 
-  void _showAccessibilityGuideSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF151828),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(Icons.accessibility_new, color: ColorTokens.primaryAccent),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      'Enable Sunset Engine',
-                      style: GoogleFonts.fraunces(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        color: ColorTokens.textPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Android places third-party services inside a sub-menu. Here’s how to find it in 3 quick steps:',
-                style: GoogleFonts.dmSans(
-                  fontSize: 14,
-                  color: ColorTokens.textSecondary.withValues(alpha: 0.85),
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 20),
-              _buildGuideStep(
-                number: '1',
-                title: 'Look for "Downloaded apps" or "Installed apps"',
-                subtitle: 'On some devices, scroll down to find "DoomLess" directly.',
-              ),
-              const SizedBox(height: 14),
-              _buildGuideStep(
-                number: '2',
-                title: 'Select "DoomLess"',
-                subtitle: 'Tap our service name inside the list.',
-              ),
-              const SizedBox(height: 14),
-              _buildGuideStep(
-                number: '3',
-                title: 'Turn ON "Use DoomLess"',
-                subtitle: 'Toggle the switch and tap Allow to grant screen dimming.',
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: ColorTokens.primaryAccent,
-                    foregroundColor: const Color(0xFF0F0F14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  ),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    AccessibilityChannel.openAccessibilitySettings();
-                  },
-                  child: Text(
-                    'Got It — Open Accessibility Settings',
-                    style: GoogleFonts.dmSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGuideStep({required String number, required String title, required String subtitle}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 28,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: ColorTokens.primaryAccent.withValues(alpha: 0.2),
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            number,
-            style: GoogleFonts.dmSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: ColorTokens.primaryAccent,
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.dmSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: ColorTokens.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: GoogleFonts.dmSans(
-                  fontSize: 13,
-                  color: ColorTokens.textSecondary.withValues(alpha: 0.8),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+  void _stopSunsetPreview() {
+    _previewTimer?.cancel();
+    _previewTimer = null;
+    setState(() {
+      _isPreviewActive = false;
+      _previewSecondsLeft = 30;
+    });
+    HapticFeedback.lightImpact();
+    ref.read(sunsetEngineProvider.notifier).stopSunset();
   }
 
   Future<void> _pickBedtime(BuildContext context, DateTime? currentBedtime) async {
@@ -282,39 +118,40 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     await showModalBottomSheet<DateTime>(
       context: context,
-      backgroundColor: const Color(0xFF151828),
+      backgroundColor: ColorTokens.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (BuildContext context) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 44,
+                  width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: ColorTokens.surfaceBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Target Bedtime',
+                  'Set Bedtime Target',
                   style: GoogleFonts.fraunces(
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
                     color: ColorTokens.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 SizedBox(
-                  height: 200,
+                  height: 180,
                   child: CupertinoTheme(
                     data: CupertinoThemeData(
+                      brightness: Brightness.dark,
                       textTheme: CupertinoTextThemeData(
                         dateTimePickerTextStyle: GoogleFonts.dmSans(
                           color: ColorTokens.textPrimary,
@@ -335,23 +172,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
-                  height: 54,
+                  height: 52,
                   child: ElevatedButton(
                     onPressed: () => Navigator.of(context).pop(tempTime),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ColorTokens.primaryAccent,
-                      foregroundColor: const Color(0xFF0F0F14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                    ),
-                    child: Text(
-                      'Save Bedtime',
-                      style: GoogleFonts.dmSans(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
+                    child: const Text('Save Bedtime Target'),
                   ),
                 ),
               ],
@@ -370,6 +194,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     });
   }
 
+  String _getPhaseTitle(double intensity) {
+    if (intensity <= 0.0) return 'Daylight Balance';
+    if (intensity < 0.35) return 'Golden Hour';
+    if (intensity < 0.75) return 'Twilight Phase';
+    if (intensity < 0.99) return 'Nightfall Descent';
+    return 'Sleep Readiness';
+  }
+
+  String _getPhaseSubtitle(double intensity) {
+    if (intensity <= 0.0) return 'Screen crisp & clear • Awaiting tonight’s wind-down';
+    if (intensity < 0.35) return 'Gentle amber warmth • Melatonin induction beginning';
+    if (intensity < 0.75) return 'Screen softening • Scroll friction subtly engaging';
+    if (intensity < 0.99) return 'Deep twilight dim • Phone feels slow & unstimulating';
+    return 'Sunset complete • Ready for restful sleep';
+  }
+
   @override
   Widget build(BuildContext context) {
     final intensityState = ref.watch(sunsetEngineProvider);
@@ -381,385 +221,357 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     final isCognitiveEnabled =
         ref.watch(preferencesRepositoryProvider).isCognitiveModuleEnabled;
-    if (intensity >= 1.0 && isCognitiveEnabled) {
+    if (intensity >= 1.0 && isCognitiveEnabled && !_isPreviewActive) {
       return const SleepCompanionScreen();
     }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF0D0F18),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const SizedBox(width: 40), // spacer for centering
-                  Text(
-                    'DoomLess',
-                    style: GoogleFonts.fraunces(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: ColorTokens.textPrimary,
-                    ),
-                  ),
-                  InkWell(
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const SettingsScreen(),
-                        ),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.settings, color: Colors.white, size: 20),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion && _ambientGlowController.isAnimating) {
+      _ambientGlowController.stop();
+    }
 
-            // Permission Warning Card
-            if (!_hasAccessibilityPermission)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                child: InkWell(
-                  onTap: () {
-                    _showAccessibilityGuideSheet(context);
-                  },
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1E1A22),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: ColorTokens.primaryAccent.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.warning_amber_rounded,
-                            color: ColorTokens.primaryAccent,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'System Permission Missing',
-                                style: GoogleFonts.dmSans(
-                                  fontWeight: FontWeight.w700,
-                                  color: ColorTokens.primaryAccent,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'DoomLess cannot dim your screen.\nTap to fix.',
-                                style: GoogleFonts.dmSans(
-                                  fontSize: 12,
-                                  color: ColorTokens.textSecondary.withValues(alpha: 0.8),
-                                  height: 1.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right,
-                          color: ColorTokens.primaryAccent,
-                          size: 24,
-                        ),
-                      ],
-                    ),
-                  ),
+    return Scaffold(
+      backgroundColor: ColorTokens.background,
+      body: Stack(
+        children: [
+          // Ambient aurora bloom in the background
+          Positioned(
+            top: -100,
+            left: MediaQuery.of(context).size.width / 2 - 160,
+            child: Container(
+              width: 320,
+              height: 320,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    (intensity > 0 ? ColorTokens.secondaryAccent : ColorTokens.primaryAccent)
+                        .withValues(alpha: intensity > 0 ? 0.12 : 0.07),
+                    Colors.transparent,
+                  ],
                 ),
               ),
-
-            Expanded(
-              child: _buildCurrentTabContent(intensity, timeString, bedtime),
-            ),
-          ],
-        ),
-      ),
-
-      // Sleek 4-item Bottom Navigation Bar
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF0D0F18),
-          border: Border(
-            top: BorderSide(
-              color: Colors.white.withValues(alpha: 0.06),
-              width: 1,
             ),
           ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+
+          SafeArea(
+            child: Column(
               children: [
-                _buildNavItem(0, Icons.home_rounded, 'Home'),
-                _buildNavItem(1, Icons.bar_chart_rounded, 'Stats'),
-                _buildNavItem(2, Icons.history_rounded, 'History'),
-                _buildNavItem(3, Icons.lightbulb_outline_rounded, 'Insights'),
+                // Top Header Bar
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 12.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: ColorTokens.surface,
+                              border: Border.all(color: ColorTokens.surfaceBorder),
+                            ),
+                            child: const Icon(
+                              Icons.wb_twilight_rounded,
+                              size: 20,
+                              color: ColorTokens.primaryAccent,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'DoomLess',
+                            style: GoogleFonts.fraunces(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: ColorTokens.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      // Sleek Contextual Permission Pill
+                      if (!_hasAccessibilityPermission)
+                        GestureDetector(
+                          onTap: () => AccessibilityChannel.openAccessibilitySettings(),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: ColorTokens.primaryAccent.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: ColorTokens.primaryAccent.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 14,
+                                  color: ColorTokens.primaryAccent,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Setup Dimming',
+                                  style: GoogleFonts.dmSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: ColorTokens.primaryAccent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+
+                // Main Tab Body
+                Expanded(
+                  child: _buildCurrentTab(intensity, timeString, bedtime),
+                ),
               ],
             ),
           ),
-        ),
+
+          // Modern Floating Frosted Glass Dock
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 20,
+            child: _buildFloatingDock(),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildCurrentTabContent(double intensity, String timeString, DateTime? bedtime) {
+  Widget _buildCurrentTab(double intensity, String timeString, DateTime? bedtime) {
     switch (_currentNavIndex) {
       case 1:
-        return const StatsView();
+        return const RhythmView();
       case 2:
-        return const HistoryView();
-      case 3:
-        return const InsightsView();
+        return const SettingsScreen();
       case 0:
       default:
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22.0),
+        return SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
           child: Column(
             children: [
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
 
-              // Exquisite Hero Solar Horizon Showcase Card (Majestic 290 height)
-              AnimatedBuilder(
-                animation: _glowController,
-                builder: (context, child) {
-                  return Container(
-                    width: double.infinity,
-                    height: 290,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: intensity > 0
-                            ? [
-                                const Color(0xFF1D162E),
-                                const Color(0xFF11101E),
-                              ]
-                            : [
-                                const Color(0xFF1E192B),
-                                const Color(0xFF121320),
-                              ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                      borderRadius: BorderRadius.circular(32),
-                      border: Border.all(
-                        color: ColorTokens.primaryAccent.withValues(
-                            alpha: intensity > 0 ? 0.35 : 0.18),
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: ColorTokens.primaryAccent.withValues(
-                              alpha: 0.06 + (_glowController.value * 0.06)),
-                          blurRadius: 36,
-                          offset: const Offset(0, 12),
-                        ),
-                      ],
+              // 30-Second Preview Active Banner
+              if (_isPreviewActive)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: ColorTokens.primaryAccent.withValues(alpha: 0.5),
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(32),
-                      child: Stack(
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
                         children: [
-                          // Luminous Horizon & Celestial Scene
-                          Positioned.fill(
-                            child: CustomPaint(
-                              painter: _HorizonScenePainter(
-                                glowProgress: _glowController.value,
-                                intensity: intensity,
+                          const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: ColorTokens.primaryAccent,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Previewing Sunset • $_previewSecondsLeft s left',
+                            style: GoogleFonts.dmSans(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: ColorTokens.primaryAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                      GestureDetector(
+                        onTap: _stopSunsetPreview,
+                        child: Text(
+                          'Stop',
+                          style: GoogleFonts.dmSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: ColorTokens.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // Circadian Twilight Arc Showcase Card
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
+                decoration: BoxDecoration(
+                  color: ColorTokens.surface,
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(color: ColorTokens.surfaceBorder, width: 1.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (intensity > 0 ? ColorTokens.secondaryAccent : ColorTokens.primaryAccent)
+                          .withValues(alpha: 0.05),
+                      blurRadius: 32,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    // Modern Circular Twilight Arc
+                    SizedBox(
+                      width: 210,
+                      height: 210,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          CustomPaint(
+                            size: const Size(210, 210),
+                            painter: _CircadianArcPainter(
+                              progress: intensity,
+                              glow: _ambientGlowController.value,
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                intensity > 0
+                                    ? '${(intensity * 100).toInt()}%'
+                                    : timeString,
+                                style: GoogleFonts.fraunces(
+                                  fontSize: intensity > 0 ? 42 : 28,
+                                  fontWeight: FontWeight.w600,
+                                  color: ColorTokens.textPrimary,
+                                ),
                               ),
+                              const SizedBox(height: 2),
+                              Text(
+                                intensity > 0 ? 'WIND-DOWN' : 'TARGET BEDTIME',
+                                style: GoogleFonts.dmSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.2,
+                                  color: intensity > 0
+                                      ? ColorTokens.primaryAccent
+                                      : ColorTokens.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // Dynamic Phase Pill
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: ColorTokens.surfaceSubtle,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: ColorTokens.surfaceBorder),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: intensity > 0
+                                  ? ColorTokens.primaryAccent
+                                  : ColorTokens.success,
                             ),
                           ),
-
-                          // Top Status Badge & Info
-                          Positioned(
-                            top: 24,
-                            left: 24,
-                            right: 24,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.35),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(alpha: 0.1),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 7,
-                                        height: 7,
-                                        decoration: BoxDecoration(
-                                          color: intensity > 0
-                                              ? ColorTokens.primaryAccent
-                                              : const Color(0xFF7EC8A0),
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        intensity > 0
-                                            ? 'WIND-DOWN ACTIVE'
-                                            : 'DAYTIME HARMONY',
-                                        style: GoogleFonts.dmSans(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 1.2,
-                                          color: ColorTokens.textPrimary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (intensity > 0)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: ColorTokens.primaryAccent
-                                          .withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: Text(
-                                      '${(intensity * 100).toInt()}%',
-                                      style: GoogleFonts.fraunces(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: ColorTokens.primaryAccent,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-
-                          // Bottom Title & Atmospheric Subtitle
-                          Positioned(
-                            bottom: 26,
-                            left: 26,
-                            right: 26,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  intensity > 0
-                                      ? 'Drifting Into Rest'
-                                      : 'Balanced Daylight',
-                                  style: GoogleFonts.fraunces(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w600,
-                                    color: ColorTokens.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  intensity > 0
-                                      ? 'Screen softening gently • Visuals calm & warm'
-                                      : 'Gentle screen wind-down • Harmonized for sleep',
-                                  style: GoogleFonts.dmSans(
-                                    fontSize: 14,
-                                    color: ColorTokens.textSecondary
-                                        .withValues(alpha: 0.85),
-                                  ),
-                                ),
-                              ],
+                          const SizedBox(width: 8),
+                          Text(
+                            _getPhaseTitle(intensity).toUpperCase(),
+                            style: GoogleFonts.dmSans(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1.0,
+                              color: ColorTokens.textPrimary,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  );
-                },
+
+                    const SizedBox(height: 10),
+
+                    Text(
+                      _getPhaseSubtitle(intensity),
+                      style: GoogleFonts.dmSans(
+                        fontSize: 13,
+                        color: ColorTokens.textSecondary,
+                        height: 1.4,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-              // Tonight's Bedtime Schedule Glass Card
-              InkWell(
+              // Bedtime Target & Schedule Card
+              GestureDetector(
                 onTap: () => _pickBedtime(context, bedtime),
-                borderRadius: BorderRadius.circular(24),
                 child: Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF141522),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: bedtime != null
-                          ? ColorTokens.primaryAccent.withValues(alpha: 0.3)
-                          : Colors.white.withValues(alpha: 0.08),
-                      width: 1,
-                    ),
+                    color: ColorTokens.surface,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: ColorTokens.surfaceBorder),
                   ),
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: bedtime != null
-                              ? ColorTokens.primaryAccent.withValues(alpha: 0.15)
-                              : Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(16),
+                          color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        child: Icon(
+                        child: const Icon(
                           Icons.nightlight_round,
-                          color: bedtime != null
-                              ? ColorTokens.primaryAccent
-                              : ColorTokens.textSecondary,
-                          size: 24,
+                          color: ColorTokens.primaryAccent,
+                          size: 22,
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Target Bedtime',
+                              'Nightly Target',
                               style: GoogleFonts.dmSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: ColorTokens.textSecondary.withValues(alpha: 0.8),
+                                fontSize: 12,
+                                color: ColorTokens.textSecondary,
                               ),
                             ),
-                            const SizedBox(height: 2),
                             Text(
                               timeString,
                               style: GoogleFonts.fraunces(
-                                fontSize: 20,
+                                fontSize: 18,
                                 fontWeight: FontWeight.w600,
                                 color: ColorTokens.textPrimary,
                               ),
@@ -768,124 +580,189 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.06),
+                          color: ColorTokens.surfaceSubtle,
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: ColorTokens.surfaceBorder),
                         ),
+                        child: Text(
+                          bedtime != null ? 'Edit' : 'Set',
+                          style: GoogleFonts.dmSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: ColorTokens.primaryAccent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Sunset Action Buttons (Manual Trigger + 30s Demo Preview)
+              Row(
+                children: [
+                  // Main Sunset Toggle Button
+                  Expanded(
+                    flex: 3,
+                    child: SizedBox(
+                      height: 54,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: intensity > 0
+                              ? ColorTokens.surfaceSubtle
+                              : ColorTokens.primaryAccent,
+                          foregroundColor: intensity > 0
+                              ? ColorTokens.primaryAccent
+                              : const Color(0xFF0F0F14),
+                          side: intensity > 0
+                              ? const BorderSide(color: ColorTokens.primaryAccent, width: 1.2)
+                              : null,
+                        ),
+                        onPressed: () {
+                          if (_isPreviewActive) {
+                            _stopSunsetPreview();
+                            return;
+                          }
+                          if (intensity > 0) {
+                            ref.read(sunsetEngineProvider.notifier).stopManualSunset();
+                          } else {
+                            ref.read(sunsetEngineProvider.notifier).startManualSunset();
+                          }
+                        },
                         child: Row(
-                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              bedtime != null ? 'Change' : 'Set Bedtime',
-                              style: GoogleFonts.dmSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: bedtime != null
-                                    ? ColorTokens.primaryAccent
-                                    : ColorTokens.textPrimary,
-                              ),
-                            ),
-                            const SizedBox(width: 4),
                             Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              size: 11,
-                              color: bedtime != null
-                                  ? ColorTokens.primaryAccent
-                                  : ColorTokens.textPrimary,
+                              intensity > 0 ? Icons.stop_rounded : Icons.wb_twilight_rounded,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              intensity > 0 ? 'Stop Wind-Down' : 'Start Sunset',
+                              style: GoogleFonts.dmSans(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Spacer absorbs vertical room so the action button rests naturally at the bottom
-              const Spacer(),
-
-              // Primary Sunset Action Button (Dark, Relaxing, Ultra-Premium)
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1D1B2A),
-                    foregroundColor: ColorTokens.primaryAccent,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(
-                        color: ColorTokens.primaryAccent.withValues(alpha: 0.45),
-                        width: 1.5,
-                      ),
                     ),
                   ),
-                  onPressed: () async {
-                    if (intensity > 0) {
-                      ref.read(sunsetEngineProvider.notifier).stopManualSunset();
-                    } else {
-                      if (!_hasAccessibilityPermission) {
-                        final proceed = await _showPermissionPrompt(context);
-                        if (proceed != true) return;
-                      }
-                      ref.read(sunsetEngineProvider.notifier).startManualSunset();
-                    }
-                  },
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        intensity > 0 ? Icons.stop_rounded : Icons.wb_sunny_rounded,
-                        size: 22,
-                        color: ColorTokens.primaryAccent,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        intensity > 0 ? 'Stop Wind-Down' : 'Start Sunset Now',
-                        style: GoogleFonts.dmSans(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: ColorTokens.primaryAccent,
+
+                  const SizedBox(width: 10),
+
+                  // 30s Quick Preview Button
+                  if (intensity <= 0 && !_isPreviewActive)
+                    SizedBox(
+                      height: 54,
+                      child: OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: ColorTokens.textPrimary,
+                          side: const BorderSide(color: ColorTokens.surfaceBorder, width: 1),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                        ),
+                        onPressed: _startSunsetPreview,
+                        child: Row(
+                          children: [
+                            const Icon(Icons.play_arrow_rounded, size: 18, color: ColorTokens.primaryAccent),
+                            const SizedBox(width: 4),
+                            Text(
+                              '30s Demo',
+                              style: GoogleFonts.dmSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
-              const SizedBox(height: 12),
+
+              const SizedBox(height: 84), // Extra room for floating dock
             ],
           ),
         );
     }
   }
 
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final isSelected = _currentNavIndex == index;
-    final color = isSelected
-        ? ColorTokens.primaryAccent
-        : ColorTokens.textSecondary.withValues(alpha: 0.45);
+  Widget _buildFloatingDock() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(28),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xE6141422), // 90% opacity deep surface
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: ColorTokens.surfaceBorder, width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: ColorTokens.background.withValues(alpha: 0.6),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildDockItem(0, Icons.bedtime_outlined, Icons.bedtime_rounded, 'Tonight'),
+              _buildDockItem(1, Icons.auto_graph_outlined, Icons.auto_graph_rounded, 'Rhythm'),
+              _buildDockItem(2, Icons.tune_outlined, Icons.tune_rounded, 'Settings'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-    return InkWell(
+  Widget _buildDockItem(int index, IconData outlineIcon, IconData filledIcon, String label) {
+    final isSelected = _currentNavIndex == index;
+    return GestureDetector(
       onTap: () {
+        HapticFeedback.selectionClick();
         setState(() => _currentNavIndex = index);
       },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Column(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeInOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? ColorTokens.primaryAccent.withValues(alpha: 0.15)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: GoogleFonts.dmSans(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
-              ),
+            Icon(
+              isSelected ? filledIcon : outlineIcon,
+              size: 20,
+              color: isSelected ? ColorTokens.primaryAccent : ColorTokens.textSecondary,
             ),
+            if (isSelected) ...[
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: GoogleFonts.dmSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: ColorTokens.primaryAccent,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -893,80 +770,74 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   }
 }
 
-class _HorizonScenePainter extends CustomPainter {
-  final double glowProgress;
-  final double intensity;
+class _CircadianArcPainter extends CustomPainter {
+  final double progress;
+  final double glow;
 
-  _HorizonScenePainter({required this.glowProgress, required this.intensity});
+  _CircadianArcPainter({required this.progress, required this.glow});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width / 2) - 14;
 
-    // Subtle twinkling stars in the sky
-    final starPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.15 + (glowProgress * 0.15));
-    canvas.drawCircle(Offset(w * 0.2, h * 0.28), 1.2, starPaint);
-    canvas.drawCircle(Offset(w * 0.75, h * 0.22), 1.6, starPaint);
-    canvas.drawCircle(Offset(w * 0.85, h * 0.45), 1.0, starPaint);
-    canvas.drawCircle(Offset(w * 0.15, h * 0.52), 1.4, starPaint);
-
-    // Luminous Horizon Arc
-    final horizonY = h * 0.62;
-    final horizonPath = Path()
-      ..moveTo(0, horizonY)
-      ..quadraticBezierTo(w * 0.5, horizonY - 24, w, horizonY);
-
-    final horizonGlowPaint = Paint()
-      ..color = ColorTokens.primaryAccent.withValues(
-          alpha: intensity > 0 ? 0.45 : (0.25 + glowProgress * 0.15))
+    // Track Paint (Subtle background circle)
+    final trackPaint = Paint()
+      ..color = ColorTokens.surfaceBorder
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0;
+      ..strokeWidth = 10.0
+      ..strokeCap = StrokeCap.round;
 
-    canvas.drawPath(horizonPath, horizonGlowPaint);
+    canvas.drawCircle(center, radius, trackPaint);
 
-    // Glowing Celestial Orb (Sun during day, Setting Sun/Moon during sunset)
-    final orbRadius = intensity > 0 ? 34.0 : 42.0;
-    final orbCenter = Offset(
-      w * 0.5,
-      horizonY - (intensity > 0 ? 12 : 36),
+    // Active Sweep Arc
+    final activeSweep = progress > 0 ? (progress * 2 * 3.141592653589793) : (0.15 * 2 * 3.141592653589793);
+    final startAngle = -3.141592653589793 / 2; // top center
+
+    // Glow aura behind arc
+    final auraPaint = Paint()
+      ..color = (progress > 0 ? ColorTokens.secondaryAccent : ColorTokens.primaryAccent)
+          .withValues(alpha: 0.15 + (glow * 0.1))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 18.0
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      activeSweep,
+      false,
+      auraPaint,
     );
 
-    // Outer Atmospheric Corona Glow
-    final coronaPaint = Paint()
-      ..shader = RadialGradient(
+    // Active Gradient Arc
+    final activePaint = Paint()
+      ..shader = SweepGradient(
+        startAngle: 0.0,
+        endAngle: 3.141592653589793 * 2,
         colors: [
-          ColorTokens.primaryAccent.withValues(
-              alpha: intensity > 0 ? 0.18 : (0.12 + glowProgress * 0.06)),
-          ColorTokens.primaryAccent.withValues(alpha: 0.0),
+          ColorTokens.primaryAccent,
+          ColorTokens.secondaryAccent,
+          ColorTokens.twilightPurple,
+          ColorTokens.primaryAccent,
         ],
-      ).createShader(
-        Rect.fromCircle(center: orbCenter, radius: orbRadius * 2.4),
-      );
-    canvas.drawCircle(orbCenter, orbRadius * 2.4, coronaPaint);
+        transform: GradientRotation(startAngle),
+      ).createShader(Rect.fromCircle(center: center, radius: radius))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10.0
+      ..strokeCap = StrokeCap.round;
 
-    // Core Celestial Orb (Soothing Warm Amber/Coral)
-    final orbPaint = Paint()
-      ..shader = RadialGradient(
-        colors: intensity > 0
-            ? [
-                const Color(0xFFE8836B),
-                const Color(0xFFB55D48),
-              ]
-            : [
-                const Color(0xFFF5A623),
-                const Color(0xFFC97C14),
-              ],
-      ).createShader(
-        Rect.fromCircle(center: orbCenter, radius: orbRadius),
-      );
-    canvas.drawCircle(orbCenter, orbRadius, orbPaint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      activeSweep,
+      false,
+      activePaint,
+    );
   }
 
   @override
-  bool shouldRepaint(covariant _HorizonScenePainter oldDelegate) {
-    return oldDelegate.glowProgress != glowProgress ||
-        oldDelegate.intensity != intensity;
+  bool shouldRepaint(covariant _CircadianArcPainter oldDelegate) {
+    return oldDelegate.progress != progress || oldDelegate.glow != glow;
   }
 }

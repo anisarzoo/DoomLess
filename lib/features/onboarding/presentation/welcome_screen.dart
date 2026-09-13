@@ -50,9 +50,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF151828),
+        color: ColorTokens.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: ColorTokens.surfaceBorder),
       ),
       child: Row(
         children: [
@@ -97,7 +97,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F18),
+      backgroundColor: ColorTokens.background,
       body: Stack(
         children: [
           Positioned(
@@ -132,7 +132,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0xFF151828),
+                        color: ColorTokens.surface,
                         border: Border.all(
                           color: ColorTokens.primaryAccent.withValues(alpha: 0.25),
                         ),
@@ -194,7 +194,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                       icon: Icons.lock_open_rounded,
                       title: 'No Guilt, No Lockouts',
                       subtitle: 'You are always in complete control. Skip or adjust at any time.',
-                      color: const Color(0xFF7EC8A0),
+                      color: ColorTokens.success,
                     ),
 
                     const Spacer(),
@@ -215,7 +215,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                           width: 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.25),
+                            color: ColorTokens.textPrimary.withValues(alpha: 0.25),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -224,7 +224,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                           width: 6,
                           height: 6,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.25),
+                            color: ColorTokens.textPrimary.withValues(alpha: 0.25),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -238,7 +238,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: ColorTokens.primaryAccent,
-                          foregroundColor: const Color(0xFF0F0F14),
+                          foregroundColor: ColorTokens.background,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),

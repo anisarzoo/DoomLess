@@ -35,41 +35,42 @@ class SunsetAccessibilityService : AccessibilityService() {
     private var audioManager: AudioManager? = null
     private var vibrator: Vibrator? = null
 
-    private val stutterHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private var isStutterBlocking = false
+    private val audioCapHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var currentIntensity = 0.0
     private var lastInteractionTimeMs: Long = System.currentTimeMillis()
+    private var lastScrollHapticMs: Long = 0L
 
     private val heartbeatHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
-    private val stutterRunnable = object : Runnable {
+    private val audioCapRunnable = object : Runnable {
         override fun run() {
-            if (currentIntensity <= 0.0) {
-                setOverlayBlocking(false)
-                isStutterBlocking = false
-                updateSystemAnimationScales(0.0)
-                return
-            }
+            if (currentIntensity <= 0.0) return
 
-            val isInteractionEnabled = sharedPrefs?.getBoolean("flutter.moduleInteraction", true) ?: true
             val isAudioEnabled = sharedPrefs?.getBoolean("flutter.moduleAudio", true) ?: true
-
-            if (isInteractionEnabled && currentIntensity > 0.2) {
-                // Ensure idle touches pass through cleanly
-                if (isStutterBlocking) {
-                    setOverlayBlocking(false)
-                    isStutterBlocking = false
-                }
-                stutterHandler.postDelayed(this, 300L)
-            } else {
-                setOverlayBlocking(false)
-                isStutterBlocking = false
-                stutterHandler.postDelayed(this, 300L)
-            }
-
             if (isAudioEnabled) {
                 capMediaVolume(currentIntensity)
             }
+            audioCapHandler.postDelayed(this, 2000L)
+        }
+    }
+
+    private fun triggerScrollResistance() {
+        val now = System.currentTimeMillis()
+        // Rate-limit scroll haptics so it feels like gentle mechanical friction rather than a buzz
+        if (now - lastScrollHapticMs < 160L) return
+        lastScrollHapticMs = now
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val tickAmplitude = (currentIntensity * 60).toInt().coerceIn(15, 60)
+                val effect = VibrationEffect.createOneShot(10L, tickAmplitude)
+                vibrator?.vibrate(effect)
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(10L)
+            }
+        } catch (e: Exception) {
+            Log.d(TAG, "Scroll resistance vibration: ${e.message}")
         }
     }
 
@@ -80,8 +81,10 @@ class SunsetAccessibilityService : AccessibilityService() {
             android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.TRANSITION_ANIMATION_SCALE, scale)
             android.provider.Settings.Global.putFloat(contentResolver, android.provider.Settings.Global.WINDOW_ANIMATION_SCALE, scale)
             Log.d(TAG, "SUCCESS: System animation scales set to ${scale}x")
+        } catch (e: SecurityException) {
+            Log.d(TAG, "System animation scales require WRITE_SECURE_SETTINGS: ${e.message}")
         } catch (e: Exception) {
-            Log.e(TAG, "FAILED: Cannot set system animation scales — WRITE_SECURE_SETTINGS not granted. Error: ${e.message}")
+            Log.d(TAG, "Cannot set system animation scales: ${e.message}")
         }
     }
 
@@ -146,26 +149,6 @@ class SunsetAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun setOverlayBlocking(isBlocking: Boolean) {
-        overlayView?.let { view ->
-            val params = view.layoutParams as WindowManager.LayoutParams
-            val wasBlocking = (params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) == 0
-            if (isBlocking == wasBlocking) return
-
-            if (isBlocking) {
-                // Remove FLAG_NOT_TOUCHABLE so overlay consumes touches
-                params.flags = params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-            } else {
-                // Add FLAG_NOT_TOUCHABLE so touches pass through to system
-                params.flags = params.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-            }
-            try {
-                windowManager?.updateViewLayout(view, params)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to update layout params", e)
-            }
-        }
-    }
 
     private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         if (key == "flutter.sunset_intensity" || key?.startsWith("flutter.module") == true) {
@@ -242,43 +225,16 @@ class SunsetAccessibilityService : AccessibilityService() {
 
         when (event.eventType) {
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
-                // Heavy scroll viscosity: makes doom-scrolling feel like wading through molasses
-                if (!isStutterBlocking) {
-                    isStutterBlocking = true
-                    setOverlayBlocking(true)
-                    val viscousDelay = (200L + (currentIntensity * 400L).toLong()).coerceIn(200L, 600L)
-                    Log.d(TAG, "Scroll viscosity: blocking for ${viscousDelay}ms")
-                    stutterHandler.postDelayed({
-                        setOverlayBlocking(false)
-                        isStutterBlocking = false
-                    }, viscousDelay)
+                // Gentle tactile friction on fast scrolling without intercepting or dropping touches
+                if (currentIntensity >= 0.35) {
+                    triggerScrollResistance()
                 }
             }
             AccessibilityEvent.TYPE_VIEW_CLICKED -> {
-                // Touch lag: every tap in other apps feels slightly delayed/heavy
-                if (!isStutterBlocking) {
-                    isStutterBlocking = true
-                    setOverlayBlocking(true)
-                    val tapDelay = (50L + (currentIntensity * 150L).toLong()).coerceIn(50L, 200L)
-                    Log.d(TAG, "Tap lag: blocking for ${tapDelay}ms")
-                    stutterHandler.postDelayed({
-                        setOverlayBlocking(false)
-                        isStutterBlocking = false
-                    }, tapDelay)
-                }
+                // Interaction recorded: idle timer refreshed
             }
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                // Transition pause: simulates slow app opening/closing without WRITE_SECURE_SETTINGS
-                if (!isStutterBlocking) {
-                    isStutterBlocking = true
-                    setOverlayBlocking(true)
-                    val transitionDelay = (100L + (currentIntensity * 300L).toLong()).coerceIn(100L, 400L)
-                    Log.d(TAG, "Transition pause: blocking for ${transitionDelay}ms on window: $pkg")
-                    stutterHandler.postDelayed({
-                        setOverlayBlocking(false)
-                        isStutterBlocking = false
-                    }, transitionDelay)
-                }
+                // Transition recorded
             }
         }
     }
@@ -302,7 +258,7 @@ class SunsetAccessibilityService : AccessibilityService() {
             dimmingView = null
         }
         instance = null
-        stutterHandler.removeCallbacks(stutterRunnable)
+        audioCapHandler.removeCallbacks(audioCapRunnable)
         heartbeatHandler.removeCallbacks(heartbeatRunnable)
         Log.d(TAG, "Service destroyed")
     }
@@ -312,12 +268,11 @@ class SunsetAccessibilityService : AccessibilityService() {
     fun setSunsetIntensity(intensity: Double) {
         Log.d(TAG, "Sunset intensity target updated to $intensity")
         
-        val startIntensity = currentIntensity
         val targetIntensity = intensity
 
         if (targetIntensity > 0.0) {
-            stutterHandler.removeCallbacks(stutterRunnable)
-            stutterHandler.post(stutterRunnable)
+            audioCapHandler.removeCallbacks(audioCapRunnable)
+            audioCapHandler.post(audioCapRunnable)
             
             heartbeatHandler.removeCallbacks(heartbeatRunnable)
             heartbeatHandler.post(heartbeatRunnable)
@@ -348,8 +303,7 @@ class SunsetAccessibilityService : AccessibilityService() {
             Log.d(TAG, "Applied visual sunset: warmAlpha=$wAlpha, dimAlpha=$dAlpha")
 
             if (targetIntensity <= 0.0) {
-                setOverlayBlocking(false)
-                stutterHandler.removeCallbacks(stutterRunnable)
+                audioCapHandler.removeCallbacks(audioCapRunnable)
                 heartbeatHandler.removeCallbacks(heartbeatRunnable)
                 hideSunsetNotification()
             }
@@ -390,9 +344,10 @@ class SunsetAccessibilityService : AccessibilityService() {
                 Notification.Builder(this)
             }
 
+            val appIcon = applicationInfo.icon.takeIf { it != 0 } ?: android.R.drawable.ic_lock_idle_low_battery
             builder.setContentTitle("DoomLess • Sunset Active")
                 .setContentText("Screen wind-down in progress ($progressPct%) • Tap to open")
-                .setSmallIcon(android.R.drawable.ic_lock_idle_low_battery)
+                .setSmallIcon(appIcon)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(pendingIntent)

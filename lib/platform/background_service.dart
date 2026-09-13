@@ -70,44 +70,59 @@ void onStart(ServiceInstance service) async {
   int? lastProgressInt;
   Timer.periodic(const Duration(seconds: 2), (timer) async {
     final prefs = await SharedPreferences.getInstance();
-    final hour = prefs.getInt('bedtimeHour');
-    final minute = prefs.getInt('bedtimeMinute');
+    final bool isManualActive = prefs.getBool('isManualSunsetActive') ?? false;
+    final int? manualStartMs = prefs.getInt('manualSunsetStartTime');
+    final int sunsetDurationMinutes = prefs.getInt('sunsetDurationMinutes') ?? 90;
 
-    if (hour != null && minute != null) {
-      final now = DateTime.now();
-      final nowMinutes = now.hour * 60 + now.minute + now.second / 60.0;
-      var targetMinutes = hour * 60.0 + minute;
+    double progress = 0.0;
 
-      // Handle crossing midnight
-      if (targetMinutes < 12 * 60 && nowMinutes > 12 * 60) {
-         targetMinutes += 24 * 60;
-      } else if (nowMinutes < 12 * 60 && targetMinutes > 12 * 60) {
-         targetMinutes -= 24 * 60;
-      }
-
-      final int sunsetDurationMinutes = prefs.getInt('sunsetDurationMinutes') ?? 90;
-
-      double progress = SunsetMath.calculateProgressFromBedtime(
-        nowMinutes: nowMinutes,
-        targetMinutes: targetMinutes,
-        sunsetDurationMinutes: sunsetDurationMinutes,
-      );
-
-      // Update the notification UI only if percentage changed
-      final progressInt = (progress * 100).toInt();
-      if (service is AndroidServiceInstance && progressInt != lastProgressInt) {
-        service.setForegroundNotificationInfo(
-          title: "DoomLess Sunset Engine",
-          content: "Progress: $progressInt%",
-        );
-        lastProgressInt = progressInt;
-      }
-
-      // Send to Accessibility service
-      AccessibilityChannel.setSunsetIntensity(progress);
+    if (isManualActive && manualStartMs != null) {
+      final startTime = DateTime.fromMillisecondsSinceEpoch(manualStartMs);
+      final elapsedMinutes = DateTime.now().difference(startTime).inSeconds / 60.0;
+      progress = SunsetMath.calculateSigmoidProgress(elapsedMinutes, sunsetDurationMinutes);
     } else {
-      // Send 0.0 to Accessibility service to clear any stale overlay
-      AccessibilityChannel.setSunsetIntensity(0.0);
+      final bool isAutoEnabled = prefs.getBool('isAutoSunsetEnabled') ?? true;
+      final hour = prefs.getInt('bedtimeHour');
+      final minute = prefs.getInt('bedtimeMinute');
+
+      if (isAutoEnabled && hour != null && minute != null) {
+        final now = DateTime.now();
+        final nowMinutes = now.hour * 60 + now.minute + now.second / 60.0;
+        var targetMinutes = hour * 60.0 + minute;
+
+        // Handle crossing midnight
+        if (targetMinutes < 12 * 60 && nowMinutes > 12 * 60) {
+          targetMinutes += 24 * 60;
+        } else if (nowMinutes < 12 * 60 && targetMinutes > 12 * 60) {
+          targetMinutes -= 24 * 60;
+        }
+
+        progress = SunsetMath.calculateProgressFromBedtime(
+          nowMinutes: nowMinutes,
+          targetMinutes: targetMinutes,
+          sunsetDurationMinutes: sunsetDurationMinutes,
+        );
+      }
     }
+
+    // Update the notification UI only if percentage changed
+    final progressInt = (progress * 100).toInt();
+    if (service is AndroidServiceInstance && progressInt != lastProgressInt) {
+      if (progressInt > 0) {
+        service.setForegroundNotificationInfo(
+          title: "DoomLess • Wind-Down Active",
+          content: "Screen softening gently ($progressInt%)",
+        );
+      } else {
+        service.setForegroundNotificationInfo(
+          title: "DoomLess",
+          content: "Guarding your sunset",
+        );
+      }
+      lastProgressInt = progressInt;
+    }
+
+    // Send to Accessibility service
+    AccessibilityChannel.setSunsetIntensity(progress);
   });
 }

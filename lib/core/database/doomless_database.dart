@@ -9,6 +9,8 @@ class SleepLogs extends Table {
   DateTimeColumn get date => dateTime()(); 
   IntColumn get windDownDurationMinutes => integer()();
   BoolColumn get success => boolean()();
+  IntColumn get rating => integer().nullable()();
+  TextColumn get factors => text().nullable()();
 }
 
 @DriftDatabase(tables: [SleepLogs])
@@ -16,11 +18,27 @@ class DoomLessDatabase extends _$DoomLessDatabase {
   DoomLessDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (Migrator m) async {
+      await m.createAll();
+    },
+    onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 2) {
+        await m.addColumn(sleepLogs, sleepLogs.rating);
+        await m.addColumn(sleepLogs, sleepLogs.factors);
+      }
+    },
+  );
 
   Future<int> insertSleepLog(SleepLogsCompanion log) => into(sleepLogs).insert(log);
   
-  Future<List<SleepLog>> getAllLogs() => select(sleepLogs).get();
+  Future<bool> updateSleepLog(Insertable<SleepLog> log) => update(sleepLogs).replace(log);
+
+  Future<List<SleepLog>> getAllLogs() =>
+      (select(sleepLogs)..orderBy([(t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc)])).get();
   
   Future<SleepLog?> getLatestLog() {
     return (select(sleepLogs)..orderBy([(t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc)])..limit(1)).getSingleOrNull();

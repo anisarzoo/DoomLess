@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/home/presentation/dashboard_screen.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/database/doomless_database.dart';
+import 'package:drift/drift.dart' hide Column;
 
 class MorningReflectionScreen extends ConsumerStatefulWidget {
   const MorningReflectionScreen({super.key});
@@ -21,6 +23,15 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
   SleepLog? _lastLog;
   bool _isLoading = true;
   int _selectedRating = 0; // 0 = unrated, 1-5 = moons
+  final Set<String> _selectedFactors = {};
+
+  final List<String> _availableFactors = [
+    'Fell asleep fast',
+    'Read a book',
+    'Felt calm',
+    'Screen-free room',
+    'Woke refreshed',
+  ];
 
   @override
   void initState() {
@@ -28,15 +39,15 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
     _loadData();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 1200),
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.1, 1.0, curve: Curves.easeInOutCubic)),
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
     );
 
     _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 1.0, curve: Curves.easeInOutCubic)),
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
     );
 
     _controller.forward();
@@ -62,16 +73,16 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
   String _getRatingFeedback() {
     switch (_selectedRating) {
       case 5:
-        return 'Incredible rest! Your brain restored deeply.';
+        return 'Deeply restored! Your brain rested peacefully.';
       case 4:
-        return 'Great sleep! Consistent wind-down makes a real difference.';
+        return 'Great sleep! Gentle wind-down makes a real difference.';
       case 3:
-        return 'Solid night. Every wind-down builds healthier habits.';
+        return 'Solid rest. Every wind-down builds healthier habits.';
       case 2:
       case 1:
         return "That's okay. Tonight is a fresh start for calm rest.";
       default:
-        return 'Tap a moon to log how rested you feel this morning';
+        return 'Tap a moon to reflect on how rested you feel';
     }
   }
 
@@ -85,26 +96,25 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
     }
 
     final durationMins = _lastLog?.windDownDurationMinutes ?? 45;
-    final supportiveMessage =
-        "Last night you gave your brain $durationMins minutes of gentle, unstimulating wind-down before rest.";
 
     return Scaffold(
+      backgroundColor: ColorTokens.background,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFF241C28), // Soft sunrise purple
-              Color(0xFF181520), // Mid dawn twilight
+              Color(0xFF241C2C), // Soft sunrise plum
+              Color(0xFF161420), // Twilight dawn
               ColorTokens.background,
             ],
-            stops: [0.0, 0.45, 1.0],
+            stops: [0.0, 0.4, 1.0],
           ),
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28.0, vertical: 20.0),
+            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
             child: AnimatedBuilder(
               animation: _controller,
               builder: (context, child) {
@@ -119,58 +129,56 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   const Center(
                     child: Icon(
                       Icons.wb_sunny_outlined,
-                      size: 64,
+                      size: 52,
                       color: ColorTokens.secondaryAccent,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
                   Text(
-                    'Good Morning.',
+                    'Good Morning',
                     style: GoogleFonts.fraunces(
-                      fontSize: 40,
-                      fontWeight: FontWeight.w400,
+                      fontSize: 36,
+                      fontWeight: FontWeight.w600,
                       color: ColorTokens.textPrimary,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Text(
-                    supportiveMessage,
+                    'Last night you gave your brain $durationMins minutes of gentle, unstimulating wind-down before rest.',
                     style: GoogleFonts.dmSans(
-                      fontSize: 16,
-                      color: ColorTokens.textSecondary.withValues(alpha: 0.8),
-                      height: 1.5,
+                      fontSize: 15,
+                      color: ColorTokens.textSecondary,
+                      height: 1.45,
                     ),
                     textAlign: TextAlign.center,
                   ),
 
-                  const SizedBox(height: 36),
+                  const SizedBox(height: 28),
 
-                  // Interactive Sleep Quality Card
+                  // Sleep Quality Moon Rating Card
                   Container(
-                    padding: const EdgeInsets.all(22),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF151724),
+                      color: ColorTokens.surface,
                       borderRadius: BorderRadius.circular(24),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
+                      border: Border.all(color: ColorTokens.surfaceBorder),
                     ),
                     child: Column(
                       children: [
                         Text(
                           'How rested do you feel?',
                           style: GoogleFonts.dmSans(
-                            fontSize: 17,
+                            fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: ColorTokens.textPrimary,
                           ),
                         ),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 16),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: List.generate(5, (index) {
@@ -178,6 +186,7 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
                             final isSelected = moonRating <= _selectedRating;
                             return GestureDetector(
                               onTap: () {
+                                HapticFeedback.selectionClick();
                                 setState(() {
                                   _selectedRating = moonRating;
                                 });
@@ -189,26 +198,96 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
                                   duration: const Duration(milliseconds: 200),
                                   child: Icon(
                                     isSelected ? Icons.nightlight_round : Icons.nightlight_outlined,
-                                    size: 36,
+                                    size: 34,
                                     color: isSelected
                                         ? ColorTokens.primaryAccent
-                                        : ColorTokens.textSecondary.withValues(alpha: 0.35),
+                                        : ColorTokens.textTertiary,
                                   ),
                                 ),
                               ),
                             );
                           }),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Text(
                           _getRatingFeedback(),
                           style: GoogleFonts.dmSans(
                             fontSize: 13,
                             color: _selectedRating > 0
                                 ? ColorTokens.primaryAccent
-                                : ColorTokens.textSecondary.withValues(alpha: 0.6),
+                                : ColorTokens.textSecondary,
                           ),
                           textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // Helpful Wind-Down Factors Tags Card
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: ColorTokens.surface,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: ColorTokens.surfaceBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'What helped you wind down?',
+                          style: GoogleFonts.dmSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: ColorTokens.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _availableFactors.map((factor) {
+                            final isChecked = _selectedFactors.contains(factor);
+                            return GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  if (isChecked) {
+                                    _selectedFactors.remove(factor);
+                                  } else {
+                                    _selectedFactors.add(factor);
+                                  }
+                                });
+                              },
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: isChecked
+                                      ? ColorTokens.primaryAccent.withValues(alpha: 0.15)
+                                      : ColorTokens.surfaceSubtle,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isChecked
+                                        ? ColorTokens.primaryAccent
+                                        : ColorTokens.surfaceBorder,
+                                  ),
+                                ),
+                                child: Text(
+                                  factor,
+                                  style: GoogleFonts.dmSans(
+                                    fontSize: 12,
+                                    fontWeight: isChecked ? FontWeight.w700 : FontWeight.w500,
+                                    color: isChecked
+                                        ? ColorTokens.primaryAccent
+                                        : ColorTokens.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }).toList(),
                         ),
                       ],
                     ),
@@ -217,16 +296,22 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
                   const Spacer(),
 
                   ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: ColorTokens.primaryAccent,
-                      foregroundColor: const Color(0xFF0F0F14),
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      elevation: 0,
-                    ),
                     onPressed: () async {
+                      HapticFeedback.mediumImpact();
+
+                      // Persist rating & factors into the latest sleep log if available
+                      final db = ref.read(doomlessDatabaseProvider);
+                      if (_lastLog != null) {
+                        await db.updateSleepLog(
+                          _lastLog!.copyWith(
+                            rating: Value(_selectedRating > 0 ? _selectedRating : null),
+                            factors: Value(
+                              _selectedFactors.isNotEmpty ? _selectedFactors.join(', ') : null,
+                            ),
+                          ),
+                        );
+                      }
+
                       await ref
                           .read(preferencesRepositoryProvider)
                           .setLastReflectionDate(DateTime.now());
@@ -243,13 +328,7 @@ class _MorningReflectionScreenState extends ConsumerState<MorningReflectionScree
                         );
                       }
                     },
-                    child: Text(
-                      'Start My Day',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: const Text('Start My Day'),
                   ),
                   const SizedBox(height: 12),
                 ],

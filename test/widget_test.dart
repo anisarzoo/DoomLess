@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,6 +23,14 @@ void main() {
     );
 
     // Verify that the Welcome Screen is displayed since onboarding is not complete.
-    expect(find.text('Welcome to DoomLess'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is RichText &&
+            widget.text.toPlainText().contains('Welcome to DoomLess'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Get Started'), findsOneWidget);
   });
 }

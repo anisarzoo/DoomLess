@@ -10,7 +10,7 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: ColorTokens.background,
       colorScheme: const ColorScheme.dark(
-        surface: ColorTokens.background,
+        surface: ColorTokens.surface,
         primary: ColorTokens.primaryAccent,
         secondary: ColorTokens.secondaryAccent,
         error: ColorTokens.danger,
@@ -29,16 +29,54 @@ class AppTheme {
         color: ColorTokens.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: ColorTokens.surfaceBorder, width: 1),
         ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: ColorTokens.primaryAccent,
+          foregroundColor: const Color(0xFF0F0F14),
+          elevation: 0,
+          textStyle: GoogleFonts.dmSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+        ),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: ColorTokens.primaryAccent,
+        inactiveTrackColor: ColorTokens.surfaceSubtle,
+        thumbColor: ColorTokens.primaryAccent,
+        overlayColor: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+        trackHeight: 6,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFF0F0F14);
+          }
+          return ColorTokens.textSecondary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.selected)) {
+            return ColorTokens.primaryAccent;
+          }
+          return ColorTokens.surfaceSubtle;
+        }),
+        trackOutlineColor: WidgetStateProperty.all(ColorTokens.surfaceBorder),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         titleTextStyle: GoogleFonts.fraunces(
-          fontSize: 24,
-          fontWeight: FontWeight.bold,
+          fontSize: 22,
+          fontWeight: FontWeight.w600,
           color: ColorTokens.textPrimary,
         ),
         iconTheme: const IconThemeData(color: ColorTokens.textPrimary),

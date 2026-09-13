@@ -5,8 +5,31 @@ import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 import 'package:doomless/core/constants/sunset_math.dart';
 import 'package:doomless/features/sunset_engine/domain/sunset_state.dart';
+import 'package:doomless/features/sunset_engine/domain/sunset_intervention_bundle.dart';
 
 part 'sunset_provider.g.dart';
+
+@riverpod
+SunsetInterventionBundle sunsetInterventionBundle(Ref ref) {
+  final sunsetState = ref.watch(sunsetEngineProvider);
+  final prefs = ref.watch(preferencesRepositoryProvider);
+
+  double progress = 0.0;
+  if (sunsetState is SunsetActive) {
+    progress = sunsetState.progress;
+  } else if (sunsetState is SunsetComplete) {
+    progress = 1.0;
+  }
+
+  return SunsetInterventionBundle.fromProgress(
+    progress,
+    visualEnabled: prefs.isVisualModuleEnabled,
+    interactionEnabled: prefs.isInteractionModuleEnabled,
+    audioEnabled: prefs.isAudioModuleEnabled,
+    hapticEnabled: prefs.isHapticModuleEnabled,
+    cognitiveEnabled: prefs.isCognitiveModuleEnabled,
+  );
+}
 
 @riverpod
 class SunsetEngine extends _$SunsetEngine {
@@ -104,7 +127,7 @@ class SunsetEngine extends _$SunsetEngine {
 
   Future<void> stopManualSunset() async {
     await ref.read(preferencesRepositoryProvider).stopManualSunset();
-    await AccessibilityChannel.setSunsetIntensity(0.0);
+    await AccessibilityChannel.setSunsetIntensity(0.0, force: true);
     state = _calculateProgress();
     _syncAccessibilityOverlay(state);
   }
@@ -114,7 +137,7 @@ class SunsetEngine extends _$SunsetEngine {
     await prefs.stopManualSunset();
     await prefs.clearBedtime();
     timeDilation = 1.0;
-    await AccessibilityChannel.setSunsetIntensity(0.0);
+    await AccessibilityChannel.setSunsetIntensity(0.0, force: true);
     _timer?.cancel();
     state = const SunsetIdle();
   }
@@ -122,7 +145,7 @@ class SunsetEngine extends _$SunsetEngine {
   void stopSunset() {
     _timer?.cancel();
     timeDilation = 1.0;
-    AccessibilityChannel.setSunsetIntensity(0.0);
+    AccessibilityChannel.setSunsetIntensity(0.0, force: true);
     state = const SunsetIdle();
   }
 }

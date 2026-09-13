@@ -58,7 +58,7 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0D0F18),
+      backgroundColor: ColorTokens.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -74,10 +74,11 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.08),
+                        color: ColorTokens.surface,
                         shape: BoxShape.circle,
+                        border: Border.all(color: ColorTokens.surfaceBorder),
                       ),
-                      child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                      child: const Icon(Icons.arrow_back_ios_new_rounded, color: ColorTokens.textPrimary, size: 18),
                     ),
                   ),
                 ],
@@ -127,10 +128,10 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
                     Container(
                       height: 240,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF151828),
+                        color: ColorTokens.surface,
                         borderRadius: BorderRadius.circular(28),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.08),
+                          color: ColorTokens.surfaceBorder,
                           width: 1.5,
                         ),
                       ),
@@ -142,7 +143,7 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
                             height: 64,
                             margin: const EdgeInsets.symmetric(horizontal: 24),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.05),
+                              color: ColorTokens.textPrimary.withValues(alpha: 0.05),
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
@@ -254,16 +255,16 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1A1D2D),
+                          color: ColorTokens.surfaceSubtle,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
+                            color: ColorTokens.surfaceBorder,
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.access_time, color: ColorTokens.primaryAccent, size: 18),
+                            const Icon(Icons.access_time_rounded, color: ColorTokens.primaryAccent, size: 18),
                             const SizedBox(width: 8),
                             RichText(
                               text: TextSpan(

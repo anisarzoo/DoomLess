@@ -70,7 +70,7 @@ class PreferencesRepository {
     return DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
-  int get sunsetDurationMinutes => _prefs.getInt(_sunsetDurationMinutesKey) ?? 45;
+  int get sunsetDurationMinutes => _prefs.getInt(_sunsetDurationMinutesKey) ?? 90;
 
   Future<void> setSunsetDurationMinutes(int minutes) async {
     await _prefs.setInt(_sunsetDurationMinutesKey, minutes);

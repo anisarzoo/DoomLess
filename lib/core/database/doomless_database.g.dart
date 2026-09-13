@@ -56,12 +56,34 @@ class $SleepLogsTable extends SleepLogs
       'CHECK ("success" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  @override
+  late final GeneratedColumn<int> rating = GeneratedColumn<int>(
+    'rating',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _factorsMeta = const VerificationMeta(
+    'factors',
+  );
+  @override
+  late final GeneratedColumn<String> factors = GeneratedColumn<String>(
+    'factors',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     date,
     windDownDurationMinutes,
     success,
+    rating,
+    factors,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -105,6 +127,18 @@ class $SleepLogsTable extends SleepLogs
     } else if (isInserting) {
       context.missing(_successMeta);
     }
+    if (data.containsKey('rating')) {
+      context.handle(
+        _ratingMeta,
+        rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta),
+      );
+    }
+    if (data.containsKey('factors')) {
+      context.handle(
+        _factorsMeta,
+        factors.isAcceptableOrUnknown(data['factors']!, _factorsMeta),
+      );
+    }
     return context;
   }
 
@@ -130,6 +164,14 @@ class $SleepLogsTable extends SleepLogs
         DriftSqlType.bool,
         data['${effectivePrefix}success'],
       )!,
+      rating: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rating'],
+      ),
+      factors: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}factors'],
+      ),
     );
   }
 
@@ -144,11 +186,15 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
   final DateTime date;
   final int windDownDurationMinutes;
   final bool success;
+  final int? rating;
+  final String? factors;
   const SleepLog({
     required this.id,
     required this.date,
     required this.windDownDurationMinutes,
     required this.success,
+    this.rating,
+    this.factors,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -157,6 +203,12 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
     map['date'] = Variable<DateTime>(date);
     map['wind_down_duration_minutes'] = Variable<int>(windDownDurationMinutes);
     map['success'] = Variable<bool>(success);
+    if (!nullToAbsent || rating != null) {
+      map['rating'] = Variable<int>(rating);
+    }
+    if (!nullToAbsent || factors != null) {
+      map['factors'] = Variable<String>(factors);
+    }
     return map;
   }
 
@@ -166,6 +218,12 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
       date: Value(date),
       windDownDurationMinutes: Value(windDownDurationMinutes),
       success: Value(success),
+      rating: rating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rating),
+      factors: factors == null && nullToAbsent
+          ? const Value.absent()
+          : Value(factors),
     );
   }
 
@@ -181,6 +239,8 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
         json['windDownDurationMinutes'],
       ),
       success: serializer.fromJson<bool>(json['success']),
+      rating: serializer.fromJson<int?>(json['rating']),
+      factors: serializer.fromJson<String?>(json['factors']),
     );
   }
   @override
@@ -193,6 +253,8 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
         windDownDurationMinutes,
       ),
       'success': serializer.toJson<bool>(success),
+      'rating': serializer.toJson<int?>(rating),
+      'factors': serializer.toJson<String?>(factors),
     };
   }
 
@@ -201,12 +263,16 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
     DateTime? date,
     int? windDownDurationMinutes,
     bool? success,
+    Value<int?> rating = const Value.absent(),
+    Value<String?> factors = const Value.absent(),
   }) => SleepLog(
     id: id ?? this.id,
     date: date ?? this.date,
     windDownDurationMinutes:
         windDownDurationMinutes ?? this.windDownDurationMinutes,
     success: success ?? this.success,
+    rating: rating.present ? rating.value : this.rating,
+    factors: factors.present ? factors.value : this.factors,
   );
   SleepLog copyWithCompanion(SleepLogsCompanion data) {
     return SleepLog(
@@ -216,6 +282,8 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
           ? data.windDownDurationMinutes.value
           : this.windDownDurationMinutes,
       success: data.success.present ? data.success.value : this.success,
+      rating: data.rating.present ? data.rating.value : this.rating,
+      factors: data.factors.present ? data.factors.value : this.factors,
     );
   }
 
@@ -225,13 +293,16 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
           ..write('id: $id, ')
           ..write('date: $date, ')
           ..write('windDownDurationMinutes: $windDownDurationMinutes, ')
-          ..write('success: $success')
+          ..write('success: $success, ')
+          ..write('rating: $rating, ')
+          ..write('factors: $factors')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, date, windDownDurationMinutes, success);
+  int get hashCode =>
+      Object.hash(id, date, windDownDurationMinutes, success, rating, factors);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -239,7 +310,9 @@ class SleepLog extends DataClass implements Insertable<SleepLog> {
           other.id == this.id &&
           other.date == this.date &&
           other.windDownDurationMinutes == this.windDownDurationMinutes &&
-          other.success == this.success);
+          other.success == this.success &&
+          other.rating == this.rating &&
+          other.factors == this.factors);
 }
 
 class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
@@ -247,17 +320,23 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
   final Value<DateTime> date;
   final Value<int> windDownDurationMinutes;
   final Value<bool> success;
+  final Value<int?> rating;
+  final Value<String?> factors;
   const SleepLogsCompanion({
     this.id = const Value.absent(),
     this.date = const Value.absent(),
     this.windDownDurationMinutes = const Value.absent(),
     this.success = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.factors = const Value.absent(),
   });
   SleepLogsCompanion.insert({
     this.id = const Value.absent(),
     required DateTime date,
     required int windDownDurationMinutes,
     required bool success,
+    this.rating = const Value.absent(),
+    this.factors = const Value.absent(),
   }) : date = Value(date),
        windDownDurationMinutes = Value(windDownDurationMinutes),
        success = Value(success);
@@ -266,6 +345,8 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
     Expression<DateTime>? date,
     Expression<int>? windDownDurationMinutes,
     Expression<bool>? success,
+    Expression<int>? rating,
+    Expression<String>? factors,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -273,6 +354,8 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
       if (windDownDurationMinutes != null)
         'wind_down_duration_minutes': windDownDurationMinutes,
       if (success != null) 'success': success,
+      if (rating != null) 'rating': rating,
+      if (factors != null) 'factors': factors,
     });
   }
 
@@ -281,6 +364,8 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
     Value<DateTime>? date,
     Value<int>? windDownDurationMinutes,
     Value<bool>? success,
+    Value<int?>? rating,
+    Value<String?>? factors,
   }) {
     return SleepLogsCompanion(
       id: id ?? this.id,
@@ -288,6 +373,8 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
       windDownDurationMinutes:
           windDownDurationMinutes ?? this.windDownDurationMinutes,
       success: success ?? this.success,
+      rating: rating ?? this.rating,
+      factors: factors ?? this.factors,
     );
   }
 
@@ -308,6 +395,12 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
     if (success.present) {
       map['success'] = Variable<bool>(success.value);
     }
+    if (rating.present) {
+      map['rating'] = Variable<int>(rating.value);
+    }
+    if (factors.present) {
+      map['factors'] = Variable<String>(factors.value);
+    }
     return map;
   }
 
@@ -317,7 +410,9 @@ class SleepLogsCompanion extends UpdateCompanion<SleepLog> {
           ..write('id: $id, ')
           ..write('date: $date, ')
           ..write('windDownDurationMinutes: $windDownDurationMinutes, ')
-          ..write('success: $success')
+          ..write('success: $success, ')
+          ..write('rating: $rating, ')
+          ..write('factors: $factors')
           ..write(')'))
         .toString();
   }
@@ -340,6 +435,8 @@ typedef $$SleepLogsTableCreateCompanionBuilder =
       required DateTime date,
       required int windDownDurationMinutes,
       required bool success,
+      Value<int?> rating,
+      Value<String?> factors,
     });
 typedef $$SleepLogsTableUpdateCompanionBuilder =
     SleepLogsCompanion Function({
@@ -347,6 +444,8 @@ typedef $$SleepLogsTableUpdateCompanionBuilder =
       Value<DateTime> date,
       Value<int> windDownDurationMinutes,
       Value<bool> success,
+      Value<int?> rating,
+      Value<String?> factors,
     });
 
 class $$SleepLogsTableFilterComposer
@@ -375,6 +474,16 @@ class $$SleepLogsTableFilterComposer
 
   ColumnFilters<bool> get success => $composableBuilder(
     column: $table.success,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get factors => $composableBuilder(
+    column: $table.factors,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -407,6 +516,16 @@ class $$SleepLogsTableOrderingComposer
     column: $table.success,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get factors => $composableBuilder(
+    column: $table.factors,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SleepLogsTableAnnotationComposer
@@ -431,6 +550,12 @@ class $$SleepLogsTableAnnotationComposer
 
   GeneratedColumn<bool> get success =>
       $composableBuilder(column: $table.success, builder: (column) => column);
+
+  GeneratedColumn<int> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<String> get factors =>
+      $composableBuilder(column: $table.factors, builder: (column) => column);
 }
 
 class $$SleepLogsTableTableManager
@@ -468,11 +593,15 @@ class $$SleepLogsTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<int> windDownDurationMinutes = const Value.absent(),
                 Value<bool> success = const Value.absent(),
+                Value<int?> rating = const Value.absent(),
+                Value<String?> factors = const Value.absent(),
               }) => SleepLogsCompanion(
                 id: id,
                 date: date,
                 windDownDurationMinutes: windDownDurationMinutes,
                 success: success,
+                rating: rating,
+                factors: factors,
               ),
           createCompanionCallback:
               ({
@@ -480,11 +609,15 @@ class $$SleepLogsTableTableManager
                 required DateTime date,
                 required int windDownDurationMinutes,
                 required bool success,
+                Value<int?> rating = const Value.absent(),
+                Value<String?> factors = const Value.absent(),
               }) => SleepLogsCompanion.insert(
                 id: id,
                 date: date,
                 windDownDurationMinutes: windDownDurationMinutes,
                 success: success,
+                rating: rating,
+                factors: factors,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

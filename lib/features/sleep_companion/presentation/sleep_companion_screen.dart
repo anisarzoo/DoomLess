@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
+import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 
 class SleepCompanionScreen extends ConsumerStatefulWidget {
@@ -23,6 +25,15 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
   Timer? _clockTimer;
   DateTime _currentTime = DateTime.now();
   bool _isPitchBlackMode = false;
+  int _selectedSoundIndex = 0; // 0: Off, 1: Soft Rain, 2: Night Breeze, 3: Warm Hearth
+
+  final List<String> _soundNames = ['Sound Off', 'Soft Rain', 'Night Breeze', 'Warm Hearth'];
+  final List<IconData> _soundIcons = [
+    Icons.volume_off_outlined,
+    Icons.water_drop_outlined,
+    Icons.air_rounded,
+    Icons.local_fire_department_outlined,
+  ];
 
   @override
   void initState() {
@@ -84,19 +95,41 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (reduceMotion && _breathingController.isAnimating) {
+      _breathingController.stop();
+      _auroraController.stop();
+    }
+
     if (_isPitchBlackMode) {
       return GestureDetector(
-        onTap: () => setState(() => _isPitchBlackMode = false),
+        onTap: () {
+          HapticFeedback.lightImpact();
+          setState(() => _isPitchBlackMode = false);
+        },
         child: Scaffold(
-          backgroundColor: Colors.black,
+          backgroundColor: ColorTokens.background,
           body: Center(
-            child: Text(
-              _formatClock(_currentTime),
-              style: GoogleFonts.fraunces(
-                fontSize: 36,
-                fontWeight: FontWeight.w300,
-                color: const Color(0xFFF5A623).withValues(alpha: 0.15),
-              ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _formatClock(_currentTime),
+                  style: GoogleFonts.fraunces(
+                    fontSize: 48,
+                    fontWeight: FontWeight.w300,
+                    color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Tap screen to awaken bedside glow',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 12,
+                    color: ColorTokens.textTertiary.withValues(alpha: 0.3),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -104,7 +137,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF090A0E), // Ultra deep bedside dark
+      backgroundColor: ColorTokens.background,
       body: Stack(
         children: [
           // Ambient aurora subtle warm glow background
@@ -115,13 +148,13 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                 top: -80 + (_auroraController.value * 40),
                 left: -60 + (_auroraController.value * 30),
                 child: Container(
-                  width: 320,
-                  height: 320,
+                  width: 340,
+                  height: 340,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        ColorTokens.primaryAccent.withValues(alpha: 0.08),
+                        ColorTokens.primaryAccent.withValues(alpha: 0.09),
                         Colors.transparent,
                       ],
                     ),
@@ -145,7 +178,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                     style: GoogleFonts.fraunces(
                       fontSize: 56,
                       fontWeight: FontWeight.w300,
-                      color: ColorTokens.textPrimary.withValues(alpha: 0.85),
+                      color: ColorTokens.textPrimary.withValues(alpha: 0.9),
                       letterSpacing: 1.5,
                     ),
                   ),
@@ -153,14 +186,14 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                   Text(
                     'Your sunset is complete. The night is quiet.',
                     style: GoogleFonts.dmSans(
-                      fontSize: 15,
-                      color: ColorTokens.textSecondary.withValues(alpha: 0.6),
+                      fontSize: 14,
+                      color: ColorTokens.textSecondary,
                     ),
                   ),
 
-                  const SizedBox(height: 52),
+                  const SizedBox(height: 36),
 
-                  // Guided Breathing Circle
+                  // Guided Breathing Orb
                   AnimatedBuilder(
                     animation: _breathingController,
                     builder: (context, child) {
@@ -227,7 +260,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                     },
                   ),
 
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 28),
 
                   AnimatedBuilder(
                     animation: _breathingController,
@@ -235,12 +268,69 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                       return Text(
                         _getBreathingText(),
                         style: GoogleFonts.fraunces(
-                          fontSize: 22,
+                          fontSize: 20,
                           fontWeight: FontWeight.w400,
-                          color: ColorTokens.textPrimary.withValues(alpha: 0.75),
+                          color: ColorTokens.textPrimary.withValues(alpha: 0.8),
                         ),
                       );
                     },
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // Ambient Sleep Soundscape Selector
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: ColorTokens.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: ColorTokens.surfaceBorder),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: List.generate(4, (index) {
+                        final isSelected = _selectedSoundIndex == index;
+                        return GestureDetector(
+                          onTap: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _selectedSoundIndex = index);
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? ColorTokens.primaryAccent.withValues(alpha: 0.15)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  _soundIcons[index],
+                                  size: 16,
+                                  color: isSelected
+                                      ? ColorTokens.primaryAccent
+                                      : ColorTokens.textSecondary,
+                                ),
+                                if (isSelected) ...[
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    _soundNames[index],
+                                    style: GoogleFonts.dmSans(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: ColorTokens.primaryAccent,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
                   ),
 
                   const Spacer(),
@@ -251,23 +341,18 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                     height: 56,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1F1B24),
+                        backgroundColor: ColorTokens.surface,
                         foregroundColor: ColorTokens.primaryAccent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          side: BorderSide(
-                            color: ColorTokens.primaryAccent.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        elevation: 0,
+                        side: const BorderSide(color: ColorTokens.surfaceBorder, width: 1),
                       ),
                       onPressed: () async {
-                        // Log successful sunset sleep session
+                        HapticFeedback.mediumImpact();
                         final db = ref.read(doomlessDatabaseProvider);
+                        final duration = ref.read(preferencesRepositoryProvider).sunsetDurationMinutes;
                         await db.insertSleepLog(
                           SleepLogsCompanion.insert(
                             date: DateTime.now(),
-                            windDownDurationMinutes: 45,
+                            windDownDurationMinutes: duration,
                             success: true,
                           ),
                         );
@@ -278,10 +363,10 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.bedtime_outlined, size: 22),
+                          const Icon(Icons.bedtime_outlined, size: 20),
                           const SizedBox(width: 10),
                           Text(
-                            'Enter Bedside Sleep Mode',
+                            'Enter Bedside Clock Mode',
                             style: GoogleFonts.dmSans(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -292,7 +377,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
                   TextButton(
                     onPressed: () {
@@ -301,7 +386,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                     child: Text(
                       'Cancel Sunset & Return',
                       style: GoogleFonts.dmSans(
-                        color: ColorTokens.textSecondary.withValues(alpha: 0.45),
+                        color: ColorTokens.textSecondary.withValues(alpha: 0.6),
                         fontSize: 14,
                       ),
                     ),
