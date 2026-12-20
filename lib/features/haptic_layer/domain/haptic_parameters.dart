@@ -27,8 +27,18 @@ class HapticParameters {
   );
 
   /// Computes active parameters from sunset progress [0.0 to 1.0].
-  factory HapticParameters.fromProgress(double progress, {bool isEnabled = true}) {
-    if (!isEnabled || progress <= 0.0) return baseline;
+  factory HapticParameters.fromProgress(
+    double progress, {
+    bool isEnabled = true,
+  }) {
+    if (!isEnabled) {
+      return const HapticParameters(
+        heartbeatBpm: 0.0,
+        isActive: false,
+        isEnabled: false,
+      );
+    }
+    if (progress <= 0.0) return baseline;
 
     final bpm = SunsetMath.hapticHeartbeatBpm(progress);
     return HapticParameters(
@@ -48,9 +58,5 @@ class HapticParameters {
           isEnabled == other.isEnabled;
 
   @override
-  int get hashCode => Object.hash(
-        heartbeatBpm.round(),
-        isActive,
-        isEnabled,
-      );
+  int get hashCode => Object.hash(heartbeatBpm.round(), isActive, isEnabled);
 }

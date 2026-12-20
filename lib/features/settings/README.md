@@ -1,14 +1,10 @@
 # Settings Feature
 
-Comprehensive control panel allowing users to tailor and customize every aspect of DoomLess.
+Control panel allowing users to customize DoomLess on Android.
 
 ## Sections
-1. **Sensory Interventions:** Independent toggles for each of the 5 layers:
-   - Visual Softening (Warmth, dimming, desaturation)
-   - Viscous Scrolling (Fluid drag resistance, tap deceleration)
-   - Low-Pass Audio (Volume ceiling, acoustic high-frequency gating)
-   - Calming Haptics (Subtle rhythmic biofeedback ticks)
-   - Cognitive Space (Soft-focus prompts and mindful reminders)
-2. **Sunset Duration:** Duration chips (`30m`, `45m`, `60m`, `90m`, `120m`) and fine-grained slider with a 90-minute circadian default.
-3. **Schedule & Reminders:** Auto-start tonight and advance wind-down reminder toggles.
-4. **Data & Privacy:** Complete on-device data clearing with clear reassurance of zero tracking or ads.
+1. **System Permission:** Live Accessibility Service status refreshed automatically on resume.
+2. **Sunset Duration:** Quick presets (`15m`, `30m`, `45m`, `60m`, `90m`, `120m`) and slider (`15–120` min, default `45` min).
+3. **Schedule & Reminders:** Auto-start nightly toggle and Bedtime Advance Notice (30 min before sunset via native `AlarmManager`, requesting Android 13+ `POST_NOTIFICATIONS`).
+4. **Sunset Modules:** Independent real-time toggles for Visual, Interaction, Audio, Haptic, and Cognitive layers.
+5. **Data & Privacy:** Clear All Local Data reset wiping Drift sleep logs, cancelling alarms, and clearing `SharedPreferences`.

@@ -8,29 +8,24 @@ import 'package:doomless/features/onboarding/presentation/welcome_screen.dart';
 import 'package:doomless/features/sleep_companion/presentation/sleep_companion_screen.dart';
 import 'package:doomless/features/home/presentation/dashboard_screen.dart';
 import 'package:doomless/features/morning_reflection/presentation/morning_reflection_screen.dart';
-import 'package:doomless/platform/background_service.dart';
+import 'package:doomless/platform/android/accessibility_channel.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
-  final prefs = await SharedPreferences.getInstance();
 
-  try {
-    await initializeService();
-  } catch (e, st) {
-    debugPrint("Failed to initialize background service: $e\n$st");
-  }
+  final prefs = await SharedPreferences.getInstance();
+  await AccessibilityChannel.syncSchedule();
 
   runApp(
     ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
-      ],
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: const DoomLessApp(),
     ),
   );
 }
 
+/// Root widget routing between onboarding, morning reflection, sleep companion,
+/// and the circadian dashboard.
 class DoomLessApp extends ConsumerWidget {
   const DoomLessApp({super.key});
 
@@ -38,8 +33,8 @@ class DoomLessApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefsRepo = ref.watch(preferencesRepositoryProvider);
     final isOnboardingComplete = prefsRepo.isOnboardingComplete;
-    final intensityState = ref.watch(sunsetEngineProvider);
-    final intensity = intensityState.progress;
+    final sunsetState = ref.watch(sunsetEngineProvider);
+    final intensity = sunsetState.progress;
 
     Widget homeScreen;
     if (!isOnboardingComplete) {
@@ -47,19 +42,16 @@ class DoomLessApp extends ConsumerWidget {
     } else {
       final now = DateTime.now();
       final lastReflection = prefsRepo.getLastReflectionDate();
-      
-      bool hasViewedToday = false;
-      if (lastReflection != null) {
-        hasViewedToday = lastReflection.year == now.year && 
-                         lastReflection.month == now.month && 
-                         lastReflection.day == now.day;
-      }
-      
+      final hasViewedToday =
+          lastReflection != null &&
+          lastReflection.year == now.year &&
+          lastReflection.month == now.month &&
+          lastReflection.day == now.day;
       final isMorning = now.hour >= 6 && now.hour < 12;
 
       if (isMorning && !hasViewedToday) {
         homeScreen = const MorningReflectionScreen();
-      } else if (intensity >= 0.99) {
+      } else if (intensity >= 1.0 && prefsRepo.isCognitiveModuleEnabled) {
         homeScreen = const SleepCompanionScreen();
       } else {
         homeScreen = const DashboardScreen();

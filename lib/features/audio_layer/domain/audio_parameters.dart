@@ -28,8 +28,18 @@ class AudioParameters {
   );
 
   /// Computes active parameters from sunset progress [0.0 to 1.0].
-  factory AudioParameters.fromProgress(double progress, {bool isEnabled = true}) {
-    if (!isEnabled || progress <= 0.0) return baseline;
+  factory AudioParameters.fromProgress(
+    double progress, {
+    bool isEnabled = true,
+  }) {
+    if (!isEnabled) {
+      return const AudioParameters(
+        lowpassCutoffHz: 20000.0,
+        volumeCeiling: 1.0,
+        isEnabled: false,
+      );
+    }
+    if (progress <= 0.0) return baseline;
 
     return AudioParameters(
       lowpassCutoffHz: SunsetMath.audioLowpassCutoffHz(progress),
@@ -49,8 +59,8 @@ class AudioParameters {
 
   @override
   int get hashCode => Object.hash(
-        lowpassCutoffHz.round(),
-        (volumeCeiling * 100).round(),
-        isEnabled,
-      );
+    lowpassCutoffHz.round(),
+    (volumeCeiling * 100).round(),
+    isEnabled,
+  );
 }

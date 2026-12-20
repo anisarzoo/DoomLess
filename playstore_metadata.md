@@ -4,7 +4,7 @@
 **DoomLess: Digital Wind-Down**
 
 ## Short Description (max 80 chars)
-**Gradually soften screen light & scroll speed before bed. No forced lockouts.**
+**Gradually soften screen light & evening stimulation before bed. No lockouts.**
 
 ---
 
@@ -14,39 +14,39 @@
 
 Most screen time apps treat you like a child — blocking apps abruptly, locking your phone, or inducing guilt. **DoomLess takes a scientifically gentle approach.**
 
-Instead of forcing you off your phone, **DoomLess makes your phone organically unstimulating** as your target bedtime approaches. Using our multi-sensory **Sunset Engine**, DoomLess gradually orchestrates your phone's screen and interactions over 45 minutes so your brain naturally decides to sleep.
+Instead of forcing you off your phone, **DoomLess makes your phone organically calmer and less stimulating** as your target bedtime approaches. Using our multi-sensory **Sunset Engine**, DoomLess gradually softens your phone over 45 minutes (adjustable 15–120 minutes) so your brain naturally chooses rest.
 
 ---
 
-### 🌅 THE 3 PILLARS OF DOOMLESS
+### THE 3 PILLARS OF DOOMLESS
 
 #### 1. Gradual Sunset Light (Visual Layer)
-As your target bedtime approaches, DoomLess subtly warms screen color temperatures and softens harsh brightness — mimicking a natural sunset that signals melatonin release.
+As your target bedtime approaches, DoomLess smoothly warms screen tones and gently dims brightness across apps — easing your eyes into evening.
 
-#### 2. Viscous Scrolling & Tap Resistance (Interaction Layer)
-Late-night feeds are designed for rapid dopamine loops. DoomLess introduces gentle "viscosity" to scrolling and micro-delays to taps. Scrolling feels slightly heavier and less stimulating, breaking automatic mindless scrolling loops.
+#### 2. Subtle Scroll Friction & Volume Ceiling
+Late-night feeds are designed for rapid dopamine loops. DoomLess adds gentle, rate-limited tactile cues to rapid scrolling and softly lowers loud media volume ceilings so night scrolling feels naturally quieter and less gripping.
 
 #### 3. Zero Lockouts & Zero Guilt
-You are always in complete control. DoomLess never locks your apps, never blocks important messages, and never sends alarming warning notifications. You can pause or adjust your sunset at any time.
+You are always in complete control. DoomLess never locks your apps, never blocks important messages, and never uses streak pressure. You can pause tonight's wind-down or adjust any sensory layer at any time.
 
 ---
 
-### 🛏️ YOUR EVERY-NIGHT COMPANION
+### YOUR EVERY-NIGHT COMPANION
 
-- **Smart Bedtime Schedule:** Automatically begins your sunset wind-down every evening.
-- **Sleep Companion Bedside Clock:** A warm, dim bedside clock with a guided breathing rhythm (Inhale... Hold... Exhale...) to help you drift off peacefully.
-- **Morning Reflection & Sleep Quality Tracking:** Start your day with supportive insights and track how rested you feel over time.
-- **100% Private & On-Device:** Your sleep habits and routines never leave your phone. No accounts required, no ads, and no cloud data mining.
+- **Battery-Efficient Bedtime Schedule:** Automatically begins your wind-down every evening via Android scheduling, with an optional gentle reminder 30 minutes prior.
+- **Sleep Companion Bedside Clock:** A dim bedside clock with a guided 4-7-8 breathing orb and bundled offline soundscapes (Soft Rain, Night Breeze, Warm Hearth).
+- **Morning Reflection & Sleep Rhythm:** Check in with supportive insights and track consistency without streak pressure.
+- **100% Private & On-Device:** All sleep logs and preferences stay on your phone, with a one-tap option to clear all local data. No accounts, no ads, and no cloud tracking.
 
 ---
 
-### 🔒 WHY ACCESSIBILITY SERVICE IS REQUIRED
+### WHY ACCESSIBILITY SERVICE IS REQUIRED
 
 DoomLess uses Android's **Accessibility Service API (`BIND_ACCESSIBILITY_SERVICE`)** exclusively to:
-1. Apply the warm visual sunset overlay over your screen.
-2. Introduce gentle scroll viscosity and touch resistance to make late-night scrolling less addictive.
+1. Display the warm visual sunset dimming overlay across apps.
+2. Provide gentle tactile scroll friction cues in response to scroll events during active wind-down.
 
-**Strict Privacy Guarantee:** DoomLess does **NOT** collect, store, or transmit any typed text, screen content, personal data, or usage metrics. The Accessibility Service is used solely to provide your calming wind-down experience.
+**Strict Privacy Guarantee:** DoomLess does **NOT** request window content access, does **NOT** filter keystrokes, and does **NOT** collect, store, or transmit any typed text, screen content, personal data, or usage metrics.
 
 ---
 

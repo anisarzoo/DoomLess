@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/core/database/doomless_database.dart';
+import 'package:doomless/core/logging/app_logger.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 
+/// Displays 7-day sleep wind-down consistency, circadian science context,
+/// and the local nightly reflection journal.
 class RhythmView extends ConsumerStatefulWidget {
-  const RhythmView({super.key});
+  const RhythmView({super.key, this.bottomPadding = 96});
+
+  final double bottomPadding;
 
   @override
   ConsumerState<RhythmView> createState() => _RhythmViewState();
@@ -15,6 +20,7 @@ class RhythmView extends ConsumerStatefulWidget {
 class _RhythmViewState extends ConsumerState<RhythmView> {
   List<SleepLog> _logs = [];
   bool _isLoading = true;
+  bool _hasError = false;
   bool _isScienceExpanded = false;
 
   @override
@@ -31,13 +37,33 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
         setState(() {
           _logs = logs;
           _isLoading = false;
+          _hasError = false;
         });
       }
-    } catch (_) {
+    } catch (e) {
+      appLogger.w('Failed to load sleep logs: $e');
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _hasError = true;
+        });
       }
     }
+  }
+
+  DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
+
+  Map<DateTime, int> _minutesByDay() {
+    final map = <DateTime, int>{};
+    for (final log in _logs) {
+      if (!log.success) continue;
+      final day = _dateOnly(log.date);
+      final current = map[day] ?? 0;
+      if (log.windDownDurationMinutes > current) {
+        map[day] = log.windDownDurationMinutes;
+      }
+    }
+    return map;
   }
 
   @override
@@ -54,64 +80,62 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
     final prefs = ref.watch(preferencesRepositoryProvider);
     final targetDuration = prefs.sunsetDurationMinutes;
 
-    final now = DateTime.now();
-    final sevenDaysAgo = now.subtract(const Duration(days: 7));
-    final recentLogs = _logs.where((l) => l.date.isAfter(sevenDaysAgo)).toList();
+    final today = _dateOnly(DateTime.now());
+    final dayMap = _minutesByDay();
 
     int weeklySuccessNights = 0;
-    int totalMinutesAllTime = 0;
-    int totalSuccessAllTime = 0;
-
-    for (final log in _logs) {
-      if (log.success) {
-        totalSuccessAllTime++;
-        totalMinutesAllTime += log.windDownDurationMinutes;
-      }
-    }
-
-    for (final log in recentLogs) {
-      if (log.success) {
+    for (int i = 0; i < 7; i++) {
+      final d = today.subtract(Duration(days: i));
+      if (dayMap.containsKey(d)) {
         weeklySuccessNights++;
       }
     }
 
-    final avgMinutes = totalSuccessAllTime > 0
-        ? (totalMinutesAllTime / totalSuccessAllTime).round()
+    int totalMinutesAllTime = 0;
+    for (final minutes in dayMap.values) {
+      totalMinutesAllTime += minutes;
+    }
+
+    final avgMinutes = dayMap.isNotEmpty
+        ? (totalMinutesAllTime / dayMap.length).round()
         : targetDuration;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+      padding: EdgeInsets.fromLTRB(24, 12, 24, widget.bottomPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Sleep Rhythm',
-                    style: GoogleFonts.fraunces(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w600,
-                      color: ColorTokens.textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sleep Rhythm',
+                      style: TextStyles.fraunces(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Consistency without streak pressure.',
-                    style: GoogleFonts.dmSans(
-                      fontSize: 14,
-                      color: ColorTokens.textSecondary,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Consistency without streak pressure.',
+                      style: TextStyles.dmSans(
+                        fontSize: 14,
+                        color: ColorTokens.textSecondary,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(16),
@@ -123,16 +147,19 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
-                      Icons.nightlight_round,
+                      Icons.bedtime_outlined,
                       size: 14,
                       color: ColorTokens.primaryAccent,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '$weeklySuccessNights nights',
-                      style: GoogleFonts.dmSans(
+                      weeklySuccessNights == 1
+                          ? '1 night'
+                          : '$weeklySuccessNights nights',
+                      style: TextStyles.dmSans(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
+                        height: 1.2,
                         color: ColorTokens.primaryAccent,
                       ),
                     ),
@@ -141,16 +168,47 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               ),
             ],
           ),
-
+          if (_hasError) ...[
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: ColorTokens.danger.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: ColorTokens.danger.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.error_outline_rounded,
+                    color: ColorTokens.danger,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Could not load your local journal right now.',
+                      style: TextStyles.dmSans(
+                        fontSize: 13,
+                        color: ColorTokens.textPrimary,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                  TextButton(onPressed: _loadLogs, child: const Text('Retry')),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
-
-          // 7-Day Sparkline Bar Chart Card
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: ColorTokens.surface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: ColorTokens.surfaceBorder, width: 1),
+              border: Border.all(color: ColorTokens.surfaceBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,18 +218,20 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                   children: [
                     Text(
                       'Past 7 Days',
-                      style: GoogleFonts.dmSans(
+                      style: TextStyles.dmSans(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
+                        height: 1.3,
                         color: ColorTokens.textPrimary,
                       ),
                     ),
                     Text(
                       'Avg: $avgMinutes min',
-                      style: GoogleFonts.dmSans(
+                      style: TextStyles.dmSans(
                         fontSize: 13,
                         color: ColorTokens.primaryAccent,
                         fontWeight: FontWeight.w600,
+                        height: 1.3,
                       ),
                     ),
                   ],
@@ -180,15 +240,12 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.end,
-                  children: _buildPast7DaysBars(),
+                  children: _buildPast7DaysBars(today, dayMap),
                 ),
               ],
             ),
           ),
-
           const SizedBox(height: 16),
-
-          // 2x2 Quick Rhythm Summary Cards
           Row(
             children: [
               Expanded(
@@ -210,21 +267,16 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               ),
             ],
           ),
-
           const SizedBox(height: 22),
-
-          // Sunset Science Expandable Insight Card
           GestureDetector(
-            onTap: () => setState(() => _isScienceExpanded = !_isScienceExpanded),
+            onTap: () =>
+                setState(() => _isScienceExpanded = !_isScienceExpanded),
             child: Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: ColorTokens.surfaceSubtle,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: ColorTokens.surfaceBorder,
-                  width: 1,
-                ),
+                border: Border.all(color: ColorTokens.surfaceBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -234,7 +286,9 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                          color: ColorTokens.primaryAccent.withValues(
+                            alpha: 0.15,
+                          ),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
@@ -247,9 +301,10 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                       Expanded(
                         child: Text(
                           'The Science of Soft Wind-Downs',
-                          style: GoogleFonts.dmSans(
+                          style: TextStyles.dmSans(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
+                            height: 1.3,
                             color: ColorTokens.textPrimary,
                           ),
                         ),
@@ -266,20 +321,20 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                   if (_isScienceExpanded) ...[
                     const SizedBox(height: 14),
                     Text(
-                      'DoomLess applies a mathematical sigmoid curve rather than sudden lockouts. As bedtime nears, screen temperature transitions down to 1800K, signaling the pineal gland to release melatonin organically.',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 13,
+                      'DoomLess applies a mathematical sigmoid curve rather than sudden lockouts. As bedtime nears, harsh screen light softens and warms, supporting your body’s natural melatonin rhythm.',
+                      style: TextStyles.dmSans(
+                        fontSize: 14,
                         color: ColorTokens.textSecondary,
-                        height: 1.5,
+                        height: 1.55,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Microscopic tactile resistance breaks dopamine scrolling loops without restricting your phone.',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 13,
+                      'Subtle scroll friction and quieter volume ceilings reduce late-night stimulation without locking you out of your phone.',
+                      style: TextStyles.dmSans(
+                        fontSize: 14,
                         color: ColorTokens.textSecondary,
-                        height: 1.5,
+                        height: 1.55,
                       ),
                     ),
                   ],
@@ -287,20 +342,15 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               ),
             ),
           ),
-
           const SizedBox(height: 24),
-
-          // Nightly Sessions Journal Header
           Text(
             'Nightly Journal',
-            style: GoogleFonts.fraunces(
+            style: TextStyles.fraunces(
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: ColorTokens.textPrimary,
             ),
           ),
-          const SizedBox(height: 10),
-
+          const SizedBox(height: 12),
           if (_logs.isEmpty)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
@@ -313,14 +363,14 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                 child: Column(
                   children: [
                     Icon(
-                      Icons.nightlight_outlined,
+                      Icons.bedtime_outlined,
                       size: 36,
                       color: ColorTokens.primaryAccent.withValues(alpha: 0.6),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       'Your first sleep reflection will appear tonight.',
-                      style: GoogleFonts.dmSans(
+                      style: TextStyles.dmSans(
                         fontSize: 14,
                         color: ColorTokens.textSecondary,
                       ),
@@ -331,9 +381,7 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               ),
             )
           else
-            ..._logs.map((log) => _buildJournalCard(log)),
-
-          const SizedBox(height: 80), // extra padding for floating dock
+            ..._logs.map(_buildJournalCard),
         ],
       ),
     );
@@ -369,17 +417,17 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               children: [
                 Text(
                   value,
-                  style: GoogleFonts.fraunces(
+                  style: TextStyles.fraunces(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: ColorTokens.textPrimary,
                   ),
                 ),
                 Text(
                   title,
-                  style: GoogleFonts.dmSans(
+                  style: TextStyles.dmSans(
                     fontSize: 11,
                     color: ColorTokens.textSecondary,
+                    height: 1.3,
                   ),
                 ),
               ],
@@ -390,33 +438,18 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
     );
   }
 
-  List<Widget> _buildPast7DaysBars() {
-    final now = DateTime.now();
-    final dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  List<Widget> _buildPast7DaysBars(DateTime today, Map<DateTime, int> dayMap) {
+    const dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     final widgets = <Widget>[];
 
     for (int i = 6; i >= 0; i--) {
-      final dayDate = now.subtract(Duration(days: i));
+      final dayDate = today.subtract(Duration(days: i));
       final dayLabel = dayNames[dayDate.weekday - 1];
       final isToday = i == 0;
-
-      final logForDay = _logs.cast<SleepLog?>().firstWhere(
-        (l) =>
-            l != null &&
-            l.date.year == dayDate.year &&
-            l.date.month == dayDate.month &&
-            l.date.day == dayDate.day &&
-            l.success,
-        orElse: () => null,
-      );
-
-      final hasLog = logForDay != null;
-      final minutes = logForDay?.windDownDurationMinutes ?? 0;
-      final fraction = hasLog
-          ? (minutes / 60.0).clamp(0.35, 1.0)
-          : (isToday ? 0.25 : 0.15);
-
-      final height = (fraction * 70).clamp(16.0, 70.0);
+      final minutes = dayMap[dayDate] ?? 0;
+      final hasLog = minutes > 0;
+      final fraction = hasLog ? (minutes / 60.0).clamp(0.35, 1.0) : 0.2;
+      final height = (fraction * 70).clamp(14.0, 70.0);
 
       widgets.add(
         Column(
@@ -425,33 +458,39 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             if (hasLog)
               Text(
                 '${minutes}m',
-                style: GoogleFonts.dmSans(
+                style: TextStyles.dmSans(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
+                  height: 1.2,
                   color: ColorTokens.primaryAccent,
                 ),
               )
             else
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
             const SizedBox(height: 4),
             Container(
               width: 24,
               height: 70,
               alignment: Alignment.bottomCenter,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 500),
+                duration: const Duration(milliseconds: 450),
                 curve: Curves.easeInOutCubic,
                 width: 20,
                 height: height,
                 decoration: BoxDecoration(
-                  color: isToday
-                      ? ColorTokens.primaryAccent
-                      : hasLog
-                          ? ColorTokens.primaryAccent.withValues(alpha: 0.7)
-                          : ColorTokens.surfaceSubtle,
+                  color: hasLog
+                      ? (isToday
+                            ? ColorTokens.primaryAccent
+                            : ColorTokens.primaryAccent.withValues(alpha: 0.7))
+                      : ColorTokens.surfaceSubtle,
                   borderRadius: BorderRadius.circular(6),
-                  border: isToday
-                      ? Border.all(color: ColorTokens.primaryAccent, width: 1.5)
+                  border: isToday && !hasLog
+                      ? Border.all(
+                          color: ColorTokens.primaryAccent.withValues(
+                            alpha: 0.6,
+                          ),
+                          width: 1.5,
+                        )
                       : null,
                 ),
               ),
@@ -459,10 +498,13 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             const SizedBox(height: 8),
             Text(
               dayLabel,
-              style: GoogleFonts.dmSans(
+              style: TextStyles.dmSans(
                 fontSize: 11,
                 fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
-                color: isToday ? ColorTokens.primaryAccent : ColorTokens.textSecondary,
+                height: 1.2,
+                color: isToday
+                    ? ColorTokens.primaryAccent
+                    : ColorTokens.textSecondary,
               ),
             ),
           ],
@@ -475,7 +517,13 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
   Widget _buildJournalCard(SleepLog log) {
     final dateStr = _formatDate(log.date);
     final rating = log.rating ?? 0;
-    final factors = log.factors?.split(',').where((f) => f.trim().isNotEmpty).toList() ?? [];
+    final factors =
+        log.factors
+            ?.split(',')
+            .map((f) => f.trim())
+            .where((f) => f.isNotEmpty)
+            .toList() ??
+        [];
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -493,27 +541,33 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             children: [
               Text(
                 dateStr,
-                style: GoogleFonts.dmSans(
+                style: TextStyles.dmSans(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
+                  height: 1.3,
                   color: ColorTokens.textPrimary,
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: ColorTokens.success.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '${log.windDownDurationMinutes}m wind-down',
-                  style: GoogleFonts.dmSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: ColorTokens.success,
+              if (log.windDownDurationMinutes > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ColorTokens.success.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${log.windDownDurationMinutes}m wind-down',
+                    style: TextStyles.dmSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                      color: ColorTokens.success,
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
           if (rating > 0) ...[
@@ -522,9 +576,11 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               children: List.generate(5, (index) {
                 final isFilled = index < rating;
                 return Icon(
-                  isFilled ? Icons.nightlight_round : Icons.nightlight_outlined,
+                  Icons.bedtime_outlined,
                   size: 14,
-                  color: isFilled ? ColorTokens.primaryAccent : ColorTokens.textTertiary,
+                  color: isFilled
+                      ? ColorTokens.primaryAccent
+                      : ColorTokens.textTertiary,
                 );
               }),
             ),
@@ -536,17 +592,21 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               runSpacing: 6,
               children: factors.map((tag) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: ColorTokens.surfaceSubtle,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: ColorTokens.surfaceBorder),
                   ),
                   child: Text(
-                    tag.trim(),
-                    style: GoogleFonts.dmSans(
+                    tag,
+                    style: TextStyles.dmSans(
                       fontSize: 11,
                       color: ColorTokens.textSecondary,
+                      height: 1.3,
                     ),
                   ),
                 );
@@ -559,10 +619,11 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
   }
 
   String _formatDate(DateTime dt) {
-    final now = DateTime.now();
-    final diff = now.difference(dt).inDays;
-    if (diff == 0) return 'Last Night';
-    if (diff == 1) return 'Yesterday';
+    final today = _dateOnly(DateTime.now());
+    final logDay = _dateOnly(dt);
+    final diff = today.difference(logDay).inDays;
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Last Night';
     return '${dt.month}/${dt.day}';
   }
 }

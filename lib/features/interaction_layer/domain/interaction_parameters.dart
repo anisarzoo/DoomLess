@@ -40,14 +40,28 @@ class InteractionParameters {
   );
 
   /// Computes active parameters from sunset progress [0.0 to 1.0].
-  factory InteractionParameters.fromProgress(double progress, {bool isEnabled = true}) {
-    if (!isEnabled || progress <= 0.0) return baseline;
+  factory InteractionParameters.fromProgress(
+    double progress, {
+    bool isEnabled = true,
+  }) {
+    if (!isEnabled) {
+      return const InteractionParameters(
+        scrollSpeedFactor: 1.0,
+        touchDelayMs: 0,
+        contentGapFactor: 1.0,
+        animationDurationFactor: 1.0,
+        isEnabled: false,
+      );
+    }
+    if (progress <= 0.0) return baseline;
 
     return InteractionParameters(
       scrollSpeedFactor: SunsetMath.interactionScrollSpeed(progress),
       touchDelayMs: SunsetMath.interactionTouchDelayMs(progress),
       contentGapFactor: SunsetMath.interactionContentGap(progress),
-      animationDurationFactor: SunsetMath.interactionAnimationDuration(progress),
+      animationDurationFactor: SunsetMath.interactionAnimationDuration(
+        progress,
+      ),
       isEnabled: isEnabled,
     );
   }
@@ -60,15 +74,16 @@ class InteractionParameters {
           (scrollSpeedFactor - other.scrollSpeedFactor).abs() < 0.001 &&
           touchDelayMs == other.touchDelayMs &&
           (contentGapFactor - other.contentGapFactor).abs() < 0.001 &&
-          (animationDurationFactor - other.animationDurationFactor).abs() < 0.001 &&
+          (animationDurationFactor - other.animationDurationFactor).abs() <
+              0.001 &&
           isEnabled == other.isEnabled;
 
   @override
   int get hashCode => Object.hash(
-        (scrollSpeedFactor * 100).round(),
-        touchDelayMs,
-        (contentGapFactor * 100).round(),
-        (animationDurationFactor * 100).round(),
-        isEnabled,
-      );
+    (scrollSpeedFactor * 100).round(),
+    touchDelayMs,
+    (contentGapFactor * 100).round(),
+    (animationDurationFactor * 100).round(),
+    isEnabled,
+  );
 }

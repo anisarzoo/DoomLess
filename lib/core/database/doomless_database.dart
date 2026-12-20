@@ -4,18 +4,21 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'doomless_database.g.dart';
 
+/// Persistent local record of an evening wind-down session and morning check-in.
 class SleepLogs extends Table {
   IntColumn get id => integer().autoIncrement()();
-  DateTimeColumn get date => dateTime()(); 
+  DateTimeColumn get date => dateTime()();
   IntColumn get windDownDurationMinutes => integer()();
   BoolColumn get success => boolean()();
   IntColumn get rating => integer().nullable()();
   TextColumn get factors => text().nullable()();
 }
 
+/// On-device SQLite database powered by Drift.
 @DriftDatabase(tables: [SleepLogs])
 class DoomLessDatabase extends _$DoomLessDatabase {
-  DoomLessDatabase() : super(_openConnection());
+  DoomLessDatabase([QueryExecutor? executor])
+    : super(executor ?? _openConnection());
 
   @override
   int get schemaVersion => 2;
@@ -33,23 +36,54 @@ class DoomLessDatabase extends _$DoomLessDatabase {
     },
   );
 
-  Future<int> insertSleepLog(SleepLogsCompanion log) => into(sleepLogs).insert(log);
-  
-  Future<bool> updateSleepLog(Insertable<SleepLog> log) => update(sleepLogs).replace(log);
+  /// Inserts a new sleep log row and returns its auto-incremented ID.
+  Future<int> insertSleepLog(SleepLogsCompanion log) =>
+      into(sleepLogs).insert(log);
 
+  /// Replaces an existing sleep log row matching its primary key.
+  Future<bool> updateSleepLog(Insertable<SleepLog> log) =>
+      update(sleepLogs).replace(log);
+
+  /// Returns all sleep logs ordered newest first.
   Future<List<SleepLog>> getAllLogs() =>
-      (select(sleepLogs)..orderBy([(t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc)])).get();
-  
+      (select(sleepLogs)..orderBy([
+            (t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc),
+          ]))
+          .get();
+
+  /// Returns the single most recent sleep log, or null if empty.
   Future<SleepLog?> getLatestLog() {
-    return (select(sleepLogs)..orderBy([(t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc)])..limit(1)).getSingleOrNull();
+    return (select(sleepLogs)
+          ..orderBy([
+            (t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
   }
+
+  /// Returns the most recent sleep log recorded on or after [cutoff].
+  Future<SleepLog?> getLatestLogSince(DateTime cutoff) {
+    return (select(sleepLogs)
+          ..where((t) => t.date.isBiggerOrEqualValue(cutoff))
+          ..orderBy([
+            (t) => OrderingTerm(expression: t.date, mode: OrderingMode.desc),
+          ])
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Deletes all recorded sleep logs from local storage.
+  Future<int> deleteAllLogs() => delete(sleepLogs).go();
 }
 
 QueryExecutor _openConnection() {
   return driftDatabase(name: 'doomless_db');
 }
 
+/// Provides the keep-alive [DoomLessDatabase] instance and disposes it cleanly.
 @Riverpod(keepAlive: true)
 DoomLessDatabase doomlessDatabase(Ref ref) {
-  return DoomLessDatabase();
+  final db = DoomLessDatabase();
+  ref.onDispose(db.close);
+  return db;
 }

@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'color_tokens.dart';
 import 'text_styles.dart';
 
+/// Application Material 3 theme implementing DoomLess design tokens.
 class AppTheme {
+  const AppTheme._();
+
   static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      fontFamily: TextStyles.bodyFamily,
       scaffoldBackgroundColor: ColorTokens.background,
       colorScheme: const ColorScheme.dark(
         surface: ColorTokens.surface,
@@ -22,8 +25,6 @@ class AppTheme {
         bodyLarge: TextStyles.bodyLarge,
         bodyMedium: TextStyles.bodyMedium,
         bodySmall: TextStyles.bodySmall,
-      ).apply(
-        fontFamily: GoogleFonts.dmSans().fontFamily,
       ),
       cardTheme: CardThemeData(
         color: ColorTokens.surface,
@@ -36,11 +37,13 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: ColorTokens.primaryAccent,
-          foregroundColor: const Color(0xFF0F0F14),
+          foregroundColor: ColorTokens.background,
           elevation: 0,
-          textStyle: GoogleFonts.dmSans(
+          textStyle: TextStyles.dmSans(
             fontSize: 16,
             fontWeight: FontWeight.w700,
+            color: ColorTokens.background,
+            height: 1.2,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
@@ -58,7 +61,7 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith<Color>((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Color(0xFF0F0F14);
+            return ColorTokens.background;
           }
           return ColorTokens.textSecondary;
         }),
@@ -74,7 +77,7 @@ class AppTheme {
         backgroundColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        titleTextStyle: GoogleFonts.fraunces(
+        titleTextStyle: TextStyles.fraunces(
           fontSize: 22,
           fontWeight: FontWeight.w600,
           color: ColorTokens.textPrimary,

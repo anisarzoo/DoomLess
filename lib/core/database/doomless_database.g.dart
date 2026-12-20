@@ -655,9 +655,12 @@ class $DoomLessDatabaseManager {
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Provides the keep-alive [DoomLessDatabase] instance and disposes it cleanly.
 
 @ProviderFor(doomlessDatabase)
 final doomlessDatabaseProvider = DoomlessDatabaseProvider._();
+
+/// Provides the keep-alive [DoomLessDatabase] instance and disposes it cleanly.
 
 final class DoomlessDatabaseProvider
     extends
@@ -667,6 +670,7 @@ final class DoomlessDatabaseProvider
           DoomLessDatabase
         >
     with $Provider<DoomLessDatabase> {
+  /// Provides the keep-alive [DoomLessDatabase] instance and disposes it cleanly.
   DoomlessDatabaseProvider._()
     : super(
         from: null,
@@ -700,4 +704,4 @@ final class DoomlessDatabaseProvider
   }
 }
 
-String _$doomlessDatabaseHash() => r'e71b598a867e5b0f38c58b106f874ed7df1ad078';
+String _$doomlessDatabaseHash() => r'd0a859acca31d17791de8a5fb0eedd81ef25d64a';

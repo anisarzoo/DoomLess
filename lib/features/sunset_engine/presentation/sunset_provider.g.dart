@@ -8,9 +8,14 @@ part of 'sunset_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Computes multi-sensory intervention parameters from the active sunset state
+/// and current module toggle settings.
 
 @ProviderFor(sunsetInterventionBundle)
 final sunsetInterventionBundleProvider = SunsetInterventionBundleProvider._();
+
+/// Computes multi-sensory intervention parameters from the active sunset state
+/// and current module toggle settings.
 
 final class SunsetInterventionBundleProvider
     extends
@@ -20,6 +25,8 @@ final class SunsetInterventionBundleProvider
           SunsetInterventionBundle
         >
     with $Provider<SunsetInterventionBundle> {
+  /// Computes multi-sensory intervention parameters from the active sunset state
+  /// and current module toggle settings.
   SunsetInterventionBundleProvider._()
     : super(
         from: null,
@@ -55,20 +62,24 @@ final class SunsetInterventionBundleProvider
 }
 
 String _$sunsetInterventionBundleHash() =>
-    r'5e260f67d03b88c7c38568d57431c79784227e09';
+    r'2ae54769a2f7271f07c2f1a693b04484c6a2f16d';
+
+/// Core state machine orchestrating scheduled, manual, and preview sunset curves.
 
 @ProviderFor(SunsetEngine)
 final sunsetEngineProvider = SunsetEngineProvider._();
 
+/// Core state machine orchestrating scheduled, manual, and preview sunset curves.
 final class SunsetEngineProvider
     extends $NotifierProvider<SunsetEngine, SunsetState> {
+  /// Core state machine orchestrating scheduled, manual, and preview sunset curves.
   SunsetEngineProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'sunsetEngineProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -89,7 +100,9 @@ final class SunsetEngineProvider
   }
 }
 
-String _$sunsetEngineHash() => r'a028b012428d0f1b313c913474f8942647004d2e';
+String _$sunsetEngineHash() => r'2f0d0f85835b6fb923cb7bee14a7f35d6bea7402';
+
+/// Core state machine orchestrating scheduled, manual, and preview sunset curves.
 
 abstract class _$SunsetEngine extends $Notifier<SunsetState> {
   SunsetState build();

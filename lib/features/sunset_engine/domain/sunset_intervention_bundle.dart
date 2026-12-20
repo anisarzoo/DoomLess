@@ -41,15 +41,19 @@ class SunsetInterventionBundle {
     bool hapticEnabled = true,
     bool cognitiveEnabled = true,
   }) {
-    if (progress <= 0.0) return baseline;
-
     return SunsetInterventionBundle(
-      progress: progress,
+      progress: progress.clamp(0.0, 1.0),
       visual: VisualParameters.fromProgress(progress, isEnabled: visualEnabled),
-      interaction: InteractionParameters.fromProgress(progress, isEnabled: interactionEnabled),
+      interaction: InteractionParameters.fromProgress(
+        progress,
+        isEnabled: interactionEnabled,
+      ),
       audio: AudioParameters.fromProgress(progress, isEnabled: audioEnabled),
       haptic: HapticParameters.fromProgress(progress, isEnabled: hapticEnabled),
-      cognitive: CognitiveParameters.fromProgress(progress, isEnabled: cognitiveEnabled),
+      cognitive: CognitiveParameters.fromProgress(
+        progress,
+        isEnabled: cognitiveEnabled,
+      ),
     );
   }
 
@@ -67,11 +71,11 @@ class SunsetInterventionBundle {
 
   @override
   int get hashCode => Object.hash(
-        (progress * 100).round(),
-        visual,
-        interaction,
-        audio,
-        haptic,
-        cognitive,
-      );
+    (progress * 100).round(),
+    visual,
+    interaction,
+    audio,
+    haptic,
+    cognitive,
+  );
 }

@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_service_description">DoomLess requires accessibility service to apply calming interventions during your sleep wind-down.</string>
+    <string name="accessibility_service_description">DoomLess uses the Accessibility Service exclusively to apply a warm dimming overlay across apps, adjust media volume ceilings, and provide gentle scroll friction haptics during your bedtime wind-down. No screen content, typed text, or personal data is ever read, stored, or transmitted.</string>
 </resources>

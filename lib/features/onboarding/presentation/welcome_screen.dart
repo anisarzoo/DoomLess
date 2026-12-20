@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/text_styles.dart';
+import 'package:doomless/core/constants/sunset_math.dart';
 import 'bedtime_picker_screen.dart';
 
+/// Onboarding welcome screen introducing DoomLess's core wind-down pillars.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -10,7 +12,8 @@ class WelcomeScreen extends StatefulWidget {
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProviderStateMixin {
+class _WelcomeScreenState extends State<WelcomeScreen>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
@@ -20,16 +23,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 500),
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.1, 1.0, curve: Curves.easeInOutCubic)),
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
     );
 
-    _slideAnimation = Tween<Offset>(begin: const Offset(0, 0.06), end: Offset.zero).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 1.0, curve: Curves.easeInOutCubic)),
-    );
+    _slideAnimation =
+        Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero).animate(
+          CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
+        );
 
     _controller.forward();
   }
@@ -71,19 +75,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.dmSans(
+                  style: TextStyles.dmSans(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
+                    height: 1.3,
                     color: ColorTokens.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: GoogleFonts.dmSans(
+                  style: TextStyles.dmSans(
                     fontSize: 13,
-                    color: ColorTokens.textSecondary.withValues(alpha: 0.8),
-                    height: 1.35,
+                    color: ColorTokens.textSecondary.withValues(alpha: 0.85),
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -100,182 +105,200 @@ class _WelcomeScreenState extends State<WelcomeScreen> with SingleTickerProvider
       backgroundColor: ColorTokens.background,
       body: Stack(
         children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            top: 0,
+          Positioned.fill(
             child: Image.asset(
-              'assets/images/welcome_bg.png',
+              'assets/images/welcome_bg.webp',
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => const SizedBox(),
+              errorBuilder: (_, _, _) => const SizedBox(),
             ),
           ),
           SafeArea(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, child) {
-                return Opacity(
-                  opacity: _fadeAnimation.value,
-                  child: SlideTransition(
-                    position: _slideAnimation,
-                    child: child,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24.0,
+                    vertical: 16.0,
                   ),
-                );
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 26.0, vertical: 16.0),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: ColorTokens.surface,
-                        border: Border.all(
-                          color: ColorTokens.primaryAccent.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.wb_twilight_rounded,
-                        size: 38,
-                        color: ColorTokens.primaryAccent,
-                      ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight - 32,
                     ),
-                    const SizedBox(height: 20),
-                    RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        style: GoogleFonts.fraunces(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w600,
-                          color: ColorTokens.textPrimary,
-                          height: 1.2,
-                        ),
-                        children: [
-                          const TextSpan(text: 'Welcome to '),
-                          TextSpan(
-                            text: 'DoomLess',
-                            style: GoogleFonts.fraunces(
-                              color: ColorTokens.primaryAccent,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "Your digital wind-down companion.\nNo hard lockouts — just organic calm.",
-                      style: GoogleFonts.dmSans(
-                        fontSize: 14,
-                        color: ColorTokens.textSecondary.withValues(alpha: 0.85),
-                        height: 1.4,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-
-                    const SizedBox(height: 28),
-
-                    _buildPillarCard(
-                      icon: Icons.brightness_4_rounded,
-                      title: 'Gradual Sunset Light',
-                      subtitle: 'Warms & softens screen brightness naturally over 45 minutes before bedtime.',
-                      color: ColorTokens.primaryAccent,
-                    ),
-                    _buildPillarCard(
-                      icon: Icons.touch_app_rounded,
-                      title: 'Viscous Interaction',
-                      subtitle: 'Gently adds resistance to fast scrolling & taps so doom-scrolling feels heavy.',
-                      color: ColorTokens.secondaryAccent,
-                    ),
-                    _buildPillarCard(
-                      icon: Icons.lock_open_rounded,
-                      title: 'No Guilt, No Lockouts',
-                      subtitle: 'You are always in complete control. Skip or adjust at any time.',
-                      color: ColorTokens.success,
-                    ),
-
-                    const Spacer(),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 20,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: ColorTokens.primaryAccent,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: ColorTokens.textPrimary.withValues(alpha: 0.25),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: ColorTokens.textPrimary.withValues(alpha: 0.25),
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 56,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: ColorTokens.primaryAccent,
-                          foregroundColor: ColorTokens.background,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                        ),
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            PageRouteBuilder(
-                              pageBuilder: (context, animation, secondaryAnimation) =>
-                                  const BedtimePickerScreen(),
-                              transitionsBuilder:
-                                  (context, animation, secondaryAnimation, child) {
-                                return FadeTransition(opacity: animation, child: child);
-                              },
+                    child: IntrinsicHeight(
+                      child: AnimatedBuilder(
+                        animation: _controller,
+                        builder: (context, child) {
+                          return Opacity(
+                            opacity: _fadeAnimation.value,
+                            child: SlideTransition(
+                              position: _slideAnimation,
+                              child: child,
                             ),
                           );
                         },
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        child: Column(
                           children: [
-                            Text(
-                              'Get Started',
-                              style: GoogleFonts.dmSans(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: ColorTokens.surface,
+                                border: Border.all(
+                                  color: ColorTokens.primaryAccent.withValues(
+                                    alpha: 0.25,
+                                  ),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.wb_twilight_outlined,
+                                size: 38,
+                                color: ColorTokens.primaryAccent,
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            const Icon(Icons.arrow_forward_rounded, size: 20),
+                            const SizedBox(height: 20),
+                            RichText(
+                              textAlign: TextAlign.center,
+                              text: TextSpan(
+                                style: TextStyles.fraunces(
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.2,
+                                ),
+                                children: [
+                                  const TextSpan(text: 'Welcome to '),
+                                  TextSpan(
+                                    text: 'DoomLess',
+                                    style: TextStyles.fraunces(
+                                      fontSize: 32,
+                                      color: ColorTokens.primaryAccent,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Your digital wind-down companion.\nNo hard lockouts — just organic calm.',
+                              style: TextStyles.dmSans(
+                                fontSize: 15,
+                                color: ColorTokens.textSecondary.withValues(
+                                  alpha: 0.9,
+                                ),
+                                height: 1.5,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 28),
+                            _buildPillarCard(
+                              icon: Icons.brightness_4_outlined,
+                              title: 'Gradual Sunset Light',
+                              subtitle:
+                                  'Warms & softens screen brightness naturally over ${SunsetMath.defaultDurationMinutes} minutes before bedtime.',
+                              color: ColorTokens.primaryAccent,
+                            ),
+                            _buildPillarCard(
+                              icon: Icons.touch_app_outlined,
+                              title: 'Calm Scroll Friction',
+                              subtitle:
+                                  'Adds gentle tactile cues and softer volume ceilings so late-night feeds feel less engaging.',
+                              color: ColorTokens.secondaryAccent,
+                            ),
+                            _buildPillarCard(
+                              icon: Icons.lock_open_outlined,
+                              title: 'No Guilt, No Lockouts',
+                              subtitle:
+                                  'You are always in complete control. Pause or adjust at any time.',
+                              color: ColorTokens.success,
+                            ),
+                            const Spacer(),
+                            const SizedBox(height: 24),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 20,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: ColorTokens.primaryAccent,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: ColorTokens.textPrimary.withValues(
+                                      alpha: 0.25,
+                                    ),
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: ColorTokens.textPrimary.withValues(
+                                      alpha: 0.25,
+                                    ),
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 56,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  Navigator.of(context).push(
+                                    PageRouteBuilder(
+                                      pageBuilder: (_, _, _) =>
+                                          const BedtimePickerScreen(),
+                                      transitionsBuilder:
+                                          (_, animation, _, child) =>
+                                              FadeTransition(
+                                                opacity: animation,
+                                                child: child,
+                                              ),
+                                    ),
+                                  );
+                                },
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Get Started',
+                                      style: TextStyles.dmSans(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.2,
+                                        color: ColorTokens.background,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    const Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 20,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
           ),
         ],

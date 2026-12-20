@@ -1,80 +1,71 @@
 # DoomLess — Digital Sleep-Readiness Companion
 
-> **Gradually, scientifically makes your phone boring and unstimulating before bedtime — without hard lockouts or time restrictions.**
+> **Gradually softens your phone before bedtime — without hard lockouts or time restrictions.**
 
 ---
 
-## 🌅 Core Philosophy
+## Core Philosophy
 
-Most screen-time limiters rely on aggressive lockouts, artificial friction, and shame-inducing notifications. When users encounter hard barriers, they either enter a lockout PIN or disable the app entirely.
+Most screen-time limiters rely on abrupt lockouts, artificial friction, and guilt-inducing notifications.
 
-**DoomLess operates on a different neurobiological principle:**
-Rather than kicking the user off their phone, the multi-sensory **Sunset Engine** gradually alters the sensory feedback of the device over a 90-minute sigmoid curve leading up to bedtime. Screen saturation melts away, color temperature warms to candlelight, scrolling develops organic viscosity, high audio frequencies muffle, and gentle heartbeat pulses ground the nervous system. Scrolling becomes naturally unrewarding, allowing the user's brain to choose sleep on its own terms.
+**DoomLess takes a gentler approach:** leading up to your target bedtime, the **Sunset Engine** follows a normalized sigmoid curve (default **45 minutes**, adjustable **15–120 minutes**) to gradually warm and dim your screen, introduce gentle tactile scroll friction, cap loud media volume, and ease into a bedside Sleep Companion. You stay in complete control and can pause tonight or adjust any layer at any time.
 
 ---
 
-## ✨ Features & Sensory Layers
+## Features & Sensory Layers (Android 10+)
 
 ### 1. Visual Layer
-- **Saturation:** Desaturates display from 100% full color to 0% monochrome.
-- **Warmth:** Gradually shifts screen color temperature from 6500K daylight down to 1800K candlelight.
-- **Brightness & Contrast:** Gently dims brightness down to 15% and softens harsh contrast.
+- **Warmth & Dimming Overlay:** Android `TYPE_ACCESSIBILITY_OVERLAY` smoothly transitions to a warm amber tint and soothing twilight dim (capped to preserve emergency legibility).
+- **Toggleable:** Respects the Visual Layer switch independently in real time.
 
 ### 2. Interaction Layer
-- **Viscous Scrolling:** Progressively increases scroll drag resistance and adds micro-delays to fast flings.
-- **Time Dilation:** Slows down UI animation speeds by up to 2.5x to reduce visual dopamine stimulation.
+- **Scroll Friction & Pacing:** Rate-limited gentle tactile ticks on scrolling above 35% intensity, plus smooth in-app animation pacing (`1.0x → 2.5x`) following the sigmoid curve.
 
 ### 3. Audio Layer
-- **Low-pass Filter:** Attenuates harsh, high-frequency transients ($20\text{ kHz} \to 2\text{ kHz}$).
-- **Volume Ceiling:** Gently restricts maximum speaker volume down to 40%.
+- **Volume Ceiling:** Gently lowers media (`STREAM_MUSIC`) volume ceilings linearly from `100%` down to `40%` as sunset progresses.
 
 ### 4. Haptic Layer
-- **Resting Heartbeat:** Subtly pulses a calming 60 BPM tactile rhythm during the final 30 minutes.
+- **Resting Rhythm:** Subtle double-pulse rhythm every 12 seconds during late wind-down (`progress ≥ 0.67`), with automatic 45-second idle shutoff when the phone rests untouched.
 
-### 5. Circadian Dashboard & Journal
-- **Circadian Twilight Arc:** Vector clock showing bedtime countdown and current wind-down phase.
-- **30-Second Sunset Demo:** Instant on-demand simulation of the full multi-sensory wind-down sequence.
-- **Sleep Companion:** Bedside breathing aurora orb (4-7-8 breathing), ambient soundscapes (Pink Noise, Rain, Drone), and tap-to-dim blackout clock mode.
-- **Rhythm & Journal (`RhythmView`):** 7-day consistency sparklines, circadian science accordions, and reflection history.
-- **Offline Drift SQLite:** Local storage for sleep logs, 5-star ratings, and habit tags (`Reading`, `Calm Mind`, etc.) with zero tracking or ads.
+### 5. Cognitive Layer & Sleep Companion
+- **Mindful Prompts:** Gentle evening prompts surfaced on the Dashboard as bedtime approaches.
+- **4-7-8 Breathing Orb:** Full 19-second breathing cadence (`4s` inhale, `7s` hold, `8s` exhale) honoring system Reduce Motion.
+- **Offline Ambient Soundscapes:** Seamless looping bundled Vorbis audio (*Soft Rain*, *Night Breeze*, *Warm Hearth*, *Sound Off*) via `audioplayers`.
+- **Bedside Clock Mode:** Tap-to-dim minimal clock with deduplicated sleep logging recording actual elapsed wind-down minutes.
+
+### 6. Scheduling, Reminders & Local Privacy
+- **Battery-Efficient Scheduling:** Uses Android `AlarmManager` (`setAndAllowWhileIdle`) with reboot/clock-change rescheduling — zero 24/7 polling foreground service.
+- **Advance Notice:** Optional gentle notification 30 minutes before sunset begins (with runtime Android 13+ `POST_NOTIFICATIONS` request).
+- **Offline Drift SQLite:** Sleep logs, ratings, and habit tags live strictly on-device, with a full **Clear All Local Data** reset inside Settings.
 
 ---
 
-## 🏛️ Architecture & Clean Code
+## Tech Stack
 
-- **Framework:** Flutter (Dart 3+)
+- **Framework:** Flutter (Dart 3.12+)
+- **Platform Focus:** Android 10+ (API 29+)
 - **State Management:** Riverpod (`riverpod_generator`, `@riverpod`)
-- **Persistence:** Drift (SQLite with schema migrations), `SharedPreferences`
-- **Design System:**
-  - Charcoal Background (`#0F0F14`), Surface Cards (`#1A1A2E`, `#141422`), Warm Amber (`#F5A623`), Soft Coral (`#E8836B`), Ivory (`#FAF3E8`).
-  - Typography: **Fraunces** (headings) & **DM Sans** (body/UI).
-  - Outlined rounded icons and 16–24dp soft container geometry.
-- **Platforms:** Android 10+ (Accessibility Service & Overlay) and iOS 15+.
+- **Storage:** Drift (SQLite), `SharedPreferences`
+- **Audio & Typography:** `audioplayers` with bundled `.ogg` loops; bundled offline `Fraunces` & `DM Sans` fonts
+- **Logging:** `logger`
 
 ---
 
-## 🧪 Testing & Verification
+## Development & Verification
 
-Run automated unit and widget tests:
-```bash
-flutter test
-```
-
-Run static analysis:
-```bash
-flutter analyze
-```
-
-Regenerate Riverpod and Drift code:
 ```bash
 dart run build_runner build --delete-conflicting-outputs
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+flutter build apk --debug
 ```
 
 ---
 
-## 📜 Ethical Commitment
+## Ethical Commitment
 
-1. **No ads. Ever.** An app dedicated to lowering dopamine exploitation will never serve ads.
-2. **No dark patterns.** No streak loss aversion, guilt trips, or artificial urgency.
-3. **100% on-device privacy.** All sleep logs, notes, and preferences remain local.
-4. **User autonomy first.** Every intervention is adjustable and skippable.
+1. **No ads. Ever.**
+2. **No dark patterns or streak pressure.**
+3. **100% on-device privacy** — zero accounts, analytics, or cloud tracking, and the Accessibility Service never retrieves window content or keystrokes.
+4. **User autonomy first** — pause tonight without losing your nightly schedule.

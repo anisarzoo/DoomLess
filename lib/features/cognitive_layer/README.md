@@ -1,5 +1,5 @@
 # Cognitive Layer
 
-This feature manages the cognitive interventions of the Sunset Engine (Sleep Companion).
-The UI logic is implemented in `sleep_companion_screen.dart` and integrated in `dashboard_screen.dart`.
-Toggles and preferences are managed by `SettingsScreen`.
+Manages cognitive interventions of the Sunset Engine:
+- Mindful evening prompts computed via `CognitiveParameters` / `sunsetInterventionBundleProvider` and displayed on `CircadianArcCard`.
+- Transitions into `SleepCompanionScreen` when `progress >= 1.0` and the Cognitive Layer toggle is enabled.

@@ -40,8 +40,20 @@ class VisualParameters {
   );
 
   /// Computes active parameters from sunset progress [0.0 to 1.0].
-  factory VisualParameters.fromProgress(double progress, {bool isEnabled = true}) {
-    if (!isEnabled || progress <= 0.0) return baseline;
+  factory VisualParameters.fromProgress(
+    double progress, {
+    bool isEnabled = true,
+  }) {
+    if (!isEnabled) {
+      return const VisualParameters(
+        saturation: 1.0,
+        warmthKelvin: 6500.0,
+        brightness: 1.0,
+        contrast: 1.0,
+        isEnabled: false,
+      );
+    }
+    if (progress <= 0.0) return baseline;
 
     return VisualParameters(
       saturation: SunsetMath.visualSaturation(progress),
@@ -65,10 +77,10 @@ class VisualParameters {
 
   @override
   int get hashCode => Object.hash(
-        (saturation * 100).round(),
-        warmthKelvin.round(),
-        (brightness * 100).round(),
-        (contrast * 100).round(),
-        isEnabled,
-      );
+    (saturation * 100).round(),
+    warmthKelvin.round(),
+    (brightness * 100).round(),
+    (contrast * 100).round(),
+    isEnabled,
+  );
 }
