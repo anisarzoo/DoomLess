@@ -1,57 +1,53 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 
-/// Shows a calm, transparent bottom sheet guiding the user to enable
-/// Android's Accessibility Service for system-wide dimming.
+/// Calm editorial bottom sheet guiding the user to enable Android's
+/// Accessibility Service for system-wide dimming.
 Future<void> showAccessibilityGuidanceSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: ColorTokens.surface,
+    barrierColor: ColorTokens.backgroundDeep.withValues(alpha: 0.72),
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
     ),
     builder: (context) {
       return SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          padding: const EdgeInsets.fromLTRB(28, 14, 28, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Center(
                 child: Container(
-                  width: 40,
-                  height: 4,
+                  width: 36,
+                  height: 3.5,
                   decoration: BoxDecoration(
-                    color: ColorTokens.surfaceBorder,
+                    color: ColorTokens.textPrimary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.accessibility_new_outlined,
-                      color: ColorTokens.primaryAccent,
-                      size: 24,
-                    ),
+                  SvgPicture.asset(
+                    'assets/svg/brand_mark.svg',
+                    width: 32,
+                    height: 32,
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
                       'Enable Screen Dimming',
                       style: TextStyles.fraunces(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w400,
                       ),
                     ),
                   ),
@@ -59,50 +55,43 @@ Future<void> showAccessibilityGuidanceSheet(BuildContext context) {
               ),
               const SizedBox(height: 14),
               Text(
-                'DoomLess uses Android’s Accessibility Service exclusively to apply a warm dimming overlay, gently cap media volume, and add subtle scroll friction. No screen content or typed text is ever read or saved.',
+                'DoomLess uses Android’s Accessibility Service exclusively to apply a warm dimming overlay, gently cap media volume, and add subtle scroll friction. No screen content or typed text is ever read or stored.',
                 style: TextStyles.dmSans(
-                  fontSize: 15,
+                  fontSize: 14,
                   color: ColorTokens.textSecondary,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: ColorTokens.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ColorTokens.surfaceBorder),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'How to turn on:',
-                      style: TextStyles.dmSans(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
-                        color: ColorTokens.primaryAccent,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '1. Tap "Open Accessibility Settings" below\n2. Find "Downloaded apps" or "Installed services"\n3. Select "DoomLess" and switch it on',
-                      style: TextStyles.dmSans(
-                        fontSize: 14,
-                        color: ColorTokens.textPrimary,
-                        height: 1.55,
-                      ),
-                    ),
-                  ],
+                  height: 1.55,
                 ),
               ),
               const SizedBox(height: 20),
+              TonalSurface(
+                color: ColorTokens.surfaceSubtle,
+                radius: 20,
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const EyebrowLabel(
+                      'Three quick steps',
+                      padding: EdgeInsets.only(bottom: 10),
+                    ),
+                    _stepRow('1', 'Tap Open Accessibility Settings below'),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: HairlineDivider(),
+                    ),
+                    _stepRow('2', 'Find Downloaded apps or Installed services'),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: HairlineDivider(),
+                    ),
+                    _stepRow('3', 'Select DoomLess and switch it on'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
-                height: 52,
+                height: 54,
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.of(context).pop();
@@ -116,5 +105,31 @@ Future<void> showAccessibilityGuidanceSheet(BuildContext context) {
         ),
       );
     },
+  );
+}
+
+Widget _stepRow(String number, String text) {
+  return Row(
+    children: [
+      Text(
+        number,
+        style: TextStyles.fraunces(
+          fontSize: 15,
+          color: ColorTokens.primaryAccent,
+          tabular: true,
+        ),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyles.dmSans(
+            fontSize: 14,
+            color: ColorTokens.textPrimary,
+            height: 1.35,
+          ),
+        ),
+      ),
+    ],
   );
 }

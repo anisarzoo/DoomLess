@@ -1,24 +1,21 @@
 import 'package:flutter/material.dart';
 import 'color_tokens.dart';
 
-/// Design-system typography backed by bundled local fonts (offline-first).
-///
-/// Families declared in `pubspec.yaml`:
-/// - `Fraunces` (display & headings)
-/// - `DM Sans` (body & UI)
+/// Editorial typography backed by bundled offline `Fraunces` & `DM Sans` fonts.
 class TextStyles {
   const TextStyles._();
 
   static const String displayFamily = 'Fraunces';
   static const String bodyFamily = 'DM Sans';
 
-  /// Builds a Fraunces display or heading style.
+  /// Builds an optical-serif Fraunces display or numeral style.
   static TextStyle fraunces({
     double fontSize = 24,
-    FontWeight fontWeight = FontWeight.w600,
+    FontWeight fontWeight = FontWeight.w400,
     Color color = ColorTokens.textPrimary,
     double? letterSpacing,
     double? height,
+    bool tabular = false,
   }) {
     return TextStyle(
       fontFamily: displayFamily,
@@ -27,16 +24,18 @@ class TextStyles {
       color: color,
       letterSpacing: letterSpacing,
       height: height,
+      fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
     );
   }
 
-  /// Builds a DM Sans body or UI style.
+  /// Builds a clean humanist DM Sans body or UI style.
   static TextStyle dmSans({
-    double fontSize = 16,
+    double fontSize = 15,
     FontWeight fontWeight = FontWeight.w400,
     Color color = ColorTokens.textSecondary,
     double? letterSpacing,
     double? height = 1.5,
+    bool tabular = false,
   }) {
     return TextStyle(
       fontFamily: bodyFamily,
@@ -45,21 +44,22 @@ class TextStyles {
       color: color,
       letterSpacing: letterSpacing,
       height: height,
+      fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null,
     );
   }
 
   static final TextStyle displayLarge = fraunces(
-    fontSize: 32,
-    fontWeight: FontWeight.w600,
-    letterSpacing: -0.5,
-    height: 1.2,
+    fontSize: 36,
+    fontWeight: FontWeight.w400,
+    letterSpacing: -0.8,
+    height: 1.15,
   );
 
   static final TextStyle displayMedium = fraunces(
-    fontSize: 24,
-    fontWeight: FontWeight.w600,
+    fontSize: 26,
+    fontWeight: FontWeight.w400,
     letterSpacing: -0.5,
-    height: 1.25,
+    height: 1.2,
   );
 
   static final TextStyle bodyLarge = dmSans(
@@ -76,7 +76,7 @@ class TextStyles {
 
   static final TextStyle bodySmall = dmSans(
     fontSize: 12,
-    color: ColorTokens.textSecondary,
+    color: ColorTokens.textTertiary,
     height: 1.4,
   );
 }

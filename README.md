@@ -47,6 +47,7 @@ Most screen-time limiters rely on abrupt lockouts, artificial friction, and guil
 - **State Management:** Riverpod (`riverpod_generator`, `@riverpod`)
 - **Storage:** Drift (SQLite), `SharedPreferences`
 - **Audio & Typography:** `audioplayers` with bundled `.ogg` loops; bundled offline `Fraunces` & `DM Sans` fonts
+- **Vector Artwork & Icons:** Bespoke SVGs (`flutter_svg`) in `assets/svg/` and ringless adaptive/monochrome Android launcher icons
 - **Logging:** `logger`
 
 ---

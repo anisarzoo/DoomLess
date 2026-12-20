@@ -3,10 +3,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/settings/presentation/settings_screen.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/dusk_canvas.dart';
+import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 import 'package:doomless/features/sleep_companion/presentation/sleep_companion_screen.dart';
@@ -15,7 +18,7 @@ import 'widgets/accessibility_sheet.dart';
 import 'widgets/circadian_arc_card.dart';
 import 'widgets/floating_dock.dart';
 
-/// Main circadian dashboard hosting Tonight, Rhythm, and Settings tabs.
+/// Main circadian dashboard hosting Tonight, Rhythm, and Settings views.
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -40,7 +43,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     WidgetsBinding.instance.addObserver(this);
     _ambientGlowController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: const Duration(seconds: 6),
     );
     _checkPermissions();
 
@@ -80,9 +83,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   Future<void> _checkPermissions() async {
     final hasPerm = await AccessibilityChannel.isAccessibilityEnabled();
     if (mounted) {
-      setState(() {
-        _hasAccessibilityPermission = hasPerm;
-      });
+      setState(() => _hasAccessibilityPermission = hasPerm);
     }
   }
 
@@ -142,44 +143,45 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final selectedTime = await showModalBottomSheet<DateTime>(
       context: context,
       backgroundColor: ColorTokens.surface,
+      barrierColor: ColorTokens.backgroundDeep.withValues(alpha: 0.72),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
       builder: (BuildContext context) {
         return SafeArea(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            padding: const EdgeInsets.fromLTRB(24, 14, 24, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 40,
-                  height: 4,
+                  width: 36,
+                  height: 3.5,
                   decoration: BoxDecoration(
-                    color: ColorTokens.surfaceBorder,
+                    color: ColorTokens.textPrimary.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 Text(
-                  'Set Bedtime Target',
+                  'Bedtime Target',
                   style: TextStyles.fraunces(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 SizedBox(
-                  height: 180,
+                  height: 184,
                   child: CupertinoTheme(
                     data: CupertinoThemeData(
                       brightness: Brightness.dark,
                       textTheme: CupertinoTextThemeData(
-                        dateTimePickerTextStyle: TextStyles.dmSans(
-                          color: ColorTokens.textPrimary,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          height: 1.2,
+                        dateTimePickerTextStyle: TextStyles.fraunces(
+                          color: ColorTokens.champagne,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w400,
+                          tabular: true,
                         ),
                       ),
                     ),
@@ -198,7 +200,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   height: 52,
                   child: ElevatedButton(
                     onPressed: () => Navigator.of(context).pop(tempTime),
-                    child: const Text('Save Bedtime Target'),
+                    child: const Text('Save Bedtime'),
                   ),
                 ),
               ],
@@ -219,11 +221,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
   String _getPhaseTitle(double intensity, bool isSkipped) {
     if (isSkipped) return 'Paused Tonight';
-    if (intensity <= 0.0) return 'Daylight Balance';
+    if (intensity <= 0.0) return 'Daylight';
     if (intensity < 0.35) return 'Golden Hour';
-    if (intensity < 0.75) return 'Twilight Phase';
-    if (intensity < 0.99) return 'Nightfall Descent';
-    return 'Sleep Readiness';
+    if (intensity < 0.75) return 'Twilight';
+    if (intensity < 0.99) return 'Nightfall';
+    return 'Ready for Rest';
   }
 
   String _getPhaseSubtitle(double intensity, bool isSkipped) {
@@ -231,18 +233,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       return 'Tonight’s sunset is paused. Tomorrow’s schedule stays ready.';
     }
     if (intensity <= 0.0) {
-      return 'Screen crisp & clear • Awaiting tonight’s wind-down';
+      return 'Everything is clear and bright until your evening softens.';
     }
     if (intensity < 0.35) {
-      return 'Gentle amber warmth • Your evening is starting to soften';
+      return 'Warm amber light is gently easing your eyes into evening.';
     }
     if (intensity < 0.75) {
-      return 'Screen softening • Scroll friction subtly engaging';
+      return 'Screen dimming and quiet scroll friction are softly engaging.';
     }
     if (intensity < 0.99) {
-      return 'Deep twilight dim • Phone feels slow & unstimulating';
+      return 'Deep twilight stillness — your phone is slowing down with you.';
     }
-    return 'Sunset complete • Ready for restful sleep';
+    return 'Your sunset is complete. The night is quiet.';
   }
 
   @override
@@ -251,6 +253,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     final intensity = bundle.progress;
     final prefsRepo = ref.watch(preferencesRepositoryProvider);
     final bedtime = prefsRepo.getBedtime();
+    final duration = prefsRepo.sunsetDurationMinutes;
     final isSkipped = prefsRepo.isSkippedNow();
     final timeString = bedtime != null
         ? TimeOfDay.fromDateTime(bedtime).format(context)
@@ -264,98 +267,89 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
 
     return Scaffold(
       backgroundColor: ColorTokens.background,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -100,
-            left: MediaQuery.of(context).size.width / 2 - 160,
-            child: Container(
-              width: 320,
-              height: 320,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    (intensity > 0
-                            ? ColorTokens.secondaryAccent
-                            : ColorTokens.primaryAccent)
-                        .withValues(alpha: intensity > 0 ? 0.12 : 0.07),
-                    Colors.transparent,
-                  ],
-                ),
+      body: DuskCanvas(
+        mood: intensity > 0 ? DuskMood.activeSunset : DuskMood.evening,
+        intensity: intensity,
+        child: Stack(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 14, 24, 8),
+                    child: Row(
+                      children: [
+                        SvgPicture.asset(
+                          'assets/svg/brand_mark.svg',
+                          width: 26,
+                          height: 26,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'DoomLess',
+                          style: TextStyles.fraunces(
+                            fontSize: 21,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (_currentNavIndex == 0 && bedtime != null)
+                          Text(
+                            '${duration}m curve',
+                            style: TextStyles.dmSans(
+                              fontSize: 12,
+                              letterSpacing: 0.4,
+                              color: ColorTokens.textTertiary,
+                              tabular: true,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      switchInCurve: Curves.easeInOutCubic,
+                      switchOutCurve: Curves.easeInOutCubic,
+                      child: KeyedSubtree(
+                        key: ValueKey(_currentNavIndex),
+                        child: _buildCurrentTab(
+                          intensity: intensity,
+                          timeString: timeString,
+                          bedtime: bedtime,
+                          durationMinutes: duration,
+                          isSkipped: isSkipped,
+                          mindfulPrompt: bundle.cognitive.mindfulPrompt,
+                          bottomPadding: bottomInset + 104,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24.0,
-                    vertical: 12.0,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: ColorTokens.surface,
-                          border: Border.all(color: ColorTokens.surfaceBorder),
-                        ),
-                        child: const Icon(
-                          Icons.wb_twilight_outlined,
-                          size: 20,
-                          color: ColorTokens.primaryAccent,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'DoomLess',
-                        style: TextStyles.fraunces(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: _buildCurrentTab(
-                    intensity: intensity,
-                    timeString: timeString,
-                    bedtime: bedtime,
-                    isSkipped: isSkipped,
-                    mindfulPrompt: bundle.cognitive.mindfulPrompt,
-                    bottomPadding: bottomInset + 96,
-                  ),
-                ),
-              ],
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: bottomInset > 0 ? bottomInset + 12 : 20,
+              child: FloatingDock(
+                currentIndex: _currentNavIndex,
+                onSelect: (idx) => setState(() => _currentNavIndex = idx),
+              ),
             ),
-          ),
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: mathBottomOffset(bottomInset),
-            child: FloatingDock(
-              currentIndex: _currentNavIndex,
-              onSelect: (idx) => setState(() => _currentNavIndex = idx),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-
-  double mathBottomOffset(double bottomInset) =>
-      bottomInset > 0 ? bottomInset + 12 : 20;
 
   Widget _buildCurrentTab({
     required double intensity,
     required String timeString,
     required DateTime? bedtime,
+    required int durationMinutes,
     required bool isSkipped,
     required String mindfulPrompt,
     required double bottomPadding,
@@ -369,32 +363,28 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       default:
         return SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(24.0, 8.0, 24.0, bottomPadding),
+          padding: EdgeInsets.fromLTRB(24.0, 10.0, 24.0, bottomPadding),
           child: Column(
             children: [
-              const SizedBox(height: 8),
               if (!_hasAccessibilityPermission)
                 GestureDetector(
                   onTap: () => showAccessibilityGuidanceSheet(context),
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 16),
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
+                      horizontal: 18,
+                      vertical: 14,
                     ),
                     decoration: BoxDecoration(
-                      color: ColorTokens.primaryAccent.withValues(alpha: 0.12),
+                      color: ColorTokens.primaryAccent.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: ColorTokens.primaryAccent.withValues(alpha: 0.4),
-                      ),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.accessibility_new_outlined,
                           color: ColorTokens.primaryAccent,
-                          size: 22,
+                          size: 20,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -404,18 +394,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               Text(
                                 'Enable Screen Dimming',
                                 style: TextStyles.dmSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: ColorTokens.textPrimary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: ColorTokens.champagne,
                                   height: 1.3,
                                 ),
                               ),
                               Text(
-                                'Tap to turn on the Accessibility overlay.',
+                                'Tap to switch on the gentle Accessibility overlay.',
                                 style: TextStyles.dmSans(
                                   fontSize: 12,
                                   color: ColorTokens.textSecondary,
-                                  height: 1.4,
+                                  height: 1.35,
                                 ),
                               ),
                             ],
@@ -423,7 +413,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                         ),
                         const Icon(
                           Icons.chevron_right_rounded,
-                          size: 20,
+                          size: 18,
                           color: ColorTokens.primaryAccent,
                         ),
                       ],
@@ -432,42 +422,36 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
               if (_isPreviewActive)
                 Container(
-                  margin: const EdgeInsets.only(bottom: 16),
+                  margin: const EdgeInsets.only(bottom: 14),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
+                    horizontal: 18,
+                    vertical: 11,
                   ),
                   decoration: BoxDecoration(
-                    color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: ColorTokens.primaryAccent.withValues(alpha: 0.5),
-                    ),
+                    color: ColorTokens.primaryAccent.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: ColorTokens.primaryAccent,
-                            ),
+                      const SizedBox(
+                        width: 13,
+                        height: 13,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.8,
+                          color: ColorTokens.champagne,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Previewing sunset • ${_previewSecondsLeft}s left',
+                          style: TextStyles.dmSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: ColorTokens.champagne,
+                            tabular: true,
                           ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Previewing Sunset • ${_previewSecondsLeft}s left',
-                            style: TextStyles.dmSans(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              height: 1.2,
-                              color: ColorTokens.primaryAccent,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                       GestureDetector(
                         onTap: _stopSunsetPreview,
@@ -476,14 +460,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                           style: TextStyles.dmSans(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            height: 1.2,
-                            color: ColorTokens.textPrimary,
+                            color: ColorTokens.primaryAccent,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
+              const SizedBox(height: 8),
               CircadianArcCard(
                 progress: intensity,
                 timeString: timeString,
@@ -492,83 +476,75 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 phaseSubtitle: _getPhaseSubtitle(intensity, isSkipped),
                 mindfulPrompt: mindfulPrompt,
               ),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () => _pickBedtime(context, bedtime),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ColorTokens.surface,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: ColorTokens.surfaceBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: ColorTokens.primaryAccent.withValues(
-                            alpha: 0.15,
+              const SizedBox(height: 28),
+              TonalSurface(
+                radius: 22,
+                child: InkWell(
+                  onTap: () => _pickBedtime(context, bedtime),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: ColorTokens.primaryAccent.withValues(
+                              alpha: 0.1,
+                            ),
+                            shape: BoxShape.circle,
                           ),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(
-                          Icons.bedtime_outlined,
-                          color: ColorTokens.primaryAccent,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Nightly Target',
-                              style: TextStyles.dmSans(
-                                fontSize: 12,
-                                color: ColorTokens.textSecondary,
-                                height: 1.3,
-                              ),
-                            ),
-                            Text(
-                              timeString,
-                              style: TextStyles.fraunces(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ColorTokens.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: ColorTokens.surfaceBorder),
-                        ),
-                        child: Text(
-                          bedtime != null ? 'Edit' : 'Set',
-                          style: TextStyles.dmSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
+                          child: const Icon(
+                            Icons.bedtime_outlined,
                             color: ColorTokens.primaryAccent,
+                            size: 19,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'NIGHTLY TARGET',
+                                style: TextStyles.dmSans(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 1.5,
+                                  color: ColorTokens.textTertiary,
+                                  height: 1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                bedtime != null
+                                    ? '$timeString  •  starts ${durationMinutes}m prior'
+                                    : 'Choose your bedtime',
+                                style: TextStyles.dmSans(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: ColorTokens.textPrimary,
+                                  tabular: true,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: ColorTokens.textTertiary,
+                          size: 20,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
@@ -578,17 +554,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
                           backgroundColor: intensity > 0
-                              ? ColorTokens.surfaceSubtle
+                              ? ColorTokens.surfaceElevated
                               : ColorTokens.primaryAccent,
                           foregroundColor: intensity > 0
-                              ? ColorTokens.primaryAccent
+                              ? ColorTokens.champagne
                               : ColorTokens.background,
-                          side: intensity > 0
-                              ? const BorderSide(
-                                  color: ColorTokens.primaryAccent,
-                                  width: 1.2,
-                                )
-                              : null,
                         ),
                         onPressed: () {
                           if (_isPreviewActive) {
@@ -616,7 +586,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               intensity > 0
                                   ? Icons.pause_circle_outline_rounded
                                   : Icons.wb_twilight_outlined,
-                              size: 20,
+                              size: 19,
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -627,10 +597,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                                   : 'Start Sunset',
                               style: TextStyles.dmSans(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                height: 1.2,
+                                fontWeight: FontWeight.w600,
+                                height: 1.1,
                                 color: intensity > 0
-                                    ? ColorTokens.primaryAccent
+                                    ? ColorTokens.champagne
                                     : ColorTokens.background,
                               ),
                             ),
@@ -643,17 +613,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     const SizedBox(width: 10),
                     SizedBox(
                       height: 54,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          backgroundColor: ColorTokens.surface,
                           foregroundColor: ColorTokens.textPrimary,
-                          side: const BorderSide(
-                            color: ColorTokens.surfaceBorder,
-                            width: 1,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(18),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
                         ),
                         onPressed: _startSunsetPreview,
                         child: Row(
@@ -668,8 +635,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                               '30s Demo',
                               style: TextStyles.dmSans(
                                 fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                height: 1.2,
+                                fontWeight: FontWeight.w500,
+                                height: 1.1,
                                 color: ColorTokens.textPrimary,
                               ),
                             ),

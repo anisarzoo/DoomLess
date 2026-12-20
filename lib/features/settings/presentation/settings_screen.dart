@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
@@ -11,10 +12,9 @@ import 'package:doomless/core/database/doomless_database.dart';
 import 'package:doomless/core/constants/sunset_math.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 
-/// Full user settings panel covering system permissions, duration window,
-/// schedule & reminders, sensory layer toggles, and on-device data controls.
+/// Borderless tonal settings view inspired by quiet editorial preferences.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.bottomPadding = 96});
+  const SettingsScreen({super.key, this.bottomPadding = 104});
 
   final double bottomPadding;
 
@@ -82,22 +82,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _confirmAndClearData() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      barrierColor: ColorTokens.backgroundDeep.withValues(alpha: 0.72),
       builder: (context) => AlertDialog(
         backgroundColor: ColorTokens.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: ColorTokens.surfaceBorder),
-        ),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(
           'Clear All Local Data?',
-          style: TextStyles.fraunces(fontSize: 22, fontWeight: FontWeight.w600),
+          style: TextStyles.fraunces(fontSize: 22, fontWeight: FontWeight.w400),
         ),
         content: Text(
           'This removes your sleep journal, bedtime target, and preferences from this device. Nothing is stored in the cloud.',
           style: TextStyles.dmSans(
-            fontSize: 15,
+            fontSize: 14,
             color: ColorTokens.textSecondary,
-            height: 1.5,
+            height: 1.55,
           ),
         ),
         actions: [
@@ -107,7 +106,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               'Keep Data',
               style: TextStyles.dmSans(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: ColorTokens.textSecondary,
               ),
             ),
@@ -155,91 +154,83 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
       onRefresh: _checkPermissions,
       child: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(24.0, 8.0, 24.0, widget.bottomPadding),
+        padding: EdgeInsets.fromLTRB(24.0, 10.0, 24.0, widget.bottomPadding),
         children: [
-          _buildSectionHeader('System Permission'),
-          Container(
-            margin: const EdgeInsets.only(bottom: 24),
-            decoration: BoxDecoration(
-              color: ColorTokens.surface,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: _hasAccessibilityPermission
-                    ? ColorTokens.surfaceBorder
-                    : ColorTokens.primaryAccent.withValues(alpha: 0.4),
-              ),
+          Text(
+            'Preferences',
+            style: TextStyles.fraunces(
+              fontSize: 30,
+              fontWeight: FontWeight.w400,
+              letterSpacing: -0.6,
             ),
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: BorderRadius.circular(22),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 8,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Shape how gently your evening winds down.',
+            style: TextStyles.dmSans(
+              fontSize: 14,
+              color: ColorTokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          const EyebrowLabel('System Permission'),
+          TonalSurface(
+            margin: const EdgeInsets.only(bottom: 24),
+            radius: 22,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 10,
+              ),
+              leading: Icon(
+                _hasAccessibilityPermission
+                    ? Icons.verified_user_outlined
+                    : Icons.accessibility_new_outlined,
+                color: _hasAccessibilityPermission
+                    ? ColorTokens.success
+                    : ColorTokens.primaryAccent,
+                size: 22,
+              ),
+              title: Text(
+                'Sunset Accessibility Service',
+                style: TextStyles.dmSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  height: 1.3,
+                  color: ColorTokens.textPrimary,
                 ),
-                leading: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: _hasAccessibilityPermission
-                        ? ColorTokens.success.withValues(alpha: 0.15)
-                        : ColorTokens.primaryAccent.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    _hasAccessibilityPermission
-                        ? Icons.verified_user_outlined
-                        : Icons.accessibility_new_outlined,
-                    color: _hasAccessibilityPermission
-                        ? ColorTokens.success
-                        : ColorTokens.primaryAccent,
-                    size: 22,
-                  ),
-                ),
-                title: Text(
-                  'Sunset Accessibility Service',
-                  style: TextStyles.dmSans(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
-                    color: ColorTokens.textPrimary,
-                  ),
-                ),
-                subtitle: Text(
-                  _hasAccessibilityPermission
-                      ? 'Active • Overlay dimming & scroll friction enabled'
-                      : 'Tap to enable in Android settings',
-                  style: TextStyles.dmSans(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: _hasAccessibilityPermission
-                        ? ColorTokens.textSecondary
-                        : ColorTokens.primaryAccent,
-                  ),
-                ),
-                trailing: Icon(
-                  _hasAccessibilityPermission
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.chevron_right_rounded,
-                  size: 20,
+              ),
+              subtitle: Text(
+                _hasAccessibilityPermission
+                    ? 'Active • Overlay dimming & scroll friction enabled'
+                    : 'Tap to enable in Android settings',
+                style: TextStyles.dmSans(
+                  fontSize: 12,
+                  height: 1.4,
                   color: _hasAccessibilityPermission
-                      ? ColorTokens.success
+                      ? ColorTokens.textTertiary
                       : ColorTokens.primaryAccent,
                 ),
-                onTap: () => AccessibilityChannel.openAccessibilitySettings(),
               ),
+              trailing: Icon(
+                _hasAccessibilityPermission
+                    ? Icons.check_circle_outline_rounded
+                    : Icons.chevron_right_rounded,
+                size: 20,
+                color: _hasAccessibilityPermission
+                    ? ColorTokens.success
+                    : ColorTokens.primaryAccent,
+              ),
+              onTap: () => AccessibilityChannel.openAccessibilitySettings(),
             ),
           ),
 
-          _buildSectionHeader('Sunset Duration'),
-          Container(
+          const EyebrowLabel('Sunset Duration'),
+          TonalSurface(
             margin: const EdgeInsets.only(bottom: 24),
             padding: const EdgeInsets.all(20.0),
-            decoration: BoxDecoration(
-              color: ColorTokens.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: ColorTokens.surfaceBorder),
-            ),
+            radius: 24,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -250,30 +241,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       'Wind-Down Window',
                       style: TextStyles.dmSans(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
+                        fontWeight: FontWeight.w600,
                         color: ColorTokens.textPrimary,
                       ),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ColorTokens.primaryAccent.withValues(
-                          alpha: 0.15,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '$duration mins',
-                        style: TextStyles.dmSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                          color: ColorTokens.primaryAccent,
-                        ),
+                    Text(
+                      '$duration mins',
+                      style: TextStyles.fraunces(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w400,
+                        color: ColorTokens.champagne,
+                        tabular: true,
                       ),
                     ),
                   ],
@@ -290,29 +268,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         _updateDuration(mins);
                       },
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
+                        duration: const Duration(milliseconds: 260),
                         curve: Curves.easeInOutCubic,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
+                          horizontal: 14,
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
                               ? ColorTokens.primaryAccent
                               : ColorTokens.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSelected
-                                ? ColorTokens.primaryAccent
-                                : ColorTokens.surfaceBorder,
-                          ),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
                           '${mins}m',
                           style: TextStyles.dmSans(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
+                            fontWeight: FontWeight.w600,
+                            tabular: true,
+                            height: 1.1,
                             color: isSelected
                                 ? ColorTokens.background
                                 : ColorTokens.textSecondary,
@@ -322,7 +296,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Slider(
                   value: duration.toDouble().clamp(
                     SunsetMath.minDurationMinutes.toDouble(),
@@ -340,10 +314,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   },
                 ),
                 Text(
-                  'Default is ${SunsetMath.defaultDurationMinutes} minutes. Adjust between 15 and 120 minutes to match how quickly you like to wind down.',
+                  'Default is ${SunsetMath.defaultDurationMinutes} minutes. Adjust between 15 and 120 minutes to match your evening pace.',
                   style: TextStyles.dmSans(
-                    fontSize: 13,
-                    color: ColorTokens.textSecondary,
+                    fontSize: 12,
+                    color: ColorTokens.textTertiary,
                     height: 1.5,
                   ),
                 ),
@@ -351,20 +325,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ),
 
-          _buildSectionHeader('Schedule & Reminders'),
-          Container(
+          const EyebrowLabel('Schedule & Reminders'),
+          TonalSurface(
             margin: const EdgeInsets.only(bottom: 24),
-            decoration: BoxDecoration(
-              color: ColorTokens.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: ColorTokens.surfaceBorder),
-            ),
+            radius: 24,
             child: Column(
               children: [
-                _buildToggleTile(
+                _buildToggleRow(
                   title: 'Auto-Start Tonight',
-                  subtitle:
-                      'Automatically begin wind-down at your scheduled bedtime',
+                  subtitle: 'Begin wind-down automatically before bedtime',
                   icon: Icons.bedtime_outlined,
                   value: prefsRepo.isAutoSunsetEnabled,
                   onChanged: (val) async {
@@ -377,16 +346,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         .refreshSchedule();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  indent: 64,
-                  color: ColorTokens.surfaceBorder,
-                ),
-                _buildToggleTile(
+                const HairlineDivider(indent: 56),
+                _buildToggleRow(
                   title: 'Bedtime Advance Notice',
                   subtitle: _hasNotificationPermission
-                      ? 'Gentle notification 30 minutes before sunset begins'
-                      : 'Notification permission needed to send gentle notice',
+                      ? 'Gentle note 30 minutes before sunset begins'
+                      : 'Notification permission needed to send reminders',
                   icon: Icons.notifications_outlined,
                   value: prefsRepo.isSunsetReminderEnabled,
                   onChanged: (val) async {
@@ -410,17 +375,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ),
 
-          _buildSectionHeader('Sunset Modules'),
-          Container(
+          const EyebrowLabel('Sensory Layers'),
+          TonalSurface(
             margin: const EdgeInsets.only(bottom: 24),
-            decoration: BoxDecoration(
-              color: ColorTokens.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: ColorTokens.surfaceBorder),
-            ),
+            radius: 24,
             child: Column(
               children: [
-                _buildToggleTile(
+                _buildToggleRow(
                   title: 'Visual Layer',
                   subtitle: 'Amber warmth and gradual screen dimming',
                   icon: Icons.brightness_4_outlined,
@@ -432,15 +393,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     await _syncTogglesAndNotify();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  indent: 64,
-                  color: ColorTokens.surfaceBorder,
-                ),
-                _buildToggleTile(
+                const HairlineDivider(indent: 56),
+                _buildToggleRow(
                   title: 'Interaction Layer',
-                  subtitle:
-                      'Calm scroll friction and gentle in-app animation pacing',
+                  subtitle: 'Calm scroll friction and gentle motion pacing',
                   icon: Icons.touch_app_outlined,
                   value: prefsRepo.isInteractionModuleEnabled,
                   onChanged: (val) async {
@@ -450,14 +406,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     await _syncTogglesAndNotify();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  indent: 64,
-                  color: ColorTokens.surfaceBorder,
-                ),
-                _buildToggleTile(
+                const HairlineDivider(indent: 56),
+                _buildToggleRow(
                   title: 'Audio Layer',
-                  subtitle: 'Gradually cap loud media volumes',
+                  subtitle: 'Softly lower loud media volume ceilings',
                   icon: Icons.volume_down_outlined,
                   value: prefsRepo.isAudioModuleEnabled,
                   onChanged: (val) async {
@@ -467,14 +419,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     await _syncTogglesAndNotify();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  indent: 64,
-                  color: ColorTokens.surfaceBorder,
-                ),
-                _buildToggleTile(
+                const HairlineDivider(indent: 56),
+                _buildToggleRow(
                   title: 'Haptic Layer',
-                  subtitle: 'Subtle double-pulse rhythm during late wind-down',
+                  subtitle: 'Subtle double-pulse rhythm late in wind-down',
                   icon: Icons.vibration_outlined,
                   value: prefsRepo.isHapticModuleEnabled,
                   onChanged: (val) async {
@@ -484,15 +432,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     await _syncTogglesAndNotify();
                   },
                 ),
-                const Divider(
-                  height: 1,
-                  indent: 64,
-                  color: ColorTokens.surfaceBorder,
-                ),
-                _buildToggleTile(
+                const HairlineDivider(indent: 56),
+                _buildToggleRow(
                   title: 'Cognitive Layer',
-                  subtitle:
-                      'Mindful prompts and bedside sleep companion at bedtime',
+                  subtitle: 'Mindful prompts and bedtime sleep companion',
                   icon: Icons.psychology_outlined,
                   value: prefsRepo.isCognitiveModuleEnabled,
                   onChanged: (val) async {
@@ -506,31 +449,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ),
 
-          _buildSectionHeader('Data & Privacy'),
-          Container(
-            margin: const EdgeInsets.only(bottom: 16),
+          const EyebrowLabel('Data & Privacy'),
+          TonalSurface(
+            margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: ColorTokens.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: ColorTokens.surfaceBorder),
-            ),
+            radius: 24,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: ColorTokens.success.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.lock_outline_rounded,
-                        color: ColorTokens.success,
-                        size: 20,
-                      ),
+                    const Icon(
+                      Icons.lock_outline_rounded,
+                      color: ColorTokens.success,
+                      size: 20,
                     ),
                     const SizedBox(width: 14),
                     Expanded(
@@ -541,16 +473,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                             '100% On-Device Privacy',
                             style: TextStyles.dmSans(
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              height: 1.3,
+                              fontWeight: FontWeight.w600,
                               color: ColorTokens.textPrimary,
                             ),
                           ),
                           Text(
-                            'No accounts, no ads, no analytics, and no cloud sync.',
+                            'No accounts, no ads, no analytics, no cloud sync.',
                             style: TextStyles.dmSans(
                               fontSize: 12,
-                              color: ColorTokens.textSecondary,
+                              color: ColorTokens.textTertiary,
                               height: 1.4,
                             ),
                           ),
@@ -559,28 +490,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 SizedBox(
                   width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: ColorTokens.danger,
-                      side: BorderSide(
-                        color: ColorTokens.danger.withValues(alpha: 0.5),
+                  height: 46,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      backgroundColor: ColorTokens.danger.withValues(
+                        alpha: 0.1,
                       ),
+                      foregroundColor: ColorTokens.danger,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     onPressed: _confirmAndClearData,
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                    icon: const Icon(Icons.delete_outline_rounded, size: 17),
                     label: Text(
                       'Clear All Local Data',
                       style: TextStyles.dmSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        height: 1.1,
                         color: ColorTokens.danger,
                       ),
                     ),
@@ -594,23 +525,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
   }
 
-  Widget _buildSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 10),
-      child: Text(
-        title.toUpperCase(),
-        style: TextStyles.dmSans(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.2,
-          height: 1.2,
-          color: ColorTokens.textTertiary,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildToggleTile({
+  Widget _buildToggleRow({
     required String title,
     required String subtitle,
     required IconData icon,
@@ -618,18 +533,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     required ValueChanged<bool> onChanged,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: ColorTokens.surfaceSubtle,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: ColorTokens.primaryAccent, size: 20),
+          Icon(
+            icon,
+            color: value ? ColorTokens.primaryAccent : ColorTokens.textTertiary,
+            size: 20,
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -638,9 +550,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   title,
                   style: TextStyles.dmSans(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
+                    fontWeight: FontWeight.w500,
                     color: ColorTokens.textPrimary,
+                    height: 1.3,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -648,21 +560,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   subtitle,
                   style: TextStyles.dmSans(
                     fontSize: 12,
-                    color: ColorTokens.textSecondary,
-                    height: 1.4,
+                    color: ColorTokens.textTertiary,
+                    height: 1.35,
                   ),
                 ),
               ],
             ),
           ),
-          Switch.adaptive(
-            value: value,
-            activeTrackColor: ColorTokens.primaryAccent,
-            onChanged: (newVal) {
-              HapticFeedback.lightImpact();
-              onChanged(newVal);
-            },
-          ),
+          const SizedBox(width: 12),
+          QuietSwitch(value: value, onChanged: onChanged),
         ],
       ),
     );

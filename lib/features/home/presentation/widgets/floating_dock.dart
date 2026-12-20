@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 
-/// Floating frosted-glass bottom navigation dock using outlined rounded icons.
+/// Refined frosted obsidian capsule dock with understated amber indicator.
 class FloatingDock extends StatelessWidget {
   const FloatingDock({
     super.key,
@@ -17,31 +17,40 @@ class FloatingDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xE6141422),
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: ColorTokens.surfaceBorder, width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: ColorTokens.background.withValues(alpha: 0.6),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+    return Center(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xCC14131D),
+              borderRadius: BorderRadius.circular(32),
+              border: const Border(
+                top: BorderSide(color: ColorTokens.surfaceBorder, width: 0.6),
+                left: BorderSide(color: ColorTokens.hairline, width: 0.5),
+                right: BorderSide(color: ColorTokens.hairline, width: 0.5),
+                bottom: BorderSide(color: ColorTokens.hairline, width: 0.5),
               ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildItem(0, Icons.bedtime_outlined, 'Tonight'),
-              _buildItem(1, Icons.auto_graph_outlined, 'Rhythm'),
-              _buildItem(2, Icons.tune_outlined, 'Settings'),
-            ],
+              boxShadow: [
+                BoxShadow(
+                  color: ColorTokens.backgroundDeep.withValues(alpha: 0.65),
+                  blurRadius: 32,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildItem(0, Icons.bedtime_outlined, 'Tonight'),
+                const SizedBox(width: 6),
+                _buildItem(1, Icons.auto_graph_outlined, 'Rhythm'),
+                const SizedBox(width: 6),
+                _buildItem(2, Icons.tune_outlined, 'Settings'),
+              ],
+            ),
           ),
         ),
       ),
@@ -51,29 +60,33 @@ class FloatingDock extends StatelessWidget {
   Widget _buildItem(int index, IconData icon, String label) {
     final isSelected = currentIndex == index;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticFeedback.selectionClick();
         onSelect(index);
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 280),
         curve: Curves.easeInOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 20 : 16,
+          vertical: 10,
+        ),
         decoration: BoxDecoration(
           color: isSelected
-              ? ColorTokens.primaryAccent.withValues(alpha: 0.15)
+              ? ColorTokens.primaryAccent.withValues(alpha: 0.12)
               : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
               icon,
-              size: 20,
+              size: 19,
               color: isSelected
-                  ? ColorTokens.primaryAccent
-                  : ColorTokens.textSecondary,
+                  ? ColorTokens.champagne
+                  : ColorTokens.textTertiary,
             ),
             if (isSelected) ...[
               const SizedBox(width: 8),
@@ -81,9 +94,9 @@ class FloatingDock extends StatelessWidget {
                 label,
                 style: TextStyles.dmSans(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  height: 1.2,
-                  color: ColorTokens.primaryAccent,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                  color: ColorTokens.champagne,
                 ),
               ),
             ],

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bmMoon" x1="25%" y1="0%" x2="78%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5E2"/>
+      <stop offset="52%" stop-color="#F5B242"/>
+      <stop offset="100%" stop-color="#E8836B"/>
+    </linearGradient>
+    <linearGradient id="bmBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#FFF2DC"/>
+      <stop offset="100%" stop-color="#E8836B" stop-opacity="0.32"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ringless brand mark -->
+  <path d="M 67 16 A 29 29 0 1 0 94 56 A 23.5 23.5 0 1 1 67 16 Z" fill="url(#bmMoon)"/>
+  <rect x="18" y="80" width="92" height="5.5" rx="2.75" fill="url(#bmBar)"/>
+  <rect x="32" y="94" width="64" height="4.8" rx="2.4" fill="url(#bmBar)" opacity="0.72"/>
+  <rect x="46" y="107" width="36" height="4" rx="2" fill="url(#bmBar)" opacity="0.45"/>
+</svg>

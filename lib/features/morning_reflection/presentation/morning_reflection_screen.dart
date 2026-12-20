@@ -2,14 +2,16 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/home/presentation/dashboard_screen.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/dusk_canvas.dart';
+import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 
-/// Next-morning reflection screen that updates last night's sleep log without
-/// fabricating wind-down minutes or overwriting older historical entries.
+/// Editorial dawn reflection screen featuring bespoke rising-sun SVG art.
 class MorningReflectionScreen extends ConsumerStatefulWidget {
   const MorningReflectionScreen({super.key});
 
@@ -46,16 +48,13 @@ class _MorningReflectionScreenState
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
-
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
     );
-
     _slideAnimation =
-        Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero).animate(
+        Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(
           CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
         );
-
     _controller.forward();
   }
 
@@ -80,7 +79,7 @@ class _MorningReflectionScreenState
   String _getRatingFeedback() {
     switch (_selectedRating) {
       case 5:
-        return 'Deeply restored! Your mind rested peacefully.';
+        return 'Deeply restored — your mind rested peacefully.';
       case 4:
         return 'Great rest. Gentle wind-downs add up over time.';
       case 3:
@@ -89,7 +88,7 @@ class _MorningReflectionScreenState
       case 1:
         return "That's okay — every night is different. Tonight is a fresh start.";
       default:
-        return 'Tap a moon to reflect on how rested you feel';
+        return 'Tap a moon to note how rested you feel';
     }
   }
 
@@ -143,31 +142,23 @@ class _MorningReflectionScreenState
       return const Scaffold(
         backgroundColor: ColorTokens.background,
         body: Center(
-          child: CircularProgressIndicator(color: ColorTokens.primaryAccent),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: ColorTokens.primaryAccent,
+          ),
         ),
       );
     }
 
     final summaryText =
         _lastNightLog != null && _lastNightLog!.windDownDurationMinutes > 0
-        ? 'Last night you gave your brain ${_lastNightLog!.windDownDurationMinutes} minutes of gentle, unstimulating wind-down before rest.'
+        ? 'Last night you gave your brain ${_lastNightLog!.windDownDurationMinutes} minutes of gentle wind-down before rest.'
         : 'A fresh morning — take a calm moment to note how rested you feel.';
 
     return Scaffold(
       backgroundColor: ColorTokens.background,
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color(0xFF241C2C),
-              Color(0xFF161420),
-              ColorTokens.background,
-            ],
-            stops: [0.0, 0.4, 1.0],
-          ),
-        ),
+      body: DuskCanvas(
+        mood: DuskMood.dawn,
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -196,54 +187,51 @@ class _MorningReflectionScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SizedBox(height: 12),
-                          const Center(
-                            child: Icon(
-                              Icons.wb_sunny_outlined,
-                              size: 52,
-                              color: ColorTokens.secondaryAccent,
+                          const SizedBox(height: 8),
+                          Center(
+                            child: SvgPicture.asset(
+                              'assets/svg/morning_dawn.svg',
+                              width: 260,
+                              height: 122,
                             ),
                           ),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 12),
                           Text(
                             'Good Morning',
                             style: TextStyles.fraunces(
-                              fontSize: 36,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 38,
+                              fontWeight: FontWeight.w300,
+                              letterSpacing: -0.9,
+                              color: ColorTokens.champagne,
                             ),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 8),
-                          Text(
-                            summaryText,
-                            style: TextStyles.dmSans(
-                              fontSize: 16,
-                              color: ColorTokens.textSecondary,
-                              height: 1.5,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 28),
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: ColorTokens.surface,
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: ColorTokens.surfaceBorder,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              summaryText,
+                              style: TextStyles.dmSans(
+                                fontSize: 15,
+                                color: ColorTokens.textSecondary,
+                                height: 1.5,
                               ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          const SizedBox(height: 30),
+                          TonalSurface(
+                            radius: 26,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 22,
                             ),
                             child: Column(
                               children: [
-                                Text(
+                                const EyebrowLabel(
                                   'How rested do you feel?',
-                                  style: TextStyles.dmSans(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: ColorTokens.textPrimary,
-                                  ),
+                                  padding: EdgeInsets.only(bottom: 16),
                                 ),
-                                const SizedBox(height: 16),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: List.generate(5, (index) {
@@ -251,6 +239,7 @@ class _MorningReflectionScreenState
                                     final isSelected =
                                         moonRating <= _selectedRating;
                                     return GestureDetector(
+                                      behavior: HitTestBehavior.opaque,
                                       onTap: () {
                                         HapticFeedback.selectionClick();
                                         setState(
@@ -259,36 +248,38 @@ class _MorningReflectionScreenState
                                       },
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 6.0,
+                                          horizontal: 8.0,
+                                          vertical: 4.0,
                                         ),
                                         child: AnimatedScale(
                                           scale: _selectedRating == moonRating
                                               ? 1.2
                                               : 1.0,
                                           duration: const Duration(
-                                            milliseconds: 300,
+                                            milliseconds: 280,
                                           ),
                                           curve: Curves.easeInOutCubic,
                                           child: Icon(
                                             Icons.bedtime_outlined,
-                                            size: 34,
+                                            size: 32,
                                             color: isSelected
                                                 ? ColorTokens.primaryAccent
-                                                : ColorTokens.textTertiary,
+                                                : ColorTokens.textTertiary
+                                                      .withValues(alpha: 0.45),
                                           ),
                                         ),
                                       ),
                                     );
                                   }),
                                 ),
-                                const SizedBox(height: 12),
+                                const SizedBox(height: 14),
                                 Text(
                                   _getRatingFeedback(),
                                   style: TextStyles.dmSans(
                                     fontSize: 13,
                                     color: _selectedRating > 0
-                                        ? ColorTokens.primaryAccent
-                                        : ColorTokens.textSecondary,
+                                        ? ColorTokens.champagne
+                                        : ColorTokens.textTertiary,
                                     height: 1.4,
                                   ),
                                   textAlign: TextAlign.center,
@@ -296,28 +287,17 @@ class _MorningReflectionScreenState
                               ],
                             ),
                           ),
-                          const SizedBox(height: 18),
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: ColorTokens.surface,
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                color: ColorTokens.surfaceBorder,
-                              ),
-                            ),
+                          const SizedBox(height: 16),
+                          TonalSurface(
+                            radius: 26,
+                            padding: const EdgeInsets.all(22),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                const EyebrowLabel(
                                   'What helped you wind down?',
-                                  style: TextStyles.dmSans(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: ColorTokens.textPrimary,
-                                  ),
+                                  padding: EdgeInsets.only(bottom: 14),
                                 ),
-                                const SizedBox(height: 12),
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
@@ -338,25 +318,20 @@ class _MorningReflectionScreenState
                                       },
                                       child: AnimatedContainer(
                                         duration: const Duration(
-                                          milliseconds: 300,
+                                          milliseconds: 260,
                                         ),
                                         curve: Curves.easeInOutCubic,
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 8,
+                                          horizontal: 14,
+                                          vertical: 9,
                                         ),
                                         decoration: BoxDecoration(
                                           color: isChecked
                                               ? ColorTokens.primaryAccent
-                                                    .withValues(alpha: 0.15)
+                                                    .withValues(alpha: 0.16)
                                               : ColorTokens.surfaceSubtle,
                                           borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          border: Border.all(
-                                            color: isChecked
-                                                ? ColorTokens.primaryAccent
-                                                : ColorTokens.surfaceBorder,
+                                            14,
                                           ),
                                         ),
                                         child: Text(
@@ -364,11 +339,11 @@ class _MorningReflectionScreenState
                                           style: TextStyles.dmSans(
                                             fontSize: 13,
                                             fontWeight: isChecked
-                                                ? FontWeight.w700
-                                                : FontWeight.w500,
+                                                ? FontWeight.w600
+                                                : FontWeight.w400,
                                             height: 1.2,
                                             color: isChecked
-                                                ? ColorTokens.primaryAccent
+                                                ? ColorTokens.champagne
                                                 : ColorTokens.textSecondary,
                                           ),
                                         ),
@@ -380,15 +355,15 @@ class _MorningReflectionScreenState
                             ),
                           ),
                           const Spacer(),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 28),
                           SizedBox(
-                            height: 54,
+                            height: 56,
                             child: ElevatedButton(
                               onPressed: _submitReflection,
                               child: const Text('Start My Day'),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                         ],
                       ),
                     ),

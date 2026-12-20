@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 import 'package:doomless/core/logging/app_logger.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 
-/// Displays 7-day sleep wind-down consistency, circadian science context,
-/// and the local nightly reflection journal.
+/// Editorial sleep rhythm hub with dusk column chart, open stat pair,
+/// circadian science accordion, and hairline-grouped journal feed.
 class RhythmView extends ConsumerStatefulWidget {
-  const RhythmView({super.key, this.bottomPadding = 96});
+  const RhythmView({super.key, this.bottomPadding = 104});
 
   final double bottomPadding;
 
@@ -72,7 +74,10 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(40),
-          child: CircularProgressIndicator(color: ColorTokens.primaryAccent),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: ColorTokens.primaryAccent,
+          ),
         ),
       );
     }
@@ -102,11 +107,12 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(24, 12, 24, widget.bottomPadding),
+      padding: EdgeInsets.fromLTRB(24, 10, 24, widget.bottomPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: Column(
@@ -115,8 +121,9 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                     Text(
                       'Sleep Rhythm',
                       style: TextStyles.fraunces(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.6,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -137,48 +144,30 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                  color: ColorTokens.primaryAccent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: ColorTokens.primaryAccent.withValues(alpha: 0.3),
-                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.bedtime_outlined,
-                      size: 14,
-                      color: ColorTokens.primaryAccent,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      weeklySuccessNights == 1
-                          ? '1 night'
-                          : '$weeklySuccessNights nights',
-                      style: TextStyles.dmSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                        color: ColorTokens.primaryAccent,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  weeklySuccessNights == 1
+                      ? '1 night'
+                      : '$weeklySuccessNights nights',
+                  style: TextStyles.dmSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ColorTokens.champagne,
+                    tabular: true,
+                    height: 1.2,
+                  ),
                 ),
               ),
             ],
           ),
           if (_hasError) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: ColorTokens.danger.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: ColorTokens.danger.withValues(alpha: 0.35),
-                ),
-              ),
+            const SizedBox(height: 18),
+            TonalSurface(
+              color: ColorTokens.danger.withValues(alpha: 0.1),
+              radius: 18,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
                 children: [
                   const Icon(
@@ -193,7 +182,6 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                       style: TextStyles.dmSans(
                         fontSize: 13,
                         color: ColorTokens.textPrimary,
-                        height: 1.4,
                       ),
                     ),
                   ),
@@ -202,177 +190,161 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               ),
             ),
           ],
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: ColorTokens.surface,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: ColorTokens.surfaceBorder),
-            ),
+          const SizedBox(height: 24),
+          TonalSurface(
+            radius: 26,
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    const EyebrowLabel('Past 7 Days', padding: EdgeInsets.zero),
                     Text(
-                      'Past 7 Days',
+                      'avg ${avgMinutes}m',
                       style: TextStyles.dmSans(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
-                        color: ColorTokens.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      'Avg: $avgMinutes min',
-                      style: TextStyles.dmSans(
-                        fontSize: 13,
-                        color: ColorTokens.primaryAccent,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        height: 1.3,
+                        color: ColorTokens.primaryAccent,
+                        tabular: true,
+                        height: 1.2,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 22),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: _buildPast7DaysBars(today, dayMap),
                 ),
+                const SizedBox(height: 18),
+                const HairlineDivider(),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildOpenStat(
+                        label: 'WIND-DOWN AVG',
+                        value: '${avgMinutes}m',
+                      ),
+                    ),
+                    Container(
+                      width: 0.6,
+                      height: 36,
+                      color: ColorTokens.hairline,
+                    ),
+                    Expanded(
+                      child: _buildOpenStat(
+                        label: 'TOTAL REST TIME',
+                        value: '${totalMinutesAllTime}m',
+                        alignEnd: true,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _buildMetricPill(
-                  icon: Icons.timer_outlined,
-                  title: 'Wind-Down Avg',
-                  value: '$avgMinutes m',
-                  accentColor: ColorTokens.primaryAccent,
+          TonalSurface(
+            color: ColorTokens.surfaceSubtle,
+            radius: 22,
+            child: InkWell(
+              onTap: () =>
+                  setState(() => _isScienceExpanded = !_isScienceExpanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _buildMetricPill(
-                  icon: Icons.spa_outlined,
-                  title: 'Total Rest Time',
-                  value: '$totalMinutesAllTime m',
-                  accentColor: ColorTokens.secondaryAccent,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          GestureDetector(
-            onTap: () =>
-                setState(() => _isScienceExpanded = !_isScienceExpanded),
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: ColorTokens.surfaceSubtle,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: ColorTokens.surfaceBorder),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: ColorTokens.primaryAccent.withValues(
-                            alpha: 0.15,
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
                           Icons.auto_awesome_outlined,
                           color: ColorTokens.primaryAccent,
                           size: 18,
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'The Science of Soft Wind-Downs',
-                          style: TextStyles.dmSans(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            height: 1.3,
-                            color: ColorTokens.textPrimary,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'The Science of Soft Wind-Downs',
+                            style: TextStyles.dmSans(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: ColorTokens.textPrimary,
+                            ),
                           ),
                         ),
+                        Icon(
+                          _isScienceExpanded
+                              ? Icons.keyboard_arrow_up_rounded
+                              : Icons.keyboard_arrow_down_rounded,
+                          color: ColorTokens.textTertiary,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                    if (_isScienceExpanded) ...[
+                      const SizedBox(height: 14),
+                      const HairlineDivider(),
+                      const SizedBox(height: 14),
+                      Text(
+                        'DoomLess follows a normalized sigmoid curve rather than abrupt lockouts. As bedtime nears, harsh light softens and warms to support natural melatonin onset.',
+                        style: TextStyles.dmSans(
+                          fontSize: 13,
+                          color: ColorTokens.textSecondary,
+                          height: 1.55,
+                        ),
                       ),
-                      Icon(
-                        _isScienceExpanded
-                            ? Icons.keyboard_arrow_up_rounded
-                            : Icons.keyboard_arrow_down_rounded,
-                        color: ColorTokens.textSecondary,
-                        size: 20,
+                      const SizedBox(height: 8),
+                      Text(
+                        'Gentle tactile cues and quieter volume ceilings reduce late-night stimulation without locking you out of your phone.',
+                        style: TextStyles.dmSans(
+                          fontSize: 13,
+                          color: ColorTokens.textSecondary,
+                          height: 1.55,
+                        ),
                       ),
                     ],
-                  ),
-                  if (_isScienceExpanded) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      'DoomLess applies a mathematical sigmoid curve rather than sudden lockouts. As bedtime nears, harsh screen light softens and warms, supporting your body’s natural melatonin rhythm.',
-                      style: TextStyles.dmSans(
-                        fontSize: 14,
-                        color: ColorTokens.textSecondary,
-                        height: 1.55,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Subtle scroll friction and quieter volume ceilings reduce late-night stimulation without locking you out of your phone.',
-                      style: TextStyles.dmSans(
-                        fontSize: 14,
-                        color: ColorTokens.textSecondary,
-                        height: 1.55,
-                      ),
-                    ),
                   ],
-                ],
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          Text(
-            'Nightly Journal',
-            style: TextStyles.fraunces(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 28),
+          const EyebrowLabel('Nightly Journal'),
           if (_logs.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-              decoration: BoxDecoration(
-                color: ColorTokens.surface,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: ColorTokens.surfaceBorder),
-              ),
+            TonalSurface(
+              radius: 26,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
               child: Center(
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.bedtime_outlined,
-                      size: 36,
-                      color: ColorTokens.primaryAccent.withValues(alpha: 0.6),
+                    SvgPicture.asset(
+                      'assets/svg/empty_journal.svg',
+                      width: 180,
+                      height: 106,
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Your first sleep reflection will appear tonight.',
+                      'A quiet page awaits tonight.',
+                      style: TextStyles.fraunces(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w400,
+                        color: ColorTokens.champagne,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Your first sleep reflection will appear here after bedtime.',
                       style: TextStyles.dmSans(
-                        fontSize: 14,
-                        color: ColorTokens.textSecondary,
+                        fontSize: 13,
+                        color: ColorTokens.textTertiary,
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -381,60 +353,56 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               ),
             )
           else
-            ..._logs.map(_buildJournalCard),
+            TonalSurface(
+              radius: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Column(
+                children: List.generate(_logs.length, (i) {
+                  return Column(
+                    children: [
+                      _buildJournalRow(_logs[i]),
+                      if (i < _logs.length - 1) const HairlineDivider(),
+                    ],
+                  );
+                }),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildMetricPill({
-    required IconData icon,
-    required String title,
+  Widget _buildOpenStat({
+    required String label,
     required String value,
-    required Color accentColor,
+    bool alignEnd = false,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: ColorTokens.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ColorTokens.surfaceBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: accentColor, size: 18),
+    return Column(
+      crossAxisAlignment: alignEnd
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyles.dmSans(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.5,
+            color: ColorTokens.textTertiary,
+            height: 1.2,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: TextStyles.fraunces(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  title,
-                  style: TextStyles.dmSans(
-                    fontSize: 11,
-                    color: ColorTokens.textSecondary,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: TextStyles.fraunces(
+            fontSize: 26,
+            fontWeight: FontWeight.w300,
+            color: ColorTokens.champagne,
+            tabular: true,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -448,8 +416,8 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
       final isToday = i == 0;
       final minutes = dayMap[dayDate] ?? 0;
       final hasLog = minutes > 0;
-      final fraction = hasLog ? (minutes / 60.0).clamp(0.35, 1.0) : 0.2;
-      final height = (fraction * 70).clamp(14.0, 70.0);
+      final fraction = hasLog ? (minutes / 60.0).clamp(0.35, 1.0) : 0.16;
+      final height = (fraction * 78).clamp(12.0, 78.0);
 
       widgets.add(
         Column(
@@ -460,51 +428,67 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                 '${minutes}m',
                 style: TextStyles.dmSans(
                   fontSize: 10,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
+                  color: ColorTokens.champagne,
+                  tabular: true,
                   height: 1.2,
-                  color: ColorTokens.primaryAccent,
                 ),
               )
             else
               const SizedBox(height: 12),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Container(
               width: 24,
-              height: 70,
+              height: 78,
               alignment: Alignment.bottomCenter,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 450),
                 curve: Curves.easeInOutCubic,
-                width: 20,
+                width: 14,
                 height: height,
                 decoration: BoxDecoration(
-                  color: hasLog
-                      ? (isToday
-                            ? ColorTokens.primaryAccent
-                            : ColorTokens.primaryAccent.withValues(alpha: 0.7))
-                      : ColorTokens.surfaceSubtle,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(7),
+                  gradient: hasLog
+                      ? LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: isToday
+                              ? const [
+                                  ColorTokens.champagne,
+                                  ColorTokens.primaryAccent,
+                                ]
+                              : [
+                                  ColorTokens.primaryAccent.withValues(
+                                    alpha: 0.78,
+                                  ),
+                                  ColorTokens.secondaryAccent.withValues(
+                                    alpha: 0.55,
+                                  ),
+                                ],
+                        )
+                      : null,
+                  color: hasLog ? null : ColorTokens.surfaceElevated,
                   border: isToday && !hasLog
                       ? Border.all(
                           color: ColorTokens.primaryAccent.withValues(
-                            alpha: 0.6,
+                            alpha: 0.5,
                           ),
-                          width: 1.5,
+                          width: 1,
                         )
                       : null,
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               dayLabel,
               style: TextStyles.dmSans(
                 fontSize: 11,
-                fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: isToday ? FontWeight.w600 : FontWeight.w400,
                 height: 1.2,
                 color: isToday
-                    ? ColorTokens.primaryAccent
-                    : ColorTokens.textSecondary,
+                    ? ColorTokens.champagne
+                    : ColorTokens.textTertiary,
               ),
             ),
           ],
@@ -514,7 +498,7 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
     return widgets;
   }
 
-  Widget _buildJournalCard(SleepLog log) {
+  Widget _buildJournalRow(SleepLog log) {
     final dateStr = _formatDate(log.date);
     final rating = log.rating ?? 0;
     final factors =
@@ -525,62 +509,50 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             .toList() ??
         [];
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ColorTokens.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ColorTokens.surfaceBorder),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                dateStr,
-                style: TextStyles.dmSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  height: 1.3,
-                  color: ColorTokens.textPrimary,
+              Expanded(
+                child: Text(
+                  dateStr,
+                  style: TextStyles.fraunces(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w400,
+                    color: ColorTokens.textPrimary,
+                  ),
                 ),
               ),
               if (log.windDownDurationMinutes > 0)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ColorTokens.success.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    '${log.windDownDurationMinutes}m wind-down',
-                    style: TextStyles.dmSans(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                      color: ColorTokens.success,
-                    ),
+                Text(
+                  '${log.windDownDurationMinutes}m',
+                  style: TextStyles.dmSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: ColorTokens.success,
+                    tabular: true,
+                    height: 1.2,
                   ),
                 ),
             ],
           ),
           if (rating > 0) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Row(
               children: List.generate(5, (index) {
                 final isFilled = index < rating;
-                return Icon(
-                  Icons.bedtime_outlined,
-                  size: 14,
-                  color: isFilled
-                      ? ColorTokens.primaryAccent
-                      : ColorTokens.textTertiary,
+                return Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: Icon(
+                    Icons.bedtime_outlined,
+                    size: 13,
+                    color: isFilled
+                        ? ColorTokens.primaryAccent
+                        : ColorTokens.textTertiary.withValues(alpha: 0.4),
+                  ),
                 );
               }),
             ),
@@ -593,20 +565,19 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               children: factors.map((tag) {
                 return Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
+                    horizontal: 10,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
                     color: ColorTokens.surfaceSubtle,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: ColorTokens.surfaceBorder),
+                    borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
                     tag,
                     style: TextStyles.dmSans(
                       fontSize: 11,
                       color: ColorTokens.textSecondary,
-                      height: 1.3,
+                      height: 1.2,
                     ),
                   ),
                 );

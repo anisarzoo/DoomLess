@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 
-/// Displays the circular twilight progress arc, phase label, and optional
-/// cognitive mindfulness nudge.
+/// Architectural horological twilight dial replacing the legacy bordered card.
 class CircadianArcCard extends StatelessWidget {
   const CircadianArcCard({
     super.key,
@@ -25,150 +24,155 @@ class CircadianArcCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-      decoration: BoxDecoration(
-        color: ColorTokens.surface,
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: ColorTokens.surfaceBorder, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color:
-                (progress > 0
-                        ? ColorTokens.secondaryAccent
-                        : ColorTokens.primaryAccent)
-                    .withValues(alpha: 0.05),
-            blurRadius: 32,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          SizedBox(
-            width: 210,
-            height: 210,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                AnimatedBuilder(
-                  animation: glowAnimation,
-                  builder: (context, _) {
-                    return CustomPaint(
-                      size: const Size(210, 210),
-                      painter: _CircadianArcPainter(
-                        progress: progress,
-                        glow: glowAnimation.value,
-                      ),
-                    );
-                  },
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      progress > 0
-                          ? '${(progress * 100).toInt()}%'
-                          : timeString,
-                      style: TextStyles.fraunces(
-                        fontSize: progress > 0 ? 42 : 28,
-                        fontWeight: FontWeight.w600,
+    final isActive = progress > 0.0;
+    return Column(
+      children: [
+        SizedBox(
+          width: 268,
+          height: 268,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Soft ambient glow wash behind the dial (no hard card box)
+              AnimatedBuilder(
+                animation: glowAnimation,
+                builder: (context, _) {
+                  final pulse = 0.06 + (glowAnimation.value * 0.055);
+                  return Container(
+                    width: 224,
+                    height: 224,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          (isActive
+                                  ? ColorTokens.secondaryAccent
+                                  : ColorTokens.primaryAccent)
+                              .withValues(
+                                alpha: pulse * (isActive ? 1.5 : 1.0),
+                              ),
+                          Colors.transparent,
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
+                  );
+                },
+              ),
+              AnimatedBuilder(
+                animation: glowAnimation,
+                builder: (context, _) {
+                  return CustomPaint(
+                    size: const Size(268, 268),
+                    painter: _HorizonDialPainter(
+                      progress: progress,
+                      glow: glowAnimation.value,
+                    ),
+                  );
+                },
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isActive
+                                ? ColorTokens.primaryAccent
+                                : ColorTokens.success,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          phaseTitle.toUpperCase(),
+                          style: TextStyles.dmSans(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.8,
+                            height: 1.2,
+                            color: isActive
+                                ? ColorTokens.primaryAccent
+                                : ColorTokens.textTertiary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     Text(
-                      progress > 0 ? 'WIND-DOWN' : 'TARGET BEDTIME',
+                      isActive ? '${(progress * 100).toInt()}%' : timeString,
+                      style: TextStyles.fraunces(
+                        fontSize: isActive ? 54 : 38,
+                        fontWeight: FontWeight.w300,
+                        letterSpacing: -1.2,
+                        height: 1.05,
+                        color: ColorTokens.champagne,
+                        tabular: true,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      isActive ? 'WIND-DOWN' : 'TARGET BEDTIME',
                       style: TextStyles.dmSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 2.0,
                         height: 1.2,
-                        color: progress > 0
-                            ? ColorTokens.primaryAccent
-                            : ColorTokens.textSecondary,
+                        color: ColorTokens.textTertiary,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 24),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: ColorTokens.surfaceSubtle,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: ColorTokens.surfaceBorder),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: progress > 0
-                        ? ColorTokens.primaryAccent
-                        : ColorTokens.success,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  phaseTitle.toUpperCase(),
-                  style: TextStyles.dmSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.0,
-                    height: 1.2,
-                    color: ColorTokens.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
             phaseSubtitle,
             style: TextStyles.dmSans(
               fontSize: 14,
               color: ColorTokens.textSecondary,
-              height: 1.5,
+              height: 1.55,
             ),
             textAlign: TextAlign.center,
           ),
-          if (mindfulPrompt.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: ColorTokens.primaryAccent.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: ColorTokens.primaryAccent.withValues(alpha: 0.25),
-                ),
-              ),
-              child: Text(
-                mindfulPrompt,
-                style: TextStyles.dmSans(
-                  fontSize: 13,
-                  color: ColorTokens.textPrimary,
-                  height: 1.45,
-                ),
-                textAlign: TextAlign.center,
-              ),
+        ),
+        if (mindfulPrompt.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: ColorTokens.primaryAccent.withValues(alpha: 0.065),
             ),
-          ],
+            child: Text(
+              mindfulPrompt,
+              style: TextStyles.fraunces(
+                fontSize: 15,
+                fontWeight: FontWeight.w300,
+                height: 1.45,
+                color: ColorTokens.champagne.withValues(alpha: 0.9),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
 
-class _CircadianArcPainter extends CustomPainter {
-  _CircadianArcPainter({required this.progress, required this.glow});
+class _HorizonDialPainter extends CustomPainter {
+  _HorizonDialPainter({required this.progress, required this.glow});
 
   final double progress;
   final double glow;
@@ -176,63 +180,117 @@ class _CircadianArcPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.width / 2) - 14;
-
-    final trackPaint = Paint()
-      ..color = ColorTokens.surfaceBorder
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10.0
-      ..strokeCap = StrokeCap.round;
-    canvas.drawCircle(center, radius, trackPaint);
-
-    final activeSweep = (progress > 0 ? progress : 0.15) * 2 * math.pi;
+    final outerTickR = (size.width / 2) - 4;
+    final innerTickR = outerTickR - 6;
+    final trackR = (size.width / 2) - 24;
     const startAngle = -math.pi / 2;
 
+    // 60 fine horological dial ticks
+    const tickCount = 60;
+    final activeTicks = (progress.clamp(0.0, 1.0) * tickCount).round();
+    for (int i = 0; i < tickCount; i++) {
+      final isMajor = i % 5 == 0;
+      final angle = startAngle + (i / tickCount) * math.pi * 2;
+      final cosA = math.cos(angle);
+      final sinA = math.sin(angle);
+      final r1 = isMajor ? innerTickR - 4 : innerTickR;
+      final p1 = Offset(center.dx + cosA * r1, center.dy + sinA * r1);
+      final p2 = Offset(
+        center.dx + cosA * outerTickR,
+        center.dy + sinA * outerTickR,
+      );
+
+      final isLit = progress > 0 && i <= activeTicks;
+      final paint = Paint()
+        ..color = isLit
+            ? ColorTokens.primaryAccent.withValues(alpha: isMajor ? 0.78 : 0.42)
+            : ColorTokens.textPrimary.withValues(alpha: isMajor ? 0.16 : 0.065)
+        ..strokeWidth = isMajor ? 1.4 : 0.9
+        ..strokeCap = StrokeCap.round;
+
+      canvas.drawLine(p1, p2, paint);
+    }
+
+    // Whisper-thin recessed track circle
+    final trackPaint = Paint()
+      ..color = ColorTokens.textPrimary.withValues(alpha: 0.06)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0;
+    canvas.drawCircle(center, trackR, trackPaint);
+
+    // Subtle secondary inner hairline circle
+    final innerHairline = Paint()
+      ..color = ColorTokens.textPrimary.withValues(alpha: 0.04)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8;
+    canvas.drawCircle(center, trackR - 18, innerHairline);
+
+    final sweepProgress = progress > 0 ? progress.clamp(0.02, 1.0) : 0.08;
+    final activeSweep = sweepProgress * 2 * math.pi;
+
+    // Soft feathered aura arc
     final auraPaint = Paint()
       ..color =
           (progress > 0
                   ? ColorTokens.secondaryAccent
                   : ColorTokens.primaryAccent)
-              .withValues(alpha: 0.15 + (glow * 0.1))
+              .withValues(alpha: (progress > 0 ? 0.20 : 0.10) + glow * 0.06)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 18.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
+      ..strokeWidth = 10.0
+      ..strokeCap = StrokeCap.round
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
 
     canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
+      Rect.fromCircle(center: center, radius: trackR),
       startAngle,
       activeSweep,
       false,
       auraPaint,
     );
 
-    final activePaint = Paint()
+    // Sculptural dusk gradient progress arc
+    final arcPaint = Paint()
       ..shader = const SweepGradient(
         startAngle: 0.0,
         endAngle: math.pi * 2,
         colors: [
-          ColorTokens.primaryAccent,
           ColorTokens.secondaryAccent,
-          ColorTokens.twilightPurple,
           ColorTokens.primaryAccent,
+          ColorTokens.champagne,
+          ColorTokens.secondaryAccent,
         ],
         transform: GradientRotation(startAngle),
-      ).createShader(Rect.fromCircle(center: center, radius: radius))
+      ).createShader(Rect.fromCircle(center: center, radius: trackR))
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 10.0
+      ..strokeWidth = 3.2
       ..strokeCap = StrokeCap.round;
 
     canvas.drawArc(
-      Rect.fromCircle(center: center, radius: radius),
+      Rect.fromCircle(center: center, radius: trackR),
       startAngle,
       activeSweep,
       false,
-      activePaint,
+      arcPaint,
     );
+
+    // Tiny luminous orbiting sun bead at arc tip
+    final tipAngle = startAngle + activeSweep;
+    final tip = Offset(
+      center.dx + math.cos(tipAngle) * trackR,
+      center.dy + math.sin(tipAngle) * trackR,
+    );
+    canvas.drawCircle(
+      tip,
+      9 + glow * 2,
+      Paint()
+        ..color = ColorTokens.primaryAccent.withValues(alpha: 0.22 + glow * 0.1)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawCircle(tip, 4.2, Paint()..color = ColorTokens.champagne);
   }
 
   @override
-  bool shouldRepaint(covariant _CircadianArcPainter oldDelegate) {
+  bool shouldRepaint(covariant _HorizonDialPainter oldDelegate) {
     return oldDelegate.progress != progress || oldDelegate.glow != glow;
   }
 }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/core/constants/sunset_math.dart';
 import 'bedtime_picker_screen.dart';
 
-/// Onboarding welcome screen introducing DoomLess's core wind-down pillars.
+/// Editorial onboarding welcome screen framed over full-bleed SVG dusk art.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -25,16 +27,13 @@ class _WelcomeScreenState extends State<WelcomeScreen>
       vsync: this,
       duration: const Duration(milliseconds: 500),
     );
-
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
     );
-
     _slideAnimation =
-        Tween<Offset>(begin: const Offset(0, 0.05), end: Offset.zero).animate(
+        Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(
           CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic),
         );
-
     _controller.forward();
   }
 
@@ -44,31 +43,22 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     super.dispose();
   }
 
-  Widget _buildPillarCard({
+  Widget _buildPillarRow({
     required IconData icon,
     required String title,
     required String subtitle,
-    required Color color,
+    required Color accent,
   }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: ColorTokens.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ColorTokens.surfaceBorder),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: color, size: 24),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, color: accent, size: 19),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,12 +67,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   title,
                   style: TextStyles.dmSans(
                     fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
-                    color: ColorTokens.textPrimary,
+                    fontWeight: FontWeight.w600,
+                    color: ColorTokens.champagne,
+                    height: 1.25,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   subtitle,
                   style: TextStyles.dmSans(
@@ -104,12 +94,23 @@ class _WelcomeScreenState extends State<WelcomeScreen>
     return Scaffold(
       backgroundColor: ColorTokens.background,
       body: Stack(
+        fit: StackFit.expand,
         children: [
-          Positioned.fill(
-            child: Image.asset(
-              'assets/images/welcome_bg.webp',
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox(),
+          SvgPicture.asset('assets/svg/welcome_horizon.svg', fit: BoxFit.cover),
+          // Soft top-to-mid veil ensuring effortless serif legibility
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x990C0C12),
+                  Color(0x400C0C12),
+                  Color(0x100C0C12),
+                  Color(0xCC0B0B10),
+                ],
+                stops: [0.0, 0.35, 0.62, 1.0],
+              ),
             ),
           ),
           SafeArea(
@@ -118,7 +119,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 return SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 24.0,
+                    horizontal: 28.0,
                     vertical: 16.0,
                   ),
                   child: ConstrainedBox(
@@ -138,23 +139,14 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                           );
                         },
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             const SizedBox(height: 16),
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: ColorTokens.surface,
-                                border: Border.all(
-                                  color: ColorTokens.primaryAccent.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.wb_twilight_outlined,
-                                size: 38,
-                                color: ColorTokens.primaryAccent,
+                            Center(
+                              child: SvgPicture.asset(
+                                'assets/svg/brand_mark.svg',
+                                width: 52,
+                                height: 52,
                               ),
                             ),
                             const SizedBox(height: 20),
@@ -162,27 +154,29 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               textAlign: TextAlign.center,
                               text: TextSpan(
                                 style: TextStyles.fraunces(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.2,
+                                  fontSize: 36,
+                                  fontWeight: FontWeight.w300,
+                                  letterSpacing: -0.8,
+                                  height: 1.15,
                                 ),
                                 children: [
                                   const TextSpan(text: 'Welcome to '),
                                   TextSpan(
                                     text: 'DoomLess',
                                     style: TextStyles.fraunces(
-                                      fontSize: 32,
-                                      color: ColorTokens.primaryAccent,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.2,
+                                      fontSize: 36,
+                                      fontWeight: FontWeight.w500,
+                                      letterSpacing: -0.8,
+                                      color: ColorTokens.champagne,
+                                      height: 1.15,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 10),
                             Text(
-                              'Your digital wind-down companion.\nNo hard lockouts — just organic calm.',
+                              'Your evening wind-down companion.\nNo hard lockouts — just organic calm.',
                               style: TextStyles.dmSans(
                                 fontSize: 15,
                                 color: ColorTokens.textSecondary.withValues(
@@ -192,68 +186,70 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               ),
                               textAlign: TextAlign.center,
                             ),
-                            const SizedBox(height: 28),
-                            _buildPillarCard(
+                            const SizedBox(height: 32),
+                            // Open hairline-divided list (no heavy stacked boxes)
+                            _buildPillarRow(
                               icon: Icons.brightness_4_outlined,
                               title: 'Gradual Sunset Light',
                               subtitle:
                                   'Warms & softens screen brightness naturally over ${SunsetMath.defaultDurationMinutes} minutes before bedtime.',
-                              color: ColorTokens.primaryAccent,
+                              accent: ColorTokens.primaryAccent,
                             ),
-                            _buildPillarCard(
+                            const HairlineDivider(indent: 35),
+                            _buildPillarRow(
                               icon: Icons.touch_app_outlined,
                               title: 'Calm Scroll Friction',
                               subtitle:
-                                  'Adds gentle tactile cues and softer volume ceilings so late-night feeds feel less engaging.',
-                              color: ColorTokens.secondaryAccent,
+                                  'Gentle tactile cues and quieter volume ceilings make late-night scrolling less gripping.',
+                              accent: ColorTokens.secondaryAccent,
                             ),
-                            _buildPillarCard(
+                            const HairlineDivider(indent: 35),
+                            _buildPillarRow(
                               icon: Icons.lock_open_outlined,
                               title: 'No Guilt, No Lockouts',
                               subtitle:
-                                  'You are always in complete control. Pause or adjust at any time.',
-                              color: ColorTokens.success,
+                                  'Pause tonight or customize any sensory layer whenever you choose.',
+                              accent: ColorTokens.success,
                             ),
                             const Spacer(),
-                            const SizedBox(height: 24),
+                            const SizedBox(height: 28),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Container(
                                   width: 20,
-                                  height: 6,
+                                  height: 4,
                                   decoration: BoxDecoration(
                                     color: ColorTokens.primaryAccent,
-                                    borderRadius: BorderRadius.circular(4),
+                                    borderRadius: BorderRadius.circular(2),
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 Container(
-                                  width: 6,
-                                  height: 6,
+                                  width: 4,
+                                  height: 4,
                                   decoration: BoxDecoration(
                                     color: ColorTokens.textPrimary.withValues(
                                       alpha: 0.25,
                                     ),
-                                    borderRadius: BorderRadius.circular(3),
+                                    shape: BoxShape.circle,
                                   ),
                                 ),
                                 const SizedBox(width: 6),
                                 Container(
-                                  width: 6,
-                                  height: 6,
+                                  width: 4,
+                                  height: 4,
                                   decoration: BoxDecoration(
                                     color: ColorTokens.textPrimary.withValues(
                                       alpha: 0.25,
                                     ),
-                                    borderRadius: BorderRadius.circular(3),
+                                    shape: BoxShape.circle,
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 20),
                             SizedBox(
-                              width: double.infinity,
                               height: 56,
                               child: ElevatedButton(
                                 onPressed: () {
@@ -276,22 +272,22 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                                     Text(
                                       'Get Started',
                                       style: TextStyles.dmSans(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.2,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.1,
                                         color: ColorTokens.background,
                                       ),
                                     ),
-                                    const SizedBox(width: 10),
+                                    const SizedBox(width: 8),
                                     const Icon(
                                       Icons.arrow_forward_rounded,
-                                      size: 20,
+                                      size: 19,
                                     ),
                                   ],
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 10),
                           ],
                         ),
                       ),

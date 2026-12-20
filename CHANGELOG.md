@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Editorial Dusk Redesign & Bespoke SVGs:** Complete visual overhaul with borderless `TonalSurface` elevation, `DuskCanvas` layered atmospheric backdrops, `HairlineDivider`, custom `QuietSwitch`, architectural 60-tick `HorizonDialPainter`, and 100% custom vector artwork in `assets/svg/` (`app_logo`, `app_icon_fg`, `app_icon_bg`, `app_icon_mono`, `brand_mark`, `welcome_horizon`, `bedtime_moon`, `permissions_shield`, `morning_dawn`, `empty_journal`, `sleep_horizon`).
+- **Ringless Adaptive & Monochrome App Icons:** Clean crescent-and-horizon emblem with no enclosing ring or square, configured for Android adaptive and Android 13+ themed monochrome icons plus matching native splash vector (`ic_splash_logo.xml`).
 - **Offline Ambient Audio:** Real looping Vorbis soundscapes (*Soft Rain*, *Night Breeze*, *Warm Hearth*) via `audioplayers` in Sleep Companion.
 - **Android `AlarmManager` Scheduler:** Battery-efficient `SunsetScheduler`, `SunsetAlarmReceiver`, and `SunsetBootReceiver` replacing the 2-second polling foreground service.
 - **Bedtime Advance Notice:** Real scheduled local notification 30 minutes before sunset begins with Android 13+ runtime `POST_NOTIFICATIONS` permission handling.

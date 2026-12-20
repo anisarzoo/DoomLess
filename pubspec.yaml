@@ -16,6 +16,7 @@ dependencies:
   drift_flutter: ^0.3.0
   sqlite3_flutter_libs: ^0.6.0
   audioplayers: ^6.8.1
+  flutter_svg: ^2.5.1
   logger: ^2.8.0
 
 dev_dependencies:
@@ -31,7 +32,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/
+    - assets/svg/
     - assets/audio/
 
   fonts:
@@ -62,3 +63,7 @@ flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   image_path: "assets/icon.png"
+  adaptive_icon_background: "assets/icon_bg.png"
+  adaptive_icon_foreground: "assets/icon_fg.png"
+  adaptive_icon_monochrome: "assets/icon_mono.png"
+  adaptive_icon_foreground_inset: 0

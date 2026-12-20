@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/dusk_canvas.dart';
+import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 import 'permissions_screen.dart';
 
-/// Onboarding wheel picker allowing the user to select their nightly bedtime.
+/// Editorial onboarding bedtime wheel picker with bespoke crescent moon art.
 class BedtimePickerScreen extends ConsumerStatefulWidget {
   const BedtimePickerScreen({super.key});
 
@@ -70,382 +73,335 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
 
     return Scaffold(
       backgroundColor: ColorTokens.background,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: IntrinsicHeight(
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20.0,
-                          vertical: 12.0,
-                        ),
-                        child: Row(
-                          children: [
-                            InkWell(
-                              onTap: () => Navigator.of(context).pop(),
-                              borderRadius: BorderRadius.circular(20),
-                              child: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: ColorTokens.surface,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: ColorTokens.surfaceBorder,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.chevron_left_rounded,
-                                  color: ColorTokens.textPrimary,
-                                  size: 24,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: DuskCanvas(
+        mood: DuskMood.evening,
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                          child: Row(
                             children: [
-                              const SizedBox(height: 12),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      'When do you want\nto sleep?',
-                                      style: TextStyles.fraunces(
-                                        fontSize: 32,
-                                        fontWeight: FontWeight.w600,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 16),
-                                  const Icon(
-                                    Icons.bedtime_outlined,
-                                    color: ColorTokens.primaryAccent,
-                                    size: 32,
-                                  ),
-                                ],
+                              BackCircleButton(
+                                onTap: () => Navigator.of(context).pop(),
                               ),
-                              const SizedBox(height: 14),
-                              Text(
-                                'We will start winding down your\nphone $durationMinutes minutes before this time.',
-                                style: TextStyles.dmSans(
-                                  fontSize: 16,
-                                  color: ColorTokens.textSecondary.withValues(
-                                    alpha: 0.85,
-                                  ),
-                                  height: 1.5,
-                                ),
-                              ),
-                              const Spacer(),
-                              const SizedBox(height: 24),
-                              Container(
-                                height: 240,
-                                decoration: BoxDecoration(
-                                  color: ColorTokens.surface,
-                                  borderRadius: BorderRadius.circular(28),
-                                  border: Border.all(
-                                    color: ColorTokens.surfaceBorder,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    Container(
-                                      height: 64,
-                                      margin: const EdgeInsets.symmetric(
-                                        horizontal: 24,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: ColorTokens.textPrimary
-                                            .withValues(alpha: 0.05),
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                    ),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        SizedBox(
-                                          width: 70,
-                                          child: ListWheelScrollView.useDelegate(
-                                            controller: _hourController,
-                                            itemExtent: 54,
-                                            physics:
-                                                const FixedExtentScrollPhysics(),
-                                            onSelectedItemChanged: (idx) =>
-                                                setState(
-                                                  () =>
-                                                      _selectedHour12 = idx + 1,
-                                                ),
-                                            childDelegate:
-                                                ListWheelChildBuilderDelegate(
-                                                  childCount: 12,
-                                                  builder: (_, idx) {
-                                                    final isSelected =
-                                                        (idx + 1) ==
-                                                        _selectedHour12;
-                                                    return Center(
-                                                      child: Text(
-                                                        '${idx + 1}',
-                                                        style: TextStyles.fraunces(
-                                                          fontSize: isSelected
-                                                              ? 32
-                                                              : 24,
-                                                          fontWeight: isSelected
-                                                              ? FontWeight.w700
-                                                              : FontWeight.w500,
-                                                          color: isSelected
-                                                              ? ColorTokens
-                                                                    .primaryAccent
-                                                              : ColorTokens
-                                                                    .textSecondary
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          0.35,
-                                                                    ),
-                                                        ),
-                                                      ),
-                                                    );
-                                                  },
-                                                ),
-                                          ),
-                                        ),
-                                        Text(
-                                          ':',
-                                          style: TextStyles.fraunces(
-                                            fontSize: 32,
-                                            fontWeight: FontWeight.w700,
-                                            color: ColorTokens.primaryAccent,
-                                          ),
-                                        ),
-                                        SizedBox(
-                                          width: 70,
-                                          child: ListWheelScrollView.useDelegate(
-                                            controller: _minuteController,
-                                            itemExtent: 54,
-                                            physics:
-                                                const FixedExtentScrollPhysics(),
-                                            onSelectedItemChanged: (idx) =>
-                                                setState(
-                                                  () => _selectedMinute = idx,
-                                                ),
-                                            childDelegate:
-                                                ListWheelChildBuilderDelegate(
-                                                  childCount: 60,
-                                                  builder: (_, idx) {
-                                                    final isSelected =
-                                                        idx == _selectedMinute;
-                                                    return Center(
-                                                      child: Text(
-                                                        idx.toString().padLeft(
-                                                          2,
-                                                          '0',
-                                                        ),
-                                                        style: TextStyles.fraunces(
-                                                          fontSize: isSelected
-                                                              ? 32
-                                                              : 24,
-                                                          fontWeight: isSelected
-                                                              ? FontWeight.w700
-                                                              : FontWeight.w500,
-                                                          color: isSelected
-                                                              ? ColorTokens
-                                                                    .primaryAccent
-                                                              : ColorTokens
-                                                                    .textSecondary
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          0.35,
-                                                                    ),
-                                                        ),
-                                                      ),
-                                                    );
-                                                  },
-                                                ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        SizedBox(
-                                          width: 65,
-                                          child: ListWheelScrollView.useDelegate(
-                                            controller: _periodController,
-                                            itemExtent: 54,
-                                            physics:
-                                                const FixedExtentScrollPhysics(),
-                                            onSelectedItemChanged: (idx) =>
-                                                setState(
-                                                  () => _isPM = idx == 1,
-                                                ),
-                                            childDelegate:
-                                                ListWheelChildBuilderDelegate(
-                                                  childCount: 2,
-                                                  builder: (_, idx) {
-                                                    final periodStr = idx == 0
-                                                        ? 'AM'
-                                                        : 'PM';
-                                                    final isSelected =
-                                                        (idx == 1) == _isPM;
-                                                    return Center(
-                                                      child: Text(
-                                                        periodStr,
-                                                        style: TextStyles.fraunces(
-                                                          fontSize: isSelected
-                                                              ? 24
-                                                              : 20,
-                                                          fontWeight: isSelected
-                                                              ? FontWeight.w700
-                                                              : FontWeight.w500,
-                                                          color: isSelected
-                                                              ? ColorTokens
-                                                                    .primaryAccent
-                                                              : ColorTokens
-                                                                    .textSecondary
-                                                                    .withValues(
-                                                                      alpha:
-                                                                          0.35,
-                                                                    ),
-                                                        ),
-                                                      ),
-                                                    );
-                                                  },
-                                                ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              Center(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 20,
-                                    vertical: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: ColorTokens.surfaceSubtle,
-                                    borderRadius: BorderRadius.circular(24),
-                                    border: Border.all(
-                                      color: ColorTokens.surfaceBorder,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.access_time_rounded,
-                                        color: ColorTokens.primaryAccent,
-                                        size: 18,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      RichText(
-                                        text: TextSpan(
-                                          style: TextStyles.dmSans(
-                                            fontSize: 14,
-                                            color: ColorTokens.textSecondary,
-                                          ),
-                                          children: [
-                                            const TextSpan(
-                                              text: 'Wind down starts at ',
-                                            ),
-                                            TextSpan(
-                                              text: _formatWindDownStartTime(
-                                                durationMinutes,
-                                              ),
-                                              style: TextStyles.dmSans(
-                                                fontSize: 14,
-                                                color:
-                                                    ColorTokens.primaryAccent,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              const SizedBox(height: 24),
-                              SizedBox(
-                                height: 58,
-                                child: ElevatedButton(
-                                  onPressed: () async {
-                                    final tod = _currentTimeOfDay;
-                                    await ref
-                                        .read(preferencesRepositoryProvider)
-                                        .setBedtime(tod.hour, tod.minute);
-                                    ref
-                                        .read(
-                                          preferencesRevisionProvider.notifier,
-                                        )
-                                        .bump();
-                                    await AccessibilityChannel.syncSchedule();
-                                    if (context.mounted) {
-                                      Navigator.of(context).push(
-                                        PageRouteBuilder(
-                                          pageBuilder: (_, _, _) =>
-                                              const PermissionsScreen(),
-                                          transitionsBuilder:
-                                              (_, animation, _, child) =>
-                                                  FadeTransition(
-                                                    opacity: animation,
-                                                    child: child,
-                                                  ),
-                                        ),
-                                      );
-                                    }
-                                  },
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Continue',
-                                        style: TextStyles.dmSans(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.w700,
-                                          height: 1.2,
-                                          color: ColorTokens.background,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      const Icon(
-                                        Icons.arrow_forward_rounded,
-                                        size: 20,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 24),
                             ],
                           ),
                         ),
-                      ),
-                    ],
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 28),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Center(
+                                  child: SvgPicture.asset(
+                                    'assets/svg/bedtime_moon.svg',
+                                    width: 118,
+                                    height: 118,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'When do you want\nto sleep?',
+                                  style: TextStyles.fraunces(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.w300,
+                                    letterSpacing: -0.7,
+                                    height: 1.18,
+                                    color: ColorTokens.champagne,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'We will begin softening your phone $durationMinutes minutes before this time.',
+                                  style: TextStyles.dmSans(
+                                    fontSize: 15,
+                                    color: ColorTokens.textSecondary,
+                                    height: 1.5,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const Spacer(),
+                                const SizedBox(height: 20),
+                                TonalSurface(
+                                  radius: 28,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  child: SizedBox(
+                                    height: 224,
+                                    child: ShaderMask(
+                                      shaderCallback: (bounds) =>
+                                          const LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              Colors.transparent,
+                                              Colors.white,
+                                              Colors.white,
+                                              Colors.transparent,
+                                            ],
+                                            stops: [0.0, 0.25, 0.75, 1.0],
+                                          ).createShader(bounds),
+                                      blendMode: BlendMode.dstIn,
+                                      child: Stack(
+                                        alignment: Alignment.center,
+                                        children: [
+                                          Container(
+                                            height: 58,
+                                            margin: const EdgeInsets.symmetric(
+                                              horizontal: 20,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: ColorTokens.primaryAccent
+                                                  .withValues(alpha: 0.08),
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                            ),
+                                          ),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              SizedBox(
+                                                width: 68,
+                                                child: ListWheelScrollView.useDelegate(
+                                                  controller: _hourController,
+                                                  itemExtent: 54,
+                                                  physics:
+                                                      const FixedExtentScrollPhysics(),
+                                                  onSelectedItemChanged:
+                                                      (idx) => setState(
+                                                        () => _selectedHour12 =
+                                                            idx + 1,
+                                                      ),
+                                                  childDelegate: ListWheelChildBuilderDelegate(
+                                                    childCount: 12,
+                                                    builder: (_, idx) {
+                                                      final isSelected =
+                                                          (idx + 1) ==
+                                                          _selectedHour12;
+                                                      return Center(
+                                                        child: Text(
+                                                          '${idx + 1}',
+                                                          style: TextStyles.fraunces(
+                                                            fontSize: isSelected
+                                                                ? 34
+                                                                : 24,
+                                                            fontWeight:
+                                                                isSelected
+                                                                ? FontWeight
+                                                                      .w400
+                                                                : FontWeight
+                                                                      .w300,
+                                                            tabular: true,
+                                                            color: isSelected
+                                                                ? ColorTokens
+                                                                      .champagne
+                                                                : ColorTokens
+                                                                      .textTertiary,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                              ),
+                                              Text(
+                                                ':',
+                                                style: TextStyles.fraunces(
+                                                  fontSize: 30,
+                                                  fontWeight: FontWeight.w300,
+                                                  color:
+                                                      ColorTokens.primaryAccent,
+                                                ),
+                                              ),
+                                              SizedBox(
+                                                width: 68,
+                                                child: ListWheelScrollView.useDelegate(
+                                                  controller: _minuteController,
+                                                  itemExtent: 54,
+                                                  physics:
+                                                      const FixedExtentScrollPhysics(),
+                                                  onSelectedItemChanged:
+                                                      (idx) => setState(
+                                                        () => _selectedMinute =
+                                                            idx,
+                                                      ),
+                                                  childDelegate: ListWheelChildBuilderDelegate(
+                                                    childCount: 60,
+                                                    builder: (_, idx) {
+                                                      final isSelected =
+                                                          idx ==
+                                                          _selectedMinute;
+                                                      return Center(
+                                                        child: Text(
+                                                          idx
+                                                              .toString()
+                                                              .padLeft(2, '0'),
+                                                          style: TextStyles.fraunces(
+                                                            fontSize: isSelected
+                                                                ? 34
+                                                                : 24,
+                                                            fontWeight:
+                                                                isSelected
+                                                                ? FontWeight
+                                                                      .w400
+                                                                : FontWeight
+                                                                      .w300,
+                                                            tabular: true,
+                                                            color: isSelected
+                                                                ? ColorTokens
+                                                                      .champagne
+                                                                : ColorTokens
+                                                                      .textTertiary,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              SizedBox(
+                                                width: 62,
+                                                child: ListWheelScrollView.useDelegate(
+                                                  controller: _periodController,
+                                                  itemExtent: 54,
+                                                  physics:
+                                                      const FixedExtentScrollPhysics(),
+                                                  onSelectedItemChanged:
+                                                      (idx) => setState(
+                                                        () => _isPM = idx == 1,
+                                                      ),
+                                                  childDelegate: ListWheelChildBuilderDelegate(
+                                                    childCount: 2,
+                                                    builder: (_, idx) {
+                                                      final periodStr = idx == 0
+                                                          ? 'AM'
+                                                          : 'PM';
+                                                      final isSelected =
+                                                          (idx == 1) == _isPM;
+                                                      return Center(
+                                                        child: Text(
+                                                          periodStr,
+                                                          style: TextStyles.dmSans(
+                                                            fontSize: isSelected
+                                                                ? 16
+                                                                : 14,
+                                                            fontWeight:
+                                                                isSelected
+                                                                ? FontWeight
+                                                                      .w600
+                                                                : FontWeight
+                                                                      .w400,
+                                                            letterSpacing: 1.0,
+                                                            color: isSelected
+                                                                ? ColorTokens
+                                                                      .primaryAccent
+                                                                : ColorTokens
+                                                                      .textTertiary,
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                Center(
+                                  child: Text(
+                                    'Wind-down starts at ${_formatWindDownStartTime(durationMinutes)}',
+                                    style: TextStyles.dmSans(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: ColorTokens.primaryAccent,
+                                      tabular: true,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                const SizedBox(height: 24),
+                                SizedBox(
+                                  height: 56,
+                                  child: ElevatedButton(
+                                    onPressed: () async {
+                                      final tod = _currentTimeOfDay;
+                                      await ref
+                                          .read(preferencesRepositoryProvider)
+                                          .setBedtime(tod.hour, tod.minute);
+                                      ref
+                                          .read(
+                                            preferencesRevisionProvider
+                                                .notifier,
+                                          )
+                                          .bump();
+                                      await AccessibilityChannel.syncSchedule();
+                                      if (context.mounted) {
+                                        Navigator.of(context).push(
+                                          PageRouteBuilder(
+                                            pageBuilder: (_, _, _) =>
+                                                const PermissionsScreen(),
+                                            transitionsBuilder:
+                                                (_, animation, _, child) =>
+                                                    FadeTransition(
+                                                      opacity: animation,
+                                                      child: child,
+                                                    ),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'Continue',
+                                          style: TextStyles.dmSans(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.1,
+                                            color: ColorTokens.background,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        const Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 19,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

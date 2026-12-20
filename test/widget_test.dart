@@ -153,6 +153,7 @@ void main() {
 
     // Two rows on the same calendar day count as 1 night, not 2.
     expect(find.text('1 night'), findsOneWidget);
-    expect(find.text('40m'), findsOneWidget);
+    expect(find.text('avg 40m'), findsOneWidget);
+    expect(find.text('40m'), findsAtLeastNWidgets(1));
   });
 }

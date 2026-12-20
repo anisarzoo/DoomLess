@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 220" width="280" height="220">
+  <defs>
+    <radialGradient id="psGlow" cx="50%" cy="52%" r="45%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#E8836B" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0F0F14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pane1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#27243A" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#151420" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="paneTint" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#E8836B" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="psSun" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0D4"/>
+      <stop offset="100%" stop-color="#E8836B"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="140" cy="112" r="106" fill="url(#psGlow)"/>
+
+  <!-- Concentric calm ripples -->
+  <circle cx="140" cy="110" r="88" fill="none" stroke="#FAF3E8" stroke-opacity="0.07" stroke-width="1"/>
+  <circle cx="140" cy="110" r="70" fill="none" stroke="#F5A623" stroke-opacity="0.14" stroke-width="1" stroke-dasharray="4 10"/>
+
+  <!-- Back layered dimming pane -->
+  <rect x="66" y="42" width="110" height="136" rx="22" fill="#181625" stroke="#FAF3E8" stroke-opacity="0.08" stroke-width="1" transform="rotate(-8 121 110)"/>
+
+  <!-- Middle warm filter pane -->
+  <rect x="104" y="42" width="110" height="136" rx="22" fill="url(#paneTint)" stroke="#F5A623" stroke-opacity="0.24" stroke-width="1" transform="rotate(6 159 110)"/>
+
+  <!-- Primary obsidian display frame -->
+  <rect x="85" y="34" width="110" height="152" rx="24" fill="url(#pane1)" stroke="#FAF3E8" stroke-opacity="0.18" stroke-width="1.1"/>
+  <line x1="126" y1="48" x2="154" y2="48" stroke="#FAF3E8" stroke-opacity="0.2" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Minimal descending sun inside frame -->
+  <circle cx="140" cy="108" r="24" fill="url(#psSun)" fill-opacity="0.9"/>
+  <rect x="102" y="108" width="76" height="38" fill="#191727"/>
+  <line x1="104" y1="108" x2="176" y2="108" stroke="#F5B242" stroke-opacity="0.8" stroke-width="1.6" stroke-linecap="round"/>
+  <line x1="114" y1="120" x2="166" y2="120" stroke="#F5A623" stroke-opacity="0.4" stroke-width="1.2" stroke-linecap="round"/>
+  <line x1="124" y1="131" x2="156" y2="131" stroke="#E8836B" stroke-opacity="0.24" stroke-width="1.1" stroke-linecap="round"/>
+
+  <!-- Minimal amber check medallion -->
+  <circle cx="192" cy="162" r="21" fill="#0F0F14" stroke="#F5A623" stroke-opacity="0.55" stroke-width="1.5"/>
+  <circle cx="192" cy="162" r="15" fill="#F5A623"/>
+  <path d="M185.5 162 L190 166.5 L199 157.5" fill="none" stroke="#0F0F14" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+

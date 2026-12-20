@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="fgMoon" x1="25%" y1="0%" x2="78%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5E2"/>
+      <stop offset="52%" stop-color="#F5B242"/>
+      <stop offset="100%" stop-color="#E8836B"/>
+    </linearGradient>
+    <linearGradient id="fgBar1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.35"/>
+      <stop offset="28%" stop-color="#F5B242"/>
+      <stop offset="50%" stop-color="#FFF2DC"/>
+      <stop offset="72%" stop-color="#E8836B"/>
+      <stop offset="100%" stop-color="#E8836B" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="fgBar2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.25"/>
+      <stop offset="50%" stop-color="#F5B242" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#E8836B" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="fgBar3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E8836B" stop-opacity="0.18"/>
+      <stop offset="50%" stop-color="#E8836B" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#E8836B" stop-opacity="0.18"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Centered cleanly inside Android 66% adaptive icon safe zone (x/y: 230..794) -->
+  <!-- Sculptural crescent moon (pure transparent path, no ring, no box) -->
+  <path d="M 526 266 A 164 164 0 1 0 676 492 A 132 132 0 1 1 526 266 Z" fill="url(#fgMoon)"/>
+
+  <!-- Three calm horizon reflection bars -->
+  <rect x="278" y="618" width="468" height="24" rx="12" fill="url(#fgBar1)"/>
+  <rect x="348" y="674" width="328" height="20" rx="10" fill="url(#fgBar2)"/>
+  <rect x="424" y="726" width="176" height="16" rx="8" fill="url(#fgBar3)"/>
+</svg>
+

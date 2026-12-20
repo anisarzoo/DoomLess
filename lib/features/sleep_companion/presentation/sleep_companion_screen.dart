@@ -2,15 +2,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
+import 'package:doomless/core/theme/dusk_canvas.dart';
+import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 import '../data/ambient_sound_service.dart';
 
-/// Bedside ambient companion screen with 4-7-8 breathing orb, offline looping
-/// soundscapes, pitch-dim bedside clock mode, and deduplicated sleep logging.
+/// Serene bedside companion with optical-serif clock, sacred-geometry SVG
+/// breathing orb (4-7-8), offline soundscapes, and deduplicated sleep logging.
 class SleepCompanionScreen extends ConsumerStatefulWidget {
   const SleepCompanionScreen({super.key});
 
@@ -67,16 +70,16 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(
-          begin: 0.88,
-          end: 1.15,
+          begin: 0.86,
+          end: 1.14,
         ).chain(CurveTween(curve: Curves.easeInOutCubic)),
         weight: 4,
       ),
-      TweenSequenceItem(tween: ConstantTween<double>(1.15), weight: 7),
+      TweenSequenceItem(tween: ConstantTween<double>(1.14), weight: 7),
       TweenSequenceItem(
         tween: Tween<double>(
-          begin: 1.15,
-          end: 0.88,
+          begin: 1.14,
+          end: 0.86,
         ).chain(CurveTween(curve: Curves.easeInOutCubic)),
         weight: 8,
       ),
@@ -86,14 +89,14 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
       TweenSequenceItem(
         tween: Tween<double>(
           begin: 0.25,
-          end: 0.78,
+          end: 0.82,
         ).chain(CurveTween(curve: Curves.easeInOutCubic)),
         weight: 4,
       ),
-      TweenSequenceItem(tween: ConstantTween<double>(0.78), weight: 7),
+      TweenSequenceItem(tween: ConstantTween<double>(0.82), weight: 7),
       TweenSequenceItem(
         tween: Tween<double>(
-          begin: 0.78,
+          begin: 0.82,
           end: 0.25,
         ).chain(CurveTween(curve: Curves.easeInOutCubic)),
         weight: 8,
@@ -128,11 +131,11 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
     super.dispose();
   }
 
-  String _getBreathingText() {
+  String _getBreathingPhase() {
     final v = _breathingController.value;
-    if (v < _inhaleEnd) return 'Inhale gently... (4s)';
-    if (v < _holdEnd) return 'Hold peacefully... (7s)';
-    return 'Exhale slowly... (8s)';
+    if (v < _inhaleEnd) return 'INHALE  ·  4';
+    if (v < _holdEnd) return 'HOLD  ·  7';
+    return 'EXHALE  ·  8';
   }
 
   String _formatClock(DateTime time) {
@@ -149,14 +152,13 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
   Future<void> _selectSound(AmbientSound sound) async {
     HapticFeedback.selectionClick();
     setState(() => _selectedSound = sound);
-    await ref.read(ambientSoundServiceProvider).play(sound);
+    await _soundService.play(sound);
   }
 
   Future<void> _enterBedsideClock() async {
     HapticFeedback.mediumImpact();
     final prefs = ref.read(preferencesRepositoryProvider);
     final now = DateTime.now();
-    // Deduplicate: log at most one wind-down session per evening window.
     final windowKey = _windowKeyFor(now);
     if (prefs.lastLoggedWindowKey != windowKey) {
       final elapsedMinutes = ref
@@ -188,7 +190,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
           setState(() => _isPitchBlackMode = false);
         },
         child: Scaffold(
-          backgroundColor: ColorTokens.background,
+          backgroundColor: ColorTokens.backgroundDeep,
           body: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -196,17 +198,19 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                 Text(
                   _formatClock(_currentTime),
                   style: TextStyles.fraunces(
-                    fontSize: 48,
+                    fontSize: 64,
                     fontWeight: FontWeight.w300,
-                    color: ColorTokens.primaryAccent.withValues(alpha: 0.15),
+                    tabular: true,
+                    color: ColorTokens.primaryAccent.withValues(alpha: 0.16),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
                 Text(
-                  'Tap screen to awaken bedside glow',
+                  'TAP TO AWAKEN',
                   style: TextStyles.dmSans(
-                    fontSize: 12,
-                    color: ColorTokens.textTertiary.withValues(alpha: 0.35),
+                    fontSize: 10,
+                    letterSpacing: 2.2,
+                    color: ColorTokens.textTertiary.withValues(alpha: 0.32),
                   ),
                 ),
               ],
@@ -218,23 +222,260 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
 
     return Scaffold(
       backgroundColor: ColorTokens.background,
-      body: Stack(
-        children: [
-          AnimatedBuilder(
-            animation: _auroraController,
-            builder: (context, _) {
-              return Positioned(
-                top: -80 + (_auroraController.value * 40),
-                left: -60 + (_auroraController.value * 30),
-                child: Container(
-                  width: 340,
-                  height: 340,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        ColorTokens.primaryAccent.withValues(alpha: 0.09),
-                        Colors.transparent,
+      body: DuskCanvas(
+        mood: DuskMood.sleep,
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 28),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Spacer(),
+                        Text(
+                          _formatClock(_currentTime),
+                          style: TextStyles.fraunces(
+                            fontSize: 68,
+                            fontWeight: FontWeight.w300,
+                            letterSpacing: -1.5,
+                            tabular: true,
+                            color: ColorTokens.champagne.withValues(
+                              alpha: 0.92,
+                            ),
+                            height: 1.0,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'Your sunset is complete. The night is quiet.',
+                          style: TextStyles.dmSans(
+                            fontSize: 14,
+                            color: ColorTokens.textTertiary,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 28),
+                        SizedBox(
+                          width: 268,
+                          height: 268,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              AnimatedBuilder(
+                                animation: _auroraController,
+                                builder: (context, child) {
+                                  return Transform.rotate(
+                                    angle:
+                                        (_auroraController.value - 0.5) * 0.14,
+                                    child: child,
+                                  );
+                                },
+                                child: SvgPicture.asset(
+                                  'assets/svg/sleep_horizon.svg',
+                                  width: 268,
+                                  height: 268,
+                                ),
+                              ),
+                              AnimatedBuilder(
+                                animation: _breathingController,
+                                builder: (context, _) {
+                                  return Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Opacity(
+                                        opacity: _opacityAnimation.value * 0.45,
+                                        child: Transform.scale(
+                                          scale: _scaleAnimation.value * 1.24,
+                                          child: Container(
+                                            width: 152,
+                                            height: 152,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              gradient: RadialGradient(
+                                                colors: [
+                                                  ColorTokens.primaryAccent
+                                                      .withValues(alpha: 0.24),
+                                                  Colors.transparent,
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Opacity(
+                                        opacity: _opacityAnimation.value,
+                                        child: Transform.scale(
+                                          scale: _scaleAnimation.value,
+                                          child: Container(
+                                            width: 122,
+                                            height: 122,
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              gradient: RadialGradient(
+                                                center: const Alignment(
+                                                  -0.2,
+                                                  -0.25,
+                                                ),
+                                                colors: [
+                                                  ColorTokens.champagne
+                                                      .withValues(alpha: 0.58),
+                                                  ColorTokens.primaryAccent
+                                                      .withValues(alpha: 0.28),
+                                                  ColorTokens.secondaryAccent
+                                                      .withValues(alpha: 0.08),
+                                                ],
+                                              ),
+                                            ),
+                                            child: Center(
+                                              child: SvgPicture.asset(
+                                                'assets/svg/brand_mark.svg',
+                                                width: 44,
+                                                height: 44,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        AnimatedBuilder(
+                          animation: _breathingController,
+                          builder: (context, _) {
+                            return Text(
+                              _getBreathingPhase(),
+                              style: TextStyles.dmSans(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 2.2,
+                                tabular: true,
+                                color: ColorTokens.champagne.withValues(
+                                  alpha: 0.85,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 30),
+                        TonalSurface(
+                          color: ColorTokens.surfaceSubtle,
+                          radius: 22,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 8,
+                          ),
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 4,
+                            runSpacing: 4,
+                            children: List.generate(
+                              AmbientSound.values.length,
+                              (index) {
+                                final sound = AmbientSound.values[index];
+                                final isSelected = _selectedSound == sound;
+                                return GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => _selectSound(sound),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 280),
+                                    curve: Curves.easeInOutCubic,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 9,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? ColorTokens.primaryAccent
+                                                .withValues(alpha: 0.14)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          _soundIcons[index],
+                                          size: 16,
+                                          color: isSelected
+                                              ? ColorTokens.champagne
+                                              : ColorTokens.textTertiary,
+                                        ),
+                                        if (isSelected) ...[
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            sound.label,
+                                            style: TextStyles.dmSans(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              height: 1.1,
+                                              color: ColorTokens.champagne,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        const SizedBox(height: 28),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 54,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: ColorTokens.surfaceElevated,
+                              foregroundColor: ColorTokens.champagne,
+                            ),
+                            onPressed: _enterBedsideClock,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.bedtime_outlined, size: 19),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'Enter Bedside Clock Mode',
+                                  style: TextStyles.dmSans(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.1,
+                                    color: ColorTokens.champagne,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          onPressed: () async {
+                            await _soundService.stop();
+                            await ref
+                                .read(sunsetEngineProvider.notifier)
+                                .skipTonight();
+                          },
+                          child: Text(
+                            'Pause Tonight & Return',
+                            style: TextStyles.dmSans(
+                              color: ColorTokens.textTertiary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                       ],
                     ),
                   ),
@@ -242,259 +483,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
               );
             },
           ),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Spacer(),
-                          Text(
-                            _formatClock(_currentTime),
-                            style: TextStyles.fraunces(
-                              fontSize: 56,
-                              fontWeight: FontWeight.w300,
-                              color: ColorTokens.textPrimary.withValues(
-                                alpha: 0.9,
-                              ),
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Your sunset is complete. The night is quiet.',
-                            style: TextStyles.dmSans(
-                              fontSize: 15,
-                              color: ColorTokens.textSecondary,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 32),
-                          AnimatedBuilder(
-                            animation: _breathingController,
-                            builder: (context, _) {
-                              return SizedBox(
-                                width: 220,
-                                height: 220,
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    Opacity(
-                                      opacity: _opacityAnimation.value * 0.4,
-                                      child: Transform.scale(
-                                        scale: _scaleAnimation.value * 1.25,
-                                        child: Container(
-                                          width: 170,
-                                          height: 170,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: ColorTokens.primaryAccent
-                                                  .withValues(alpha: 0.35),
-                                              width: 1.5,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    Opacity(
-                                      opacity: _opacityAnimation.value,
-                                      child: Transform.scale(
-                                        scale: _scaleAnimation.value,
-                                        child: Container(
-                                          width: 140,
-                                          height: 140,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: ColorTokens.primaryAccent
-                                                .withValues(alpha: 0.15),
-                                            border: Border.all(
-                                              color: ColorTokens.primaryAccent,
-                                              width: 2,
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: ColorTokens.primaryAccent
-                                                    .withValues(alpha: 0.2),
-                                                blurRadius: 30,
-                                                spreadRadius: 4,
-                                              ),
-                                            ],
-                                          ),
-                                          child: Center(
-                                            child: Icon(
-                                              Icons.bedtime_outlined,
-                                              color: ColorTokens.primaryAccent
-                                                  .withValues(alpha: 0.85),
-                                              size: 36,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 24),
-                          AnimatedBuilder(
-                            animation: _breathingController,
-                            builder: (context, _) {
-                              return Text(
-                                _getBreathingText(),
-                                style: TextStyles.fraunces(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w400,
-                                  color: ColorTokens.textPrimary.withValues(
-                                    alpha: 0.85,
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 28),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: ColorTokens.surface,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: ColorTokens.surfaceBorder,
-                              ),
-                            ),
-                            child: Wrap(
-                              alignment: WrapAlignment.center,
-                              spacing: 4,
-                              runSpacing: 4,
-                              children: List.generate(
-                                AmbientSound.values.length,
-                                (index) {
-                                  final sound = AmbientSound.values[index];
-                                  final isSelected = _selectedSound == sound;
-                                  return GestureDetector(
-                                    onTap: () => _selectSound(sound),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 300,
-                                      ),
-                                      curve: Curves.easeInOutCubic,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? ColorTokens.primaryAccent
-                                                  .withValues(alpha: 0.15)
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(14),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            _soundIcons[index],
-                                            size: 16,
-                                            color: isSelected
-                                                ? ColorTokens.primaryAccent
-                                                : ColorTokens.textSecondary,
-                                          ),
-                                          if (isSelected) ...[
-                                            const SizedBox(width: 6),
-                                            Text(
-                                              sound.label,
-                                              style: TextStyles.dmSans(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
-                                                height: 1.2,
-                                                color:
-                                                    ColorTokens.primaryAccent,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          const Spacer(),
-                          const SizedBox(height: 24),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 56,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: ColorTokens.surface,
-                                foregroundColor: ColorTokens.primaryAccent,
-                                side: const BorderSide(
-                                  color: ColorTokens.surfaceBorder,
-                                  width: 1,
-                                ),
-                              ),
-                              onPressed: _enterBedsideClock,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.bedtime_outlined, size: 20),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                    'Enter Bedside Clock Mode',
-                                    style: TextStyles.dmSans(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.2,
-                                      color: ColorTokens.primaryAccent,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextButton(
-                            onPressed: () async {
-                              await ref
-                                  .read(ambientSoundServiceProvider)
-                                  .stop();
-                              await ref
-                                  .read(sunsetEngineProvider.notifier)
-                                  .skipTonight();
-                            },
-                            child: Text(
-                              'Pause Tonight & Return',
-                              style: TextStyles.dmSans(
-                                color: ColorTokens.textSecondary.withValues(
-                                  alpha: 0.7,
-                                ),
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

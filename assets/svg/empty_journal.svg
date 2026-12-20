@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 130" width="220" height="130">
+  <defs>
+    <radialGradient id="ejGlow" cx="50%" cy="38%" r="42%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#0F0F14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ejLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FAF3E8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#FAF3E8" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FAF3E8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ejMoonFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0D4"/>
+      <stop offset="100%" stop-color="#F5B242"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="110" cy="48" r="56" fill="url(#ejGlow)"/>
+  <path d="M 110 28 A 19 19 0 1 0 127 55 A 15.5 15.5 0 1 1 110 28 Z" fill="url(#ejMoonFill)" opacity="0.88"/>
+
+  <circle cx="72" cy="36" r="1.4" fill="#FAF3E8" fill-opacity="0.48"/>
+  <circle cx="152" cy="28" r="1.1" fill="#FAF3E8" fill-opacity="0.38"/>
+
+  <path d="M 16 100 Q 66 72 114 96 T 204 94" fill="none" stroke="url(#ejLine)" stroke-width="1.2"/>
+  <path d="M 30 112 Q 86 92 140 108 T 192 108" fill="none" stroke="#F5A623" stroke-opacity="0.28" stroke-width="1"/>
+  <line x1="68" y1="122" x2="152" y2="122" stroke="#FAF3E8" stroke-opacity="0.12" stroke-width="0.9" stroke-linecap="round"/>
+</svg>
