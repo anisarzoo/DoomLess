@@ -21,7 +21,31 @@
                 android:resource="@xml/accessibility_service_config" />
         </service>
 
-        <!-- AlarmManager receivers for battery-efficient sunset scheduling -->
+        <!-- Android Quick Settings Tile -->
+        <service
+            android:name=".SunsetTileService"
+            android:icon="@drawable/ic_stat_sunset"
+            android:label="DoomLess"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Home-screen Twilight Widget -->
+        <receiver
+            android:name=".SunsetWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sunset_widget_info" />
+        </receiver>
+
+        <!-- AlarmManager, notification action, and widget action receiver -->
         <receiver
             android:name=".SunsetAlarmReceiver"
             android:exported="false" />
@@ -63,6 +87,10 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT" />
             <data android:mimeType="text/plain" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 </manifest>

@@ -3,7 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:doomless/core/logging/app_logger.dart';
 
-/// Platform channel bridge to the Android Accessibility Service and AlarmManager scheduler.
+/// Metadata for an installed launchable Android app (used for exemptions).
+class InstalledAppInfo {
+  const InstalledAppInfo({required this.packageName, required this.label});
+
+  final String packageName;
+  final String label;
+}
+
+/// Platform channel bridge to the Android Accessibility Service, Scheduler,
+/// Widget, Battery Optimization checks, App Picker, and native Share sheet.
 class AccessibilityChannel {
   const AccessibilityChannel._();
 
@@ -20,9 +29,6 @@ class AccessibilityChannel {
   static bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
   /// Sends normalized sunset intensity (`0.0`–`1.0`) to Android.
-  ///
-  /// Persists `sunset_intensity` to `SharedPreferences` first so the native
-  /// service stays in sync even if direct MethodChannel IPC is unavailable.
   static Future<bool> setSunsetIntensity(
     double intensity, {
     bool force = false,
@@ -39,7 +45,6 @@ class AccessibilityChannel {
     _lastSentIntensity = clampedIntensity;
     _lastSentPreview = isPreview;
 
-    // Persist first (no 'flutter.' prefix — Flutter adds it automatically on Android).
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('sunset_intensity', clampedIntensity.toString());
@@ -66,7 +71,7 @@ class AccessibilityChannel {
     }
   }
 
-  /// Asks Android to reschedule `AlarmManager` wakeups for bedtime sunset and reminder.
+  /// Reschedules `AlarmManager` wakeups, Quick Settings tile, and Widget state.
   static Future<void> syncSchedule() async {
     if (!_isAndroid) return;
     try {
@@ -78,7 +83,7 @@ class AccessibilityChannel {
     }
   }
 
-  /// Cancels all scheduled native sunset and reminder alarms and clears the overlay.
+  /// Cancels all scheduled native sunset/reminder alarms and clears the overlay.
   static Future<void> cancelAlarms() async {
     if (!_isAndroid) return;
     try {
@@ -90,7 +95,7 @@ class AccessibilityChannel {
     }
   }
 
-  /// Checks whether the DoomLess Accessibility Service is enabled in Android settings.
+  /// Checks whether the DoomLess Accessibility Service is enabled.
   static Future<bool> isAccessibilityEnabled() async {
     if (!_isAndroid) return false;
     try {
@@ -106,7 +111,79 @@ class AccessibilityChannel {
     }
   }
 
-  /// Requests Android 13+ runtime `POST_NOTIFICATIONS` permission when needed.
+  /// Returns whether Android battery optimization is disabled for DoomLess.
+  static Future<bool> isIgnoringBatteryOptimizations() async {
+    if (!_isAndroid) return true;
+    try {
+      final result = await _engineChannel.invokeMethod<bool>(
+        'isIgnoringBatteryOptimizations',
+      );
+      return result ?? true;
+    } on MissingPluginException {
+      return true;
+    } catch (e) {
+      appLogger.w('Failed to check battery optimization status: $e');
+      return true;
+    }
+  }
+
+  /// Opens Android's battery optimization settings (Play-Store-safe intent).
+  static Future<void> openBatterySettings() async {
+    if (!_isAndroid) return;
+    try {
+      await _engineChannel.invokeMethod('openBatterySettings');
+    } on MissingPluginException {
+      // Expected in tests.
+    } catch (e) {
+      appLogger.w('Failed to open battery settings: $e');
+    }
+  }
+
+  /// Returns launchable installed apps sorted alphabetically for app exemptions.
+  static Future<List<InstalledAppInfo>> getLaunchableApps() async {
+    if (!_isAndroid) return const [];
+    try {
+      final raw = await _engineChannel.invokeListMethod<dynamic>(
+        'getLaunchableApps',
+      );
+      if (raw == null) return const [];
+      return raw
+          .whereType<Map<dynamic, dynamic>>()
+          .map(
+            (m) => InstalledAppInfo(
+              packageName: (m['packageName'] ?? '').toString(),
+              label: (m['label'] ?? '').toString(),
+            ),
+          )
+          .where((a) => a.packageName.isNotEmpty)
+          .toList();
+    } on MissingPluginException {
+      return const [];
+    } catch (e) {
+      appLogger.w('Failed to list launchable apps: $e');
+      return const [];
+    }
+  }
+
+  /// Opens Android's native share sheet to export text/JSON journal backups.
+  static Future<void> shareText({
+    required String text,
+    required String subject,
+  }) async {
+    if (!_isAndroid) return;
+    try {
+      await _engineChannel.invokeMethod('shareText', {
+        'text': text,
+        'subject': subject,
+      });
+    } on MissingPluginException {
+      // Expected in tests.
+    } catch (e) {
+      appLogger.w('Failed to share text: $e');
+    }
+  }
+
+  /// Requests Android 13+ runtime `POST_NOTIFICATIONS` permission.
   static Future<bool> requestNotificationPermission() async {
     if (!_isAndroid) return false;
     try {
@@ -139,8 +216,6 @@ class AccessibilityChannel {
   }
 
   /// Persists module enablement flags using unprefixed Flutter keys.
-  ///
-  /// Android `SharedPreferences` automatically prefixes Dart keys with `flutter.`.
   static Future<void> syncToggles({
     required bool visual,
     required bool interaction,

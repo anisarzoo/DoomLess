@@ -12,6 +12,13 @@ class PreferencesRepository {
   static const _onboardingCompleteKey = 'onboardingComplete';
   static const _bedtimeHourKey = 'bedtimeHour';
   static const _bedtimeMinuteKey = 'bedtimeMinute';
+  static const _weekendScheduleEnabledKey = 'isWeekendScheduleEnabled';
+  static const _weekendBedtimeHourKey = 'weekendBedtimeHour';
+  static const _weekendBedtimeMinuteKey = 'weekendBedtimeMinute';
+  static const _curvePresetKey = 'curvePreset';
+  static const _exemptPackagesCsvKey = 'exemptPackagesCsv';
+  static const _isLargeTextEnabledKey = 'isLargeTextEnabled';
+  static const _isBreathingHapticsEnabledKey = 'isBreathingHapticsEnabled';
   static const _lastReflectionDateKey = 'lastReflectionDate';
 
   static const _isManualSunsetActiveKey = 'isManualSunsetActive';
@@ -50,13 +57,54 @@ class PreferencesRepository {
     await _prefs.setInt(_lastReflectionDateKey, date.millisecondsSinceEpoch);
   }
 
-  /// Returns today's DateTime instance of the configured bedtime, or null.
+  /// Returns today's DateTime instance of the base (weekday) bedtime, or null.
   DateTime? getBedtime() {
     final hour = _prefs.getInt(_bedtimeHourKey);
     final minute = _prefs.getInt(_bedtimeMinuteKey);
     if (hour == null || minute == null) return null;
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day, hour, minute);
+  }
+
+  /// Returns the effective bedtime for [now], applying the weekend target on
+  /// Friday/Saturday nights when [isWeekendScheduleEnabled] is active.
+  DateTime? getEffectiveBedtime([DateTime? now]) {
+    final reference = now ?? DateTime.now();
+    if (isWeekendScheduleEnabled && SunsetMath.isWeekendNight(reference)) {
+      final weekend = getWeekendBedtime(reference);
+      if (weekend != null) return weekend;
+    }
+    final hour = _prefs.getInt(_bedtimeHourKey);
+    final minute = _prefs.getInt(_bedtimeMinuteKey);
+    if (hour == null || minute == null) return null;
+    return DateTime(
+      reference.year,
+      reference.month,
+      reference.day,
+      hour,
+      minute,
+    );
+  }
+
+  bool get isWeekendScheduleEnabled =>
+      _prefs.getBool(_weekendScheduleEnabledKey) ?? false;
+
+  Future<void> setWeekendScheduleEnabled(bool enabled) async {
+    await _prefs.setBool(_weekendScheduleEnabledKey, enabled);
+  }
+
+  DateTime? getWeekendBedtime([DateTime? now]) {
+    final hour = _prefs.getInt(_weekendBedtimeHourKey);
+    final minute = _prefs.getInt(_weekendBedtimeMinuteKey);
+    if (hour == null || minute == null) return null;
+    final ref = now ?? DateTime.now();
+    return DateTime(ref.year, ref.month, ref.day, hour, minute);
+  }
+
+  Future<void> setWeekendBedtime(int hour, int minute) async {
+    await _prefs.setInt(_weekendBedtimeHourKey, hour);
+    await _prefs.setInt(_weekendBedtimeMinuteKey, minute);
+    await clearSkip();
   }
 
   Future<void> setBedtime(int hour, int minute) async {
@@ -68,6 +116,45 @@ class PreferencesRepository {
   Future<void> clearBedtime() async {
     await _prefs.remove(_bedtimeHourKey);
     await _prefs.remove(_bedtimeMinuteKey);
+  }
+
+  /// Selected sigmoid curve personality (`gentle`, `balanced`, `early_soften`).
+  SunsetCurvePreset get curvePreset =>
+      SunsetCurvePreset.fromId(_prefs.getString(_curvePresetKey));
+
+  Future<void> setCurvePreset(SunsetCurvePreset preset) async {
+    await _prefs.setString(_curvePresetKey, preset.id);
+  }
+
+  /// Packages exempted from dimming, scroll friction, and volume capping.
+  Set<String> get exemptPackages {
+    final csv = _prefs.getString(_exemptPackagesCsvKey) ?? '';
+    return csv
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toSet();
+  }
+
+  Future<void> setExemptPackages(Set<String> packages) async {
+    final clean = packages.map((e) => e.trim()).where((e) => e.isNotEmpty);
+    await _prefs.setString(_exemptPackagesCsvKey, clean.join(','));
+  }
+
+  /// Gentle larger typography mode for tired late-night eyes.
+  bool get isLargeTextEnabled =>
+      _prefs.getBool(_isLargeTextEnabledKey) ?? false;
+
+  Future<void> setLargeTextEnabled(bool enabled) async {
+    await _prefs.setBool(_isLargeTextEnabledKey, enabled);
+  }
+
+  /// Optional subtle haptic cues during 4-7-8 breathing in Sleep Companion.
+  bool get isBreathingHapticsEnabled =>
+      _prefs.getBool(_isBreathingHapticsEnabledKey) ?? true;
+
+  Future<void> setBreathingHapticsEnabled(bool enabled) async {
+    await _prefs.setBool(_isBreathingHapticsEnabledKey, enabled);
   }
 
   bool get isManualSunsetActive =>
@@ -111,7 +198,6 @@ class PreferencesRepository {
     await _prefs.remove(_manualSunsetStartTimeKey);
   }
 
-  /// Epoch millisecond timestamp until which auto-sunset is paused for tonight.
   DateTime? getSkippedUntil() {
     final ms = _prefs.getInt(_skippedUntilMsKey);
     if (ms == null) return null;
@@ -132,7 +218,6 @@ class PreferencesRepository {
     await _prefs.remove(_skippedUntilMsKey);
   }
 
-  /// Tracks the start of the active wind-down session to compute real duration.
   DateTime? getActiveSessionStart() {
     final ms = _prefs.getInt(_activeSessionStartMsKey);
     if (ms == null) return null;
@@ -152,7 +237,6 @@ class PreferencesRepository {
     await _prefs.remove(_activeSessionStartMsKey);
   }
 
-  /// Deduplication key (e.g. `"2026-12-21"`) preventing duplicate sleep log writes.
   String? get lastLoggedWindowKey => _prefs.getString(_lastLoggedWindowKey);
 
   Future<void> setLastLoggedWindowKey(String key) async {
@@ -182,7 +266,6 @@ class PreferencesRepository {
   Future<void> setCognitiveModuleEnabled(bool enabled) =>
       setModuleEnabled(_moduleCognitiveKey, enabled);
 
-  /// Whether sunset repeats automatically every night at the scheduled bedtime.
   bool get isAutoSunsetEnabled =>
       _prefs.getBool(_isAutoSunsetEnabledKey) ?? true;
 
@@ -190,7 +273,6 @@ class PreferencesRepository {
     await _prefs.setBool(_isAutoSunsetEnabledKey, enabled);
   }
 
-  /// Whether a gentle notification is sent 30 minutes before sunset begins.
   bool get isSunsetReminderEnabled =>
       _prefs.getBool(_isSunsetReminderEnabledKey) ?? true;
 
@@ -198,20 +280,16 @@ class PreferencesRepository {
     await _prefs.setBool(_isSunsetReminderEnabledKey, enabled);
   }
 
-  /// Removes all stored preferences from local storage.
   Future<void> clearAll() async {
     await _prefs.clear();
   }
 }
 
-/// Provides the initialized `SharedPreferences` instance (overridden in `main.dart`).
 @Riverpod(keepAlive: true)
 SharedPreferences sharedPreferences(Ref ref) {
   throw UnimplementedError('Initialize this in main.dart');
 }
 
-/// Reactive revision counter bumped whenever preferences change so downstream
-/// providers and widgets rebuild accurately.
 @Riverpod(keepAlive: true)
 class PreferencesRevision extends _$PreferencesRevision {
   @override
@@ -220,8 +298,6 @@ class PreferencesRevision extends _$PreferencesRevision {
   void bump() => state++;
 }
 
-/// Provides [PreferencesRepository], invalidating dependents whenever
-/// [preferencesRevisionProvider] increments.
 @Riverpod(keepAlive: true)
 PreferencesRepository preferencesRepository(Ref ref) {
   ref.watch(preferencesRevisionProvider);

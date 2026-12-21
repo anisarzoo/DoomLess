@@ -13,6 +13,7 @@ class CircadianArcCard extends StatelessWidget {
     required this.phaseTitle,
     required this.phaseSubtitle,
     this.mindfulPrompt = '',
+    this.onTap,
   });
 
   final double progress;
@@ -21,115 +22,127 @@ class CircadianArcCard extends StatelessWidget {
   final String phaseTitle;
   final String phaseSubtitle;
   final String mindfulPrompt;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final isActive = progress > 0.0;
     return Column(
       children: [
-        SizedBox(
-          width: 268,
-          height: 268,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Soft ambient glow wash behind the dial (no hard card box)
-              AnimatedBuilder(
-                animation: glowAnimation,
-                builder: (context, _) {
-                  final pulse = 0.06 + (glowAnimation.value * 0.055);
-                  return Container(
-                    width: 224,
-                    height: 224,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          (isActive
-                                  ? ColorTokens.secondaryAccent
-                                  : ColorTokens.primaryAccent)
-                              .withValues(
-                                alpha: pulse * (isActive ? 1.5 : 1.0),
-                              ),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-              AnimatedBuilder(
-                animation: glowAnimation,
-                builder: (context, _) {
-                  return CustomPaint(
-                    size: const Size(268, 268),
-                    painter: _HorizonDialPainter(
-                      progress: progress,
-                      glow: glowAnimation.value,
-                    ),
-                  );
-                },
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 40),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isActive
-                                ? ColorTokens.primaryAccent
-                                : ColorTokens.success,
+        Semantics(
+          button: onTap != null,
+          label: isActive
+              ? 'Sunset progress ${(progress * 100).round()} percent, $phaseTitle. Tap for live parameters.'
+              : 'Target bedtime $timeString. Tap for live parameters.',
+          child: GestureDetector(
+            onTap: onTap,
+            child: SizedBox(
+              width: 268,
+              height: 268,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Soft ambient glow wash behind the dial (no hard card box)
+                  AnimatedBuilder(
+                    animation: glowAnimation,
+                    builder: (context, _) {
+                      final pulse = 0.06 + (glowAnimation.value * 0.055);
+                      return Container(
+                        width: 224,
+                        height: 224,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              (isActive
+                                      ? ColorTokens.secondaryAccent
+                                      : ColorTokens.primaryAccent)
+                                  .withValues(
+                                    alpha: pulse * (isActive ? 1.5 : 1.0),
+                                  ),
+                              Colors.transparent,
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 7),
+                      );
+                    },
+                  ),
+                  AnimatedBuilder(
+                    animation: glowAnimation,
+                    builder: (context, _) {
+                      return CustomPaint(
+                        size: const Size(268, 268),
+                        painter: _HorizonDialPainter(
+                          progress: progress,
+                          glow: glowAnimation.value,
+                        ),
+                      );
+                    },
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: isActive
+                                    ? ColorTokens.primaryAccent
+                                    : ColorTokens.success,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              phaseTitle.toUpperCase(),
+                              style: TextStyles.dmSans(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 1.8,
+                                height: 1.2,
+                                color: isActive
+                                    ? ColorTokens.primaryAccent
+                                    : ColorTokens.textTertiary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
                         Text(
-                          phaseTitle.toUpperCase(),
+                          isActive
+                              ? '${(progress * 100).toInt()}%'
+                              : timeString,
+                          style: TextStyles.fraunces(
+                            fontSize: isActive ? 54 : 38,
+                            fontWeight: FontWeight.w300,
+                            letterSpacing: -1.2,
+                            height: 1.05,
+                            color: ColorTokens.champagne,
+                            tabular: true,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          isActive ? 'WIND-DOWN' : 'TARGET BEDTIME',
                           style: TextStyles.dmSans(
                             fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1.8,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 2.0,
                             height: 1.2,
-                            color: isActive
-                                ? ColorTokens.primaryAccent
-                                : ColorTokens.textTertiary,
+                            color: ColorTokens.textTertiary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      isActive ? '${(progress * 100).toInt()}%' : timeString,
-                      style: TextStyles.fraunces(
-                        fontSize: isActive ? 54 : 38,
-                        fontWeight: FontWeight.w300,
-                        letterSpacing: -1.2,
-                        height: 1.05,
-                        color: ColorTokens.champagne,
-                        tabular: true,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      isActive ? 'WIND-DOWN' : 'TARGET BEDTIME',
-                      style: TextStyles.dmSans(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 2.0,
-                        height: 1.2,
-                        color: ColorTokens.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: 12),

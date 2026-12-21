@@ -238,34 +238,41 @@ class _MorningReflectionScreenState
                                     final moonRating = index + 1;
                                     final isSelected =
                                         moonRating <= _selectedRating;
-                                    return GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () {
-                                        HapticFeedback.selectionClick();
-                                        setState(
-                                          () => _selectedRating = moonRating,
-                                        );
-                                      },
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8.0,
-                                          vertical: 4.0,
-                                        ),
-                                        child: AnimatedScale(
-                                          scale: _selectedRating == moonRating
-                                              ? 1.2
-                                              : 1.0,
-                                          duration: const Duration(
-                                            milliseconds: 280,
+                                    return Semantics(
+                                      button: true,
+                                      selected: isSelected,
+                                      label: 'Rest rating $moonRating of 5',
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          setState(
+                                            () => _selectedRating = moonRating,
+                                          );
+                                        },
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8.0,
+                                            vertical: 4.0,
                                           ),
-                                          curve: Curves.easeInOutCubic,
-                                          child: Icon(
-                                            Icons.bedtime_outlined,
-                                            size: 32,
-                                            color: isSelected
-                                                ? ColorTokens.primaryAccent
-                                                : ColorTokens.textTertiary
-                                                      .withValues(alpha: 0.45),
+                                          child: AnimatedScale(
+                                            scale: _selectedRating == moonRating
+                                                ? 1.2
+                                                : 1.0,
+                                            duration: const Duration(
+                                              milliseconds: 280,
+                                            ),
+                                            curve: Curves.easeInOutCubic,
+                                            child: Icon(
+                                              Icons.bedtime_outlined,
+                                              size: 32,
+                                              color: isSelected
+                                                  ? ColorTokens.primaryAccent
+                                                  : ColorTokens.textTertiary
+                                                        .withValues(
+                                                          alpha: 0.45,
+                                                        ),
+                                            ),
                                           ),
                                         ),
                                       ),

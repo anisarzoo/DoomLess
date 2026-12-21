@@ -12,8 +12,9 @@ import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 import '../data/ambient_sound_service.dart';
 
-/// Serene bedside companion with optical-serif clock, sacred-geometry SVG
-/// breathing orb (4-7-8), offline soundscapes, and deduplicated sleep logging.
+/// Serene bedside companion with optical-serif clock, OLED burn-in drift,
+/// 4-7-8 breathing orb with optional haptic cues, multi-layer soundscape
+/// mixer, volume slider, fade-out sleep timer, and deduplicated sleep logging.
 class SleepCompanionScreen extends ConsumerStatefulWidget {
   const SleepCompanionScreen({super.key});
 
@@ -30,31 +31,43 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
   late final Animation<double> _opacityAnimation;
 
   Timer? _clockTimer;
+  Timer? _countdownUiTimer;
   DateTime _currentTime = DateTime.now();
   bool _isPitchBlackMode = false;
-  AmbientSound _selectedSound = AmbientSound.off;
   late final AmbientSoundService _soundService;
-
-  static const _soundIcons = [
-    Icons.volume_off_outlined,
-    Icons.water_drop_outlined,
-    Icons.air_outlined,
-    Icons.local_fire_department_outlined,
-  ];
+  int _lastBreathPhase = -1;
+  int _driftStep = 0;
 
   // 4-7-8 breathing cycle: 4s inhale + 7s hold + 8s exhale = 19s total
   static const int _breathingTotalSeconds = 19;
   static const double _inhaleEnd = 4.0 / _breathingTotalSeconds;
   static const double _holdEnd = 11.0 / _breathingTotalSeconds;
 
+  static const _timerChoices = [0, 15, 30, 45, 60];
+  static const _driftOffsets = [
+    Offset(0, 0),
+    Offset(0.03, -0.04),
+    Offset(-0.035, 0.03),
+    Offset(0.025, 0.045),
+    Offset(-0.025, -0.035),
+  ];
+
   @override
   void initState() {
     super.initState();
     _soundService = ref.read(ambientSoundServiceProvider);
+    _soundService.onTimerExpired = () {
+      if (mounted) setState(() {});
+    };
+
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        setState(() => _currentTime = DateTime.now());
-      }
+      if (!mounted) return;
+      final now = DateTime.now();
+      final nextDrift = now.minute % _driftOffsets.length;
+      setState(() {
+        _currentTime = now;
+        _driftStep = nextDrift;
+      });
     });
 
     _auroraController = AnimationController(
@@ -65,7 +78,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
     _breathingController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: _breathingTotalSeconds),
-    );
+    )..addListener(_onBreathTick);
 
     _scaleAnimation = TweenSequence<double>([
       TweenSequenceItem(
@@ -104,6 +117,30 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
     ]).animate(_breathingController);
   }
 
+  void _onBreathTick() {
+    if (!mounted) return;
+    final prefs = ref.read(preferencesRepositoryProvider);
+    if (!prefs.isBreathingHapticsEnabled || _isPitchBlackMode) return;
+    final phase = _currentBreathPhaseIndex();
+    if (phase != _lastBreathPhase) {
+      _lastBreathPhase = phase;
+      if (phase == 0) {
+        HapticFeedback.lightImpact();
+      } else if (phase == 1) {
+        HapticFeedback.selectionClick();
+      } else {
+        HapticFeedback.lightImpact();
+      }
+    }
+  }
+
+  int _currentBreathPhaseIndex() {
+    final v = _breathingController.value;
+    if (v < _inhaleEnd) return 0;
+    if (v < _holdEnd) return 1;
+    return 2;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -125,17 +162,23 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
   @override
   void dispose() {
     _clockTimer?.cancel();
+    _countdownUiTimer?.cancel();
+    _soundService.onTimerExpired = null;
     _auroraController.dispose();
     _breathingController.dispose();
-    _soundService.stop();
+    _soundService.stopAll();
     super.dispose();
   }
 
   String _getBreathingPhase() {
-    final v = _breathingController.value;
-    if (v < _inhaleEnd) return 'INHALE  ·  4';
-    if (v < _holdEnd) return 'HOLD  ·  7';
-    return 'EXHALE  ·  8';
+    switch (_currentBreathPhaseIndex()) {
+      case 0:
+        return 'INHALE  ·  4';
+      case 1:
+        return 'HOLD  ·  7';
+      default:
+        return 'EXHALE  ·  8';
+    }
   }
 
   String _formatClock(DateTime time) {
@@ -146,13 +189,19 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
     return '$hour:$minute';
   }
 
+  String _formatRemaining(int seconds) {
+    final m = seconds ~/ 60;
+    final s = seconds % 60;
+    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
+  }
+
   String _windowKeyFor(DateTime now) =>
       '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
-  Future<void> _selectSound(AmbientSound sound) async {
+  Future<void> _toggleSound(AmbientSound sound) async {
     HapticFeedback.selectionClick();
-    setState(() => _selectedSound = sound);
-    await _soundService.play(sound);
+    await _soundService.toggle(sound);
+    if (mounted) setState(() {});
   }
 
   Future<void> _enterBedsideClock() async {
@@ -183,37 +232,56 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
 
   @override
   Widget build(BuildContext context) {
+    final prefs = ref.watch(preferencesRepositoryProvider);
+    final hapticsOn = prefs.isBreathingHapticsEnabled;
+    final activeSounds = _soundService.activeSounds;
+    final timerLeft = _soundService.remainingSeconds;
+
     if (_isPitchBlackMode) {
-      return GestureDetector(
-        onTap: () {
-          HapticFeedback.lightImpact();
-          setState(() => _isPitchBlackMode = false);
-        },
-        child: Scaffold(
-          backgroundColor: ColorTokens.backgroundDeep,
-          body: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  _formatClock(_currentTime),
-                  style: TextStyles.fraunces(
-                    fontSize: 64,
-                    fontWeight: FontWeight.w300,
-                    tabular: true,
-                    color: ColorTokens.primaryAccent.withValues(alpha: 0.16),
-                  ),
+      return Semantics(
+        button: true,
+        label: 'Bedside clock mode. Tap to awaken screen.',
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact();
+            setState(() => _isPitchBlackMode = false);
+          },
+          child: Scaffold(
+            backgroundColor: ColorTokens.backgroundDeep,
+            body: Center(
+              child: AnimatedSlide(
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeInOutCubic,
+                offset: _driftOffsets[_driftStep],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _formatClock(_currentTime),
+                      style: TextStyles.fraunces(
+                        fontSize: 64,
+                        fontWeight: FontWeight.w300,
+                        tabular: true,
+                        color: ColorTokens.primaryAccent.withValues(
+                          alpha: 0.16,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      timerLeft > 0
+                          ? 'AUDIO FADE IN ${_formatRemaining(timerLeft)}'
+                          : 'TAP TO AWAKEN',
+                      style: TextStyles.dmSans(
+                        fontSize: 10,
+                        letterSpacing: 2.2,
+                        tabular: true,
+                        color: ColorTokens.textTertiary.withValues(alpha: 0.34),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'TAP TO AWAKEN',
-                  style: TextStyles.dmSans(
-                    fontSize: 10,
-                    letterSpacing: 2.2,
-                    color: ColorTokens.textTertiary.withValues(alpha: 0.32),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -229,7 +297,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
             builder: (context, constraints) {
               return SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 28),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: IntrinsicHeight(
@@ -240,7 +308,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                         Text(
                           _formatClock(_currentTime),
                           style: TextStyles.fraunces(
-                            fontSize: 68,
+                            fontSize: 64,
                             fontWeight: FontWeight.w300,
                             letterSpacing: -1.5,
                             tabular: true,
@@ -250,7 +318,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                             height: 1.0,
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Text(
                           'Your sunset is complete. The night is quiet.',
                           style: TextStyles.dmSans(
@@ -259,179 +327,338 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                           ),
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 28),
-                        SizedBox(
-                          width: 268,
-                          height: 268,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              AnimatedBuilder(
-                                animation: _auroraController,
-                                builder: (context, child) {
-                                  return Transform.rotate(
-                                    angle:
-                                        (_auroraController.value - 0.5) * 0.14,
-                                    child: child,
-                                  );
-                                },
-                                child: SvgPicture.asset(
-                                  'assets/svg/sleep_horizon.svg',
-                                  width: 268,
-                                  height: 268,
+                        const SizedBox(height: 20),
+                        Semantics(
+                          label: '4-7-8 guided breathing orb',
+                          child: SizedBox(
+                            width: 240,
+                            height: 240,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                AnimatedBuilder(
+                                  animation: _auroraController,
+                                  builder: (context, child) {
+                                    return Transform.rotate(
+                                      angle:
+                                          (_auroraController.value - 0.5) *
+                                          0.14,
+                                      child: child,
+                                    );
+                                  },
+                                  child: SvgPicture.asset(
+                                    'assets/svg/sleep_horizon.svg',
+                                    width: 240,
+                                    height: 240,
+                                  ),
                                 ),
-                              ),
-                              AnimatedBuilder(
-                                animation: _breathingController,
-                                builder: (context, _) {
-                                  return Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      Opacity(
-                                        opacity: _opacityAnimation.value * 0.45,
-                                        child: Transform.scale(
-                                          scale: _scaleAnimation.value * 1.24,
-                                          child: Container(
-                                            width: 152,
-                                            height: 152,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              gradient: RadialGradient(
-                                                colors: [
-                                                  ColorTokens.primaryAccent
-                                                      .withValues(alpha: 0.24),
-                                                  Colors.transparent,
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      Opacity(
-                                        opacity: _opacityAnimation.value,
-                                        child: Transform.scale(
-                                          scale: _scaleAnimation.value,
-                                          child: Container(
-                                            width: 122,
-                                            height: 122,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              gradient: RadialGradient(
-                                                center: const Alignment(
-                                                  -0.2,
-                                                  -0.25,
-                                                ),
-                                                colors: [
-                                                  ColorTokens.champagne
-                                                      .withValues(alpha: 0.58),
-                                                  ColorTokens.primaryAccent
-                                                      .withValues(alpha: 0.28),
-                                                  ColorTokens.secondaryAccent
-                                                      .withValues(alpha: 0.08),
-                                                ],
-                                              ),
-                                            ),
-                                            child: Center(
-                                              child: SvgPicture.asset(
-                                                'assets/svg/brand_mark.svg',
-                                                width: 44,
-                                                height: 44,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        AnimatedBuilder(
-                          animation: _breathingController,
-                          builder: (context, _) {
-                            return Text(
-                              _getBreathingPhase(),
-                              style: TextStyles.dmSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 2.2,
-                                tabular: true,
-                                color: ColorTokens.champagne.withValues(
-                                  alpha: 0.85,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 30),
-                        TonalSurface(
-                          color: ColorTokens.surfaceSubtle,
-                          radius: 22,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 8,
-                          ),
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 4,
-                            runSpacing: 4,
-                            children: List.generate(
-                              AmbientSound.values.length,
-                              (index) {
-                                final sound = AmbientSound.values[index];
-                                final isSelected = _selectedSound == sound;
-                                return GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => _selectSound(sound),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 280),
-                                    curve: Curves.easeInOutCubic,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 9,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? ColorTokens.primaryAccent
-                                                .withValues(alpha: 0.14)
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
+                                AnimatedBuilder(
+                                  animation: _breathingController,
+                                  builder: (context, _) {
+                                    return Stack(
+                                      alignment: Alignment.center,
                                       children: [
-                                        Icon(
-                                          _soundIcons[index],
-                                          size: 16,
-                                          color: isSelected
-                                              ? ColorTokens.champagne
-                                              : ColorTokens.textTertiary,
-                                        ),
-                                        if (isSelected) ...[
-                                          const SizedBox(width: 7),
-                                          Text(
-                                            sound.label,
-                                            style: TextStyles.dmSans(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              height: 1.1,
-                                              color: ColorTokens.champagne,
+                                        Opacity(
+                                          opacity:
+                                              _opacityAnimation.value * 0.45,
+                                          child: Transform.scale(
+                                            scale: _scaleAnimation.value * 1.24,
+                                            child: Container(
+                                              width: 140,
+                                              height: 140,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                gradient: RadialGradient(
+                                                  colors: [
+                                                    ColorTokens.primaryAccent
+                                                        .withValues(
+                                                          alpha: 0.24,
+                                                        ),
+                                                    Colors.transparent,
+                                                  ],
+                                                ),
+                                              ),
                                             ),
                                           ),
-                                        ],
+                                        ),
+                                        Opacity(
+                                          opacity: _opacityAnimation.value,
+                                          child: Transform.scale(
+                                            scale: _scaleAnimation.value,
+                                            child: Container(
+                                              width: 112,
+                                              height: 112,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                gradient: RadialGradient(
+                                                  center: const Alignment(
+                                                    -0.2,
+                                                    -0.25,
+                                                  ),
+                                                  colors: [
+                                                    ColorTokens.champagne
+                                                        .withValues(
+                                                          alpha: 0.58,
+                                                        ),
+                                                    ColorTokens.primaryAccent
+                                                        .withValues(
+                                                          alpha: 0.28,
+                                                        ),
+                                                    ColorTokens.secondaryAccent
+                                                        .withValues(
+                                                          alpha: 0.08,
+                                                        ),
+                                                  ],
+                                                ),
+                                              ),
+                                              child: Center(
+                                                child: SvgPicture.asset(
+                                                  'assets/svg/brand_mark.svg',
+                                                  width: 40,
+                                                  height: 40,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ],
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AnimatedBuilder(
+                              animation: _breathingController,
+                              builder: (context, _) {
+                                return Text(
+                                  _getBreathingPhase(),
+                                  style: TextStyles.dmSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 2.2,
+                                    tabular: true,
+                                    color: ColorTokens.champagne.withValues(
+                                      alpha: 0.85,
                                     ),
                                   ),
                                 );
                               },
                             ),
+                            const SizedBox(width: 10),
+                            Semantics(
+                              button: true,
+                              toggled: hapticsOn,
+                              label: 'Breathing haptic guidance',
+                              child: GestureDetector(
+                                onTap: () async {
+                                  HapticFeedback.selectionClick();
+                                  await ref
+                                      .read(preferencesRepositoryProvider)
+                                      .setBreathingHapticsEnabled(!hapticsOn);
+                                  ref
+                                      .read(
+                                        preferencesRevisionProvider.notifier,
+                                      )
+                                      .bump();
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: hapticsOn
+                                        ? ColorTokens.primaryAccent.withValues(
+                                            alpha: 0.14,
+                                          )
+                                        : ColorTokens.surfaceSubtle,
+                                  ),
+                                  child: Icon(
+                                    Icons.vibration_outlined,
+                                    size: 14,
+                                    color: hapticsOn
+                                        ? ColorTokens.champagne
+                                        : ColorTokens.textTertiary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+                        // Multi-layer soundscape mixer + volume + sleep timer
+                        TonalSurface(
+                          color: ColorTokens.surfaceSubtle,
+                          radius: 24,
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            children: [
+                              const EyebrowLabel(
+                                'Blend Soundscapes',
+                                padding: EdgeInsets.only(bottom: 12),
+                              ),
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: AmbientSound.values.map((sound) {
+                                  final isOn = activeSounds.contains(sound);
+                                  return GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () => _toggleSound(sound),
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 260,
+                                      ),
+                                      curve: Curves.easeInOutCubic,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 9,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isOn
+                                            ? ColorTokens.primaryAccent
+                                                  .withValues(alpha: 0.16)
+                                            : ColorTokens.surface,
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SvgPicture.asset(
+                                            sound.iconPath,
+                                            width: 16,
+                                            height: 16,
+                                            colorFilter: ColorFilter.mode(
+                                              isOn
+                                                  ? ColorTokens.champagne
+                                                  : ColorTokens.textTertiary,
+                                              BlendMode.srcIn,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Text(
+                                            sound.label,
+                                            style: TextStyles.dmSans(
+                                              fontSize: 12,
+                                              fontWeight: isOn
+                                                  ? FontWeight.w600
+                                                  : FontWeight.w400,
+                                              height: 1.1,
+                                              color: isOn
+                                                  ? ColorTokens.champagne
+                                                  : ColorTokens.textSecondary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                              if (activeSounds.isNotEmpty) ...[
+                                const SizedBox(height: 14),
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.volume_down_outlined,
+                                      size: 16,
+                                      color: ColorTokens.textTertiary,
+                                    ),
+                                    Expanded(
+                                      child: Slider(
+                                        value: _soundService.masterVolume,
+                                        min: 0.0,
+                                        max: 1.0,
+                                        onChanged: (val) async {
+                                          await _soundService.setMasterVolume(
+                                            val,
+                                          );
+                                          if (mounted) setState(() {});
+                                        },
+                                      ),
+                                    ),
+                                    Text(
+                                      '${(_soundService.masterVolume * 100).round()}%',
+                                      style: TextStyles.dmSans(
+                                        fontSize: 11,
+                                        tabular: true,
+                                        color: ColorTokens.textTertiary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Text(
+                                      timerLeft > 0
+                                          ? 'FADE IN ${_formatRemaining(timerLeft)}'
+                                          : 'SLEEP TIMER',
+                                      style: TextStyles.dmSans(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 1.3,
+                                        tabular: true,
+                                        color: timerLeft > 0
+                                            ? ColorTokens.primaryAccent
+                                            : ColorTokens.textTertiary,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Wrap(
+                                      spacing: 4,
+                                      children: _timerChoices.map((mins) {
+                                        final selected =
+                                            _soundService.timerMinutes == mins;
+                                        return GestureDetector(
+                                          onTap: () {
+                                            HapticFeedback.selectionClick();
+                                            _soundService.setSleepTimerMinutes(
+                                              mins,
+                                            );
+                                            setState(() {});
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: selected
+                                                  ? ColorTokens.primaryAccent
+                                                  : ColorTokens.surface,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                            ),
+                                            child: Text(
+                                              mins == 0 ? 'Off' : '${mins}m',
+                                              style: TextStyles.dmSans(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w600,
+                                                tabular: true,
+                                                height: 1.2,
+                                                color: selected
+                                                    ? ColorTokens.background
+                                                    : ColorTokens.textSecondary,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         const Spacer(),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 20),
                         SizedBox(
                           width: double.infinity,
                           height: 54,
@@ -462,7 +689,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                         const SizedBox(height: 8),
                         TextButton(
                           onPressed: () async {
-                            await _soundService.stop();
+                            await _soundService.stopAll();
                             await ref
                                 .read(sunsetEngineProvider.notifier)
                                 .skipTonight();

@@ -104,12 +104,12 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0x990C0C12),
-                  Color(0x400C0C12),
-                  Color(0x100C0C12),
-                  Color(0xCC0B0B10),
+                  Color(0xB30C0C12),
+                  Color(0x660C0C12),
+                  Color(0x1A0C0C12),
+                  Color(0xD90B0B10),
                 ],
-                stops: [0.0, 0.35, 0.62, 1.0],
+                stops: [0.0, 0.44, 0.72, 1.0],
               ),
             ),
           ),
@@ -213,42 +213,6 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                             ),
                             const Spacer(),
                             const SizedBox(height: 28),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  width: 20,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: ColorTokens.primaryAccent,
-                                    borderRadius: BorderRadius.circular(2),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  width: 4,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: ColorTokens.textPrimary.withValues(
-                                      alpha: 0.25,
-                                    ),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  width: 4,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: ColorTokens.textPrimary.withValues(
-                                      alpha: 0.25,
-                                    ),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
                             SizedBox(
                               height: 56,
                               child: ElevatedButton(

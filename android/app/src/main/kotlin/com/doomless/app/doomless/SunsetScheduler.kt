@@ -12,11 +12,11 @@ import android.os.Build
 import android.util.Log
 import java.util.Calendar
 import kotlin.math.exp
+import kotlin.math.max
 
 /**
- * Battery-efficient sunset curve calculator and AlarmManager scheduler.
- *
- * Replaces the legacy 2-second foreground polling Dart isolate.
+ * Single source of truth on Android for curve math, weekend bedtimes,
+ * exempt packages, AlarmManager wakeups, Quick Settings tile, and home widget.
  */
 object SunsetScheduler {
     private const val TAG = "SunsetScheduler"
@@ -25,6 +25,8 @@ object SunsetScheduler {
     const val ACTION_SUNSET_START = "com.doomless.app.doomless.ACTION_SUNSET_START"
     const val ACTION_SUNSET_END = "com.doomless.app.doomless.ACTION_SUNSET_END"
     const val ACTION_SUNSET_REMINDER = "com.doomless.app.doomless.ACTION_SUNSET_REMINDER"
+    const val ACTION_PAUSE_TONIGHT = "com.doomless.app.doomless.ACTION_PAUSE_TONIGHT"
+    const val ACTION_TOGGLE_SUNSET = "com.doomless.app.doomless.ACTION_TOGGLE_SUNSET"
 
     private const val REQ_START = 2001
     private const val REQ_END = 2002
@@ -43,7 +45,10 @@ object SunsetScheduler {
     data class Snapshot(
         val progress: Double,
         val isManual: Boolean,
-        val isWithinWindow: Boolean
+        val isWithinWindow: Boolean,
+        val isSkipped: Boolean,
+        val bedtimeHour: Int?,
+        val bedtimeMinute: Int?
     )
 
     fun getPrefs(context: Context): SharedPreferences =
@@ -58,19 +63,53 @@ object SunsetScheduler {
     fun readBool(prefs: SharedPreferences, key: String, default: Boolean): Boolean =
         (prefs.all[key] as? Boolean) ?: default
 
-    fun calculateSigmoidProgress(elapsedMinutes: Double, totalDurationMinutes: Int): Double {
+    fun readExemptPackages(prefs: SharedPreferences): Set<String> {
+        val csv = prefs.getString("flutter.exemptPackagesCsv", "") ?: ""
+        return csv.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+
+    private fun curveParams(presetId: String?): Pair<Double, Double> {
+        return when (presetId) {
+            "gentle" -> 8.0 to 0.62
+            "early_soften" -> 8.0 to 0.36
+            else -> 9.0 to 0.50 // balanced
+        }
+    }
+
+    fun calculateSigmoidProgress(
+        elapsedMinutes: Double,
+        totalDurationMinutes: Int,
+        presetId: String? = "balanced"
+    ): Double {
         if (elapsedMinutes <= 0.0) return 0.0
         if (totalDurationMinutes <= 0 || elapsedMinutes >= totalDurationMinutes) return 1.0
 
         val duration = totalDurationMinutes.toDouble()
-        val k = 9.0 / duration
-        val t0 = duration / 2.0
+        val (steepnessFactor, midpointRatio) = curveParams(presetId)
+        val k = steepnessFactor / duration
+        val t0 = duration * midpointRatio
 
         fun s(t: Double): Double = 1.0 / (1.0 + exp(-k * (t - t0)))
         val s0 = s(0.0)
         val sT = s(duration)
         val st = s(elapsedMinutes)
         return ((st - s0) / (sT - s0)).coerceIn(0.0, 1.0)
+    }
+
+    private fun isWeekendNight(cal: Calendar): Boolean {
+        val day = cal.get(Calendar.DAY_OF_WEEK)
+        return day == Calendar.FRIDAY || day == Calendar.SATURDAY
+    }
+
+    private fun effectiveBedtime(prefs: SharedPreferences, cal: Calendar): Pair<Int, Int>? {
+        if (readBool(prefs, "flutter.isWeekendScheduleEnabled", false) && isWeekendNight(cal)) {
+            val wh = readInt(prefs, "flutter.weekendBedtimeHour")
+            val wm = readInt(prefs, "flutter.weekendBedtimeMinute")
+            if (wh != null && wm != null) return wh to wm
+        }
+        val h = readInt(prefs, "flutter.bedtimeHour") ?: return null
+        val m = readInt(prefs, "flutter.bedtimeMinute") ?: return null
+        return h to m
     }
 
     private fun minutesUntilBedtime(nowMinutes: Double, targetMinutes: Double): Double {
@@ -84,6 +123,9 @@ object SunsetScheduler {
     }
 
     fun computeSnapshot(prefs: SharedPreferences, nowMs: Long = System.currentTimeMillis()): Snapshot {
+        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
+        val bedtime = effectiveBedtime(prefs, cal)
+        val presetId = prefs.getString("flutter.curvePreset", "balanced")
         val durationMinutes = (readInt(prefs, "flutter.sunsetDurationMinutes")
             ?: DEFAULT_DURATION_MINUTES)
             .coerceIn(MIN_DURATION_MINUTES, MAX_DURATION_MINUTES)
@@ -95,50 +137,108 @@ object SunsetScheduler {
             val progress = when {
                 elapsedMinutes <= 0.0 -> 0.0
                 elapsedMinutes >= durationMinutes -> 1.0
-                else -> calculateSigmoidProgress(elapsedMinutes, durationMinutes)
+                else -> calculateSigmoidProgress(elapsedMinutes, durationMinutes, presetId)
             }
-            return Snapshot(progress = progress, isManual = true, isWithinWindow = true)
+            return Snapshot(
+                progress = progress,
+                isManual = true,
+                isWithinWindow = true,
+                isSkipped = false,
+                bedtimeHour = bedtime?.first,
+                bedtimeMinute = bedtime?.second
+            )
         }
 
         val isAutoEnabled = readBool(prefs, "flutter.isAutoSunsetEnabled", true)
         if (!isAutoEnabled) {
-            return Snapshot(progress = 0.0, isManual = false, isWithinWindow = false)
+            return Snapshot(0.0, false, false, false, bedtime?.first, bedtime?.second)
         }
 
         val skippedUntilMs = readLong(prefs, "flutter.skippedUntilMs")
         if (skippedUntilMs != null && nowMs < skippedUntilMs) {
-            return Snapshot(progress = 0.0, isManual = false, isWithinWindow = false)
+            return Snapshot(0.0, false, false, true, bedtime?.first, bedtime?.second)
         }
 
-        val hour = readInt(prefs, "flutter.bedtimeHour") ?: return Snapshot(0.0, false, false)
-        val minute = readInt(prefs, "flutter.bedtimeMinute") ?: return Snapshot(0.0, false, false)
+        if (bedtime == null) {
+            return Snapshot(0.0, false, false, false, null, null)
+        }
 
-        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
         val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60.0 +
             cal.get(Calendar.MINUTE) +
             cal.get(Calendar.SECOND) / 60.0
-        val targetMinutes = hour * 60.0 + minute
+        val targetMinutes = bedtime.first * 60.0 + bedtime.second
         val diffMinutes = minutesUntilBedtime(nowMinutes, targetMinutes)
 
         return when {
             diffMinutes <= 0.0 && diffMinutes > -POST_BEDTIME_HOLD_MINUTES -> {
-                Snapshot(progress = 1.0, isManual = false, isWithinWindow = true)
+                Snapshot(1.0, false, true, false, bedtime.first, bedtime.second)
             }
             diffMinutes > durationMinutes || diffMinutes <= -POST_BEDTIME_HOLD_MINUTES -> {
-                Snapshot(progress = 0.0, isManual = false, isWithinWindow = false)
+                Snapshot(0.0, false, false, false, bedtime.first, bedtime.second)
             }
             else -> {
                 val elapsed = durationMinutes - diffMinutes
-                Snapshot(
-                    progress = calculateSigmoidProgress(elapsed, durationMinutes),
-                    isManual = false,
-                    isWithinWindow = true
-                )
+                val progress = calculateSigmoidProgress(elapsed, durationMinutes, presetId)
+                Snapshot(progress, false, true, false, bedtime.first, bedtime.second)
             }
         }
     }
 
-    /** Computes the next wall-clock occurrence of [hour]:[minute] offset by [offsetMinutes]. */
+    fun startManualSunset(context: Context) {
+        val prefs = getPrefs(context)
+        val nowMs = System.currentTimeMillis()
+        prefs.edit()
+            .remove("flutter.skippedUntilMs")
+            .putBoolean("flutter.isManualSunsetActive", true)
+            .putLong("flutter.manualSunsetStartTime", nowMs)
+            .putLong("flutter.activeSessionStartMs", nowMs)
+            .apply()
+        SunsetAccessibilityService.instance?.syncFromSchedule()
+        scheduleAll(context)
+        notifySurfaces(context)
+    }
+
+    fun pauseTonight(context: Context) {
+        val prefs = getPrefs(context)
+        val nowMs = System.currentTimeMillis()
+        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
+        val bedtime = effectiveBedtime(prefs, cal)
+
+        val editor = prefs.edit()
+            .putBoolean("flutter.isManualSunsetActive", false)
+            .remove("flutter.manualSunsetStartTime")
+            .remove("flutter.activeSessionStartMs")
+            .putString("flutter.sunset_intensity", "0.0")
+
+        if (bedtime != null) {
+            val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60.0 +
+                cal.get(Calendar.MINUTE) +
+                cal.get(Calendar.SECOND) / 60.0
+            val diffMinutes = minutesUntilBedtime(nowMinutes, bedtime.first * 60.0 + bedtime.second)
+            val endOffsetMs = max(0L, ((diffMinutes + POST_BEDTIME_HOLD_MINUTES) * 60_000.0).toLong())
+            editor.putLong("flutter.skippedUntilMs", nowMs + endOffsetMs)
+        }
+        editor.apply()
+
+        SunsetAccessibilityService.instance?.syncFromSchedule()
+        scheduleAll(context)
+        notifySurfaces(context)
+    }
+
+    fun toggleSunset(context: Context) {
+        val snapshot = computeSnapshot(getPrefs(context))
+        if (snapshot.progress > 0.0 || snapshot.isManual) {
+            pauseTonight(context)
+        } else {
+            startManualSunset(context)
+        }
+    }
+
+    fun notifySurfaces(context: Context) {
+        SunsetWidgetProvider.updateAll(context)
+        SunsetTileService.requestRefresh(context)
+    }
+
     private fun nextOccurrenceMs(hour: Int, minute: Int, offsetMinutes: Int, nowMs: Long): Long {
         val cal = Calendar.getInstance().apply {
             timeInMillis = nowMs
@@ -170,11 +270,16 @@ object SunsetScheduler {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val prefs = getPrefs(context)
         val nowMs = System.currentTimeMillis()
+        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
 
         cancelAll(context)
 
-        val hour = readInt(prefs, "flutter.bedtimeHour") ?: return
-        val minute = readInt(prefs, "flutter.bedtimeMinute") ?: return
+        val bedtime = effectiveBedtime(prefs, cal)
+        if (bedtime == null) {
+            notifySurfaces(context)
+            return
+        }
+        val (hour, minute) = bedtime
         val duration = (readInt(prefs, "flutter.sunsetDurationMinutes")
             ?: DEFAULT_DURATION_MINUTES)
             .coerceIn(MIN_DURATION_MINUTES, MAX_DURATION_MINUTES)
@@ -183,6 +288,7 @@ object SunsetScheduler {
 
         if (!isAutoEnabled) {
             Log.d(TAG, "Auto-sunset disabled; alarms cleared")
+            notifySurfaces(context)
             return
         }
 
@@ -212,10 +318,9 @@ object SunsetScheduler {
                 reminderAtMs,
                 pendingIntentFor(context, ACTION_SUNSET_REMINDER, REQ_REMINDER)
             )
-            Log.d(TAG, "Scheduled reminder=$reminderAtMs start=$startAtMs end=$endAtMs")
-        } else {
-            Log.d(TAG, "Scheduled start=$startAtMs end=$endAtMs (reminder off)")
         }
+
+        notifySurfaces(context)
     }
 
     fun cancelAll(context: Context) {
@@ -281,4 +386,3 @@ object SunsetScheduler {
         }
     }
 }
-

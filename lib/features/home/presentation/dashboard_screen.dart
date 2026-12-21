@@ -17,6 +17,7 @@ import 'views/rhythm_view.dart';
 import 'widgets/accessibility_sheet.dart';
 import 'widgets/circadian_arc_card.dart';
 import 'widgets/floating_dock.dart';
+import 'widgets/science_sheet.dart';
 
 /// Main circadian dashboard hosting Tonight, Rhythm, and Settings views.
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -36,6 +37,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   bool _isPreviewActive = false;
   int _previewSecondsLeft = 30;
   Timer? _previewTimer;
+  bool _isScrubbing = false;
+  double _scrubValue = 0.0;
 
   @override
   void initState() {
@@ -475,8 +478,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 phaseTitle: _getPhaseTitle(intensity, isSkipped),
                 phaseSubtitle: _getPhaseSubtitle(intensity, isSkipped),
                 mindfulPrompt: mindfulPrompt,
+                onTap: () => showLiveScienceSheet(context),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 10),
+              Center(
+                child: Text(
+                  'Tap dial to inspect live parameters',
+                  style: TextStyles.dmSans(
+                    fontSize: 11,
+                    color: ColorTokens.textTertiary,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
               TonalSurface(
                 radius: 22,
                 child: InkWell(
@@ -609,7 +624,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       ),
                     ),
                   ),
-                  if (intensity <= 0 && !_isPreviewActive) ...[
+                  if (intensity <= 0 && !_isPreviewActive && !_isScrubbing) ...[
                     const SizedBox(width: 10),
                     SizedBox(
                       height: 54,
@@ -647,6 +662,76 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   ],
                 ],
               ),
+              if (!_isPreviewActive) ...[
+                const SizedBox(height: 14),
+                TonalSurface(
+                  color: ColorTokens.surfaceSubtle,
+                  radius: 20,
+                  padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const EyebrowLabel(
+                            'Live Curve Scrubber',
+                            padding: EdgeInsets.zero,
+                          ),
+                          const Spacer(),
+                          if (_isScrubbing)
+                            GestureDetector(
+                              onTap: () async {
+                                setState(() {
+                                  _isScrubbing = false;
+                                  _scrubValue = 0.0;
+                                });
+                                await ref
+                                    .read(sunsetEngineProvider.notifier)
+                                    .stopPreview();
+                              },
+                              child: Text(
+                                'Done',
+                                style: TextStyles.dmSans(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: ColorTokens.primaryAccent,
+                                ),
+                              ),
+                            )
+                          else
+                            Text(
+                              'Drag to preview',
+                              style: TextStyles.dmSans(
+                                fontSize: 11,
+                                color: ColorTokens.textTertiary,
+                              ),
+                            ),
+                        ],
+                      ),
+                      Slider(
+                        value: _isScrubbing ? _scrubValue : intensity,
+                        min: 0.0,
+                        max: 1.0,
+                        onChangeStart: (v) {
+                          if (!_hasAccessibilityPermission) return;
+                          setState(() {
+                            _isScrubbing = true;
+                            _scrubValue = v;
+                          });
+                        },
+                        onChanged: (v) {
+                          setState(() {
+                            _isScrubbing = true;
+                            _scrubValue = v;
+                          });
+                          ref
+                              .read(sunsetEngineProvider.notifier)
+                              .setPreviewProgress(v);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         );

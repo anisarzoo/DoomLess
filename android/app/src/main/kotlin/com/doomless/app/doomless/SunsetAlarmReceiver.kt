@@ -6,7 +6,8 @@ import android.content.Intent
 import android.util.Log
 
 /**
- * Receives scheduled AlarmManager triggers for sunset start, end, and advance reminders.
+ * Receives scheduled AlarmManager triggers, notification "Pause Tonight" actions,
+ * and home-screen widget toggle actions.
  */
 class SunsetAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -21,7 +22,12 @@ class SunsetAlarmReceiver : BroadcastReceiver() {
                 SunsetAccessibilityService.instance?.syncFromSchedule()
                 SunsetScheduler.scheduleAll(context)
             }
+            SunsetScheduler.ACTION_PAUSE_TONIGHT -> {
+                SunsetScheduler.pauseTonight(context)
+            }
+            SunsetScheduler.ACTION_TOGGLE_SUNSET -> {
+                SunsetScheduler.toggleSunset(context)
+            }
         }
     }
 }
-

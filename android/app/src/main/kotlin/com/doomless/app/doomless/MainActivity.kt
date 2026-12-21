@@ -2,9 +2,12 @@ package com.doomless.app.doomless
 
 import android.Manifest
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
@@ -51,6 +54,29 @@ class MainActivity : FlutterActivity() {
                     "cancelAlarms" -> {
                         SunsetScheduler.cancelAll(this)
                         SunsetAccessibilityService.instance?.setSunsetIntensity(0.0, isPreview = false)
+                        SunsetScheduler.notifySurfaces(this)
+                        result.success(true)
+                    }
+                    "isIgnoringBatteryOptimizations" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                        result.success(pm.isIgnoringBatteryOptimizations(packageName))
+                    }
+                    "openBatterySettings" -> {
+                        openBatteryOptimizationSettings()
+                        result.success(true)
+                    }
+                    "getLaunchableApps" -> {
+                        result.success(queryLaunchableApps())
+                    }
+                    "shareText" -> {
+                        val text = call.argument<String>("text") ?: ""
+                        val subject = call.argument<String>("subject") ?: "DoomLess Export"
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_SUBJECT, subject)
+                            putExtra(Intent.EXTRA_TEXT, text)
+                        }
+                        startActivity(Intent.createChooser(intent, subject))
                         result.success(true)
                     }
                     "isNotificationPermissionGranted" -> {
@@ -95,6 +121,48 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun openBatteryOptimizationSettings() {
+        try {
+            // Play-Store-safe intent (no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission needed).
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+                startActivity(intent)
+            } catch (_: Exception) {
+                Toast.makeText(
+                    this,
+                    "Open Settings -> Apps -> DoomLess -> Battery -> Unrestricted",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun queryLaunchableApps(): List<Map<String, String>> {
+        val intent = Intent(Intent.ACTION_MAIN, null).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val pm = packageManager
+        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(intent, 0)
+        }
+        return resolved
+            .mapNotNull { info ->
+                val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                if (pkg == packageName) return@mapNotNull null
+                val label = info.loadLabel(pm).toString()
+                mapOf("packageName" to pkg, "label" to label)
+            }
+            .distinctBy { it["packageName"] }
+            .sortedBy { it["label"]?.lowercase() }
+    }
+
     private fun isNotificationsGranted(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
@@ -107,15 +175,20 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun isDoomLessAccessibilityEnabled(): Boolean {
-        val expectedComponent = ComponentName(this, SunsetAccessibilityService::class.java)
-            .flattenToString()
+        if (SunsetAccessibilityService.instance != null) return true
+        val component = ComponentName(this, SunsetAccessibilityService::class.java)
+        val expectedFull = component.flattenToString()
+        val expectedShort = component.flattenToShortString()
         val enabledServices = Settings.Secure.getString(
             contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ) ?: return false
         return enabledServices
             .split(':')
-            .any { it.equals(expectedComponent, ignoreCase = true) }
+            .any {
+                it.equals(expectedFull, ignoreCase = true) ||
+                    it.equals(expectedShort, ignoreCase = true)
+            }
     }
 
     override fun onRequestPermissionsResult(

@@ -63,7 +63,6 @@ class SunsetEngine extends _$SunsetEngine {
     final prefs = ref.read(preferencesRepositoryProvider);
     final intensity = sunsetState.progress;
 
-    // Smoothly apply in-app time dilation (1.0x -> 2.5x) only when Interaction Layer is enabled.
     if (prefs.isInteractionModuleEnabled && intensity > 0.0) {
       timeDilation = SunsetMath.interactionAnimationDuration(intensity);
     } else {
@@ -81,6 +80,7 @@ class SunsetEngine extends _$SunsetEngine {
     final prefs = ref.read(preferencesRepositoryProvider);
     final now = nowOverride ?? DateTime.now();
     final durationMinutes = prefs.sunsetDurationMinutes;
+    final preset = prefs.curvePreset;
 
     if (prefs.isManualSunsetActive) {
       final startTime = prefs.getManualSunsetStartTime();
@@ -91,6 +91,7 @@ class SunsetEngine extends _$SunsetEngine {
         final progress = SunsetMath.calculateSigmoidProgress(
           elapsedMinutes,
           durationMinutes,
+          preset: preset,
         );
         return SunsetState.fromProgress(progress);
       }
@@ -100,7 +101,7 @@ class SunsetEngine extends _$SunsetEngine {
       return const SunsetIdle();
     }
 
-    final bedtime = prefs.getBedtime();
+    final bedtime = prefs.getEffectiveBedtime(now);
     if (bedtime == null) {
       return const SunsetIdle();
     }
@@ -112,12 +113,13 @@ class SunsetEngine extends _$SunsetEngine {
       nowMinutes: nowMinutes,
       targetMinutes: targetMinutes,
       sunsetDurationMinutes: durationMinutes,
+      preset: preset,
     );
 
     return SunsetState.fromProgress(progress);
   }
 
-  /// Drives an interactive preview without altering the saved schedule.
+  /// Drives an interactive preview scrubber without altering the saved schedule.
   void setPreviewProgress(double progress) {
     _isPreviewMode = true;
     final next = SunsetState.fromProgress(progress);
@@ -151,18 +153,18 @@ class SunsetEngine extends _$SunsetEngine {
     _startTimer();
   }
 
-  /// Stops an active sunset for tonight (both manual and scheduled auto-sunset)
-  /// without deleting the user's nightly bedtime target.
+  /// Stops an active sunset for tonight without deleting the saved bedtime.
   Future<void> skipTonight() async {
     _isPreviewMode = false;
     final prefs = ref.read(preferencesRepositoryProvider);
     await prefs.stopManualSunset();
     await prefs.clearActiveSessionStart();
 
-    final bedtime = prefs.getBedtime();
+    final now = DateTime.now();
+    final bedtime = prefs.getEffectiveBedtime(now);
     if (bedtime != null) {
       final windowEnd = SunsetMath.currentWindowEnd(
-        now: DateTime.now(),
+        now: now,
         bedtimeHour: bedtime.hour,
         bedtimeMinute: bedtime.minute,
       );
@@ -180,7 +182,7 @@ class SunsetEngine extends _$SunsetEngine {
     ref.read(preferencesRevisionProvider.notifier).bump();
   }
 
-  /// Re-evaluates schedule after bedtime/duration/toggle changes and syncs native alarms.
+  /// Re-evaluates schedule after preference changes and syncs native alarms/widget.
   Future<void> refreshSchedule() async {
     if (_isPreviewMode) return;
     final next = _calculateProgress();

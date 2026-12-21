@@ -1,6 +1,6 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/theme/dusk_canvas.dart';
 import 'package:doomless/core/theme/editorial_widgets.dart';
@@ -9,7 +9,7 @@ import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 import 'permissions_screen.dart';
 
-/// Editorial onboarding bedtime wheel picker with bespoke crescent moon art.
+/// Editorial onboarding bedtime picker with live dynamic sigmoid curve preview.
 class BedtimePickerScreen extends ConsumerStatefulWidget {
   const BedtimePickerScreen({super.key});
 
@@ -53,10 +53,8 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
     return TimeOfDay(hour: hour24, minute: _selectedMinute);
   }
 
-  String _formatWindDownStartTime(int durationMinutes) {
-    final tod = _currentTimeOfDay;
-    final totalMinutes = tod.hour * 60 + tod.minute - durationMinutes;
-    final normalizedMinutes = (totalMinutes + 1440) % 1440;
+  String _formatTime(int totalMinutesRaw) {
+    final normalizedMinutes = (totalMinutesRaw + 1440) % 1440;
     final h = normalizedMinutes ~/ 60;
     final m = normalizedMinutes % 60;
     final period = h >= 12 ? 'PM' : 'AM';
@@ -70,6 +68,10 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
     final durationMinutes = ref
         .watch(preferencesRepositoryProvider)
         .sunsetDurationMinutes;
+    final tod = _currentTimeOfDay;
+    final bedtimeTotal = tod.hour * 60 + tod.minute;
+    final startLabel = _formatTime(bedtimeTotal - durationMinutes);
+    final bedtimeLabel = _formatTime(bedtimeTotal);
 
     return Scaffold(
       backgroundColor: ColorTokens.background,
@@ -85,12 +87,37 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
                   child: IntrinsicHeight(
                     child: Column(
                       children: [
+                        // Clean top navigation + minimal step progress hairline
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                          padding: const EdgeInsets.fromLTRB(20, 12, 24, 0),
                           child: Row(
                             children: [
                               BackCircleButton(
                                 onTap: () => Navigator.of(context).pop(),
+                              ),
+                              const Spacer(),
+                              SizedBox(
+                                width: 64,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(2),
+                                  child: LinearProgressIndicator(
+                                    value: 0.5,
+                                    minHeight: 3,
+                                    backgroundColor: ColorTokens.textPrimary
+                                        .withValues(alpha: 0.1),
+                                    color: ColorTokens.primaryAccent,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                '1 / 2',
+                                style: TextStyles.dmSans(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  tabular: true,
+                                  color: ColorTokens.textTertiary,
+                                ),
                               ),
                             ],
                           ),
@@ -101,36 +128,121 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Center(
-                                  child: SvgPicture.asset(
-                                    'assets/svg/bedtime_moon.svg',
-                                    width: 118,
-                                    height: 118,
-                                  ),
+                                const SizedBox(height: 36),
+                                const EyebrowLabel(
+                                  'Nightly Rhythm',
+                                  padding: EdgeInsets.only(bottom: 10),
                                 ),
-                                const SizedBox(height: 8),
                                 Text(
                                   'When do you want\nto sleep?',
                                   style: TextStyles.fraunces(
-                                    fontSize: 32,
+                                    fontSize: 34,
                                     fontWeight: FontWeight.w300,
-                                    letterSpacing: -0.7,
-                                    height: 1.18,
+                                    letterSpacing: -0.8,
+                                    height: 1.15,
                                     color: ColorTokens.champagne,
                                   ),
-                                  textAlign: TextAlign.center,
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  'We will begin softening your phone $durationMinutes minutes before this time.',
+                                  'We will begin softening your phone $durationMinutes minutes before bedtime along a gentle curve.',
                                   style: TextStyles.dmSans(
                                     fontSize: 15,
                                     color: ColorTokens.textSecondary,
                                     height: 1.5,
                                   ),
-                                  textAlign: TextAlign.center,
                                 ),
-                                const Spacer(),
+                                const SizedBox(height: 30),
+                                // Dynamic sunset curve visualization (replaces clip-art moon)
+                                TonalSurface(
+                                  color: ColorTokens.surfaceSubtle,
+                                  radius: 24,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    20,
+                                    20,
+                                    16,
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      SizedBox(
+                                        height: 68,
+                                        width: double.infinity,
+                                        child: CustomPaint(
+                                          painter: _SunsetCurvePreviewPainter(),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'SOFTENS AT',
+                                                style: TextStyles.dmSans(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w600,
+                                                  letterSpacing: 1.4,
+                                                  color:
+                                                      ColorTokens.textTertiary,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                startLabel,
+                                                style: TextStyles.dmSans(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                  color:
+                                                      ColorTokens.primaryAccent,
+                                                  tabular: true,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          Text(
+                                            '${durationMinutes}m fade',
+                                            style: TextStyles.dmSans(
+                                              fontSize: 11,
+                                              color: ColorTokens.textTertiary,
+                                              tabular: true,
+                                            ),
+                                          ),
+                                          Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                'BEDTIME',
+                                                style: TextStyles.dmSans(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.w600,
+                                                  letterSpacing: 1.4,
+                                                  color:
+                                                      ColorTokens.textTertiary,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                bedtimeLabel,
+                                                style: TextStyles.dmSans(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: ColorTokens.champagne,
+                                                  tabular: true,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
                                 const SizedBox(height: 20),
                                 TonalSurface(
                                   radius: 28,
@@ -138,7 +250,7 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
                                     vertical: 8,
                                   ),
                                   child: SizedBox(
-                                    height: 224,
+                                    height: 220,
                                     child: ShaderMask(
                                       shaderCallback: (bounds) =>
                                           const LinearGradient(
@@ -324,25 +436,12 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 20),
-                                Center(
-                                  child: Text(
-                                    'Wind-down starts at ${_formatWindDownStartTime(durationMinutes)}',
-                                    style: TextStyles.dmSans(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                      color: ColorTokens.primaryAccent,
-                                      tabular: true,
-                                    ),
-                                  ),
-                                ),
                                 const Spacer(),
                                 const SizedBox(height: 24),
                                 SizedBox(
                                   height: 56,
                                   child: ElevatedButton(
                                     onPressed: () async {
-                                      final tod = _currentTimeOfDay;
                                       await ref
                                           .read(preferencesRepositoryProvider)
                                           .setBedtime(tod.hour, tod.minute);
@@ -406,4 +505,101 @@ class _BedtimePickerScreenState extends ConsumerState<BedtimePickerScreen> {
       ),
     );
   }
+}
+
+/// Minimalist sigmoid sunset curve preview painter (daylight -> twilight rest).
+class _SunsetCurvePreviewPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path();
+    final fillPath = Path();
+    const steps = 60;
+    const topY = 10.0;
+    final bottomY = size.height - 6.0;
+
+    for (int i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final x = t * size.width;
+      // Normalized descending sigmoid (bright left -> dim right)
+      final raw = 1.0 / (1.0 + math.exp(9.0 * (t - 0.5)));
+      final y = bottomY - raw * (bottomY - topY);
+      if (i == 0) {
+        path.moveTo(x, y);
+        fillPath.moveTo(x, bottomY);
+        fillPath.lineTo(x, y);
+      } else {
+        path.lineTo(x, y);
+        fillPath.lineTo(x, y);
+      }
+    }
+    fillPath.lineTo(size.width, bottomY);
+    fillPath.close();
+
+    // Subtle baseline
+    canvas.drawLine(
+      Offset(0, bottomY),
+      Offset(size.width, bottomY),
+      Paint()
+        ..color = ColorTokens.textPrimary.withValues(alpha: 0.08)
+        ..strokeWidth = 0.8,
+    );
+
+    // Warm atmospheric area wash under curve
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            ColorTokens.champagne.withValues(alpha: 0.16),
+            ColorTokens.primaryAccent.withValues(alpha: 0.12),
+            ColorTokens.secondaryAccent.withValues(alpha: 0.06),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+
+    // Crisp luminous curve stroke
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [
+            ColorTokens.champagne,
+            ColorTokens.primaryAccent,
+            ColorTokens.secondaryAccent,
+          ],
+        ).createShader(Offset.zero & size)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Start daylight dot + End bedtime glow dot
+    final startRaw = 1.0 / (1.0 + math.exp(-4.5));
+    final startY = bottomY - startRaw * (bottomY - topY);
+    canvas.drawCircle(
+      Offset(4, startY),
+      3.5,
+      Paint()..color = ColorTokens.champagne,
+    );
+
+    final endRaw = 1.0 / (1.0 + math.exp(4.5));
+    final endY = bottomY - endRaw * (bottomY - topY);
+    canvas.drawCircle(
+      Offset(size.width - 4, endY),
+      8,
+      Paint()
+        ..color = ColorTokens.secondaryAccent.withValues(alpha: 0.25)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    canvas.drawCircle(
+      Offset(size.width - 4, endY),
+      4,
+      Paint()..color = ColorTokens.secondaryAccent,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -2,22 +2,22 @@
   <defs>
     <linearGradient id="sky" x1="50%" y1="0%" x2="50%" y2="100%">
       <stop offset="0%" stop-color="#0B0B11"/>
-      <stop offset="32%" stop-color="#12111C"/>
-      <stop offset="52%" stop-color="#1E1728"/>
-      <stop offset="65%" stop-color="#3A222D"/>
-      <stop offset="72%" stop-color="#61332D"/>
-      <stop offset="76%" stop-color="#18131E"/>
+      <stop offset="34%" stop-color="#12111C"/>
+      <stop offset="56%" stop-color="#1E1728"/>
+      <stop offset="68%" stop-color="#3A222D"/>
+      <stop offset="74%" stop-color="#5E312B"/>
+      <stop offset="78%" stop-color="#18131E"/>
       <stop offset="100%" stop-color="#0C0C12"/>
     </linearGradient>
-    <radialGradient id="sunHaloOuter" cx="50%" cy="66%" r="52%">
-      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.48"/>
-      <stop offset="32%" stop-color="#E8836B" stop-opacity="0.22"/>
-      <stop offset="66%" stop-color="#5D3750" stop-opacity="0.08"/>
+    <radialGradient id="sunHaloOuter" cx="50%" cy="70%" r="48%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.46"/>
+      <stop offset="34%" stop-color="#E8836B" stop-opacity="0.18"/>
+      <stop offset="70%" stop-color="#5D3750" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="#14111D" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="sunHaloInner" cx="50%" cy="65%" r="22%">
-      <stop offset="0%" stop-color="#FFF0D4" stop-opacity="0.72"/>
-      <stop offset="45%" stop-color="#F5A623" stop-opacity="0.26"/>
+    <radialGradient id="sunHaloInner" cx="50%" cy="69%" r="20%">
+      <stop offset="0%" stop-color="#FFF0D4" stop-opacity="0.68"/>
+      <stop offset="48%" stop-color="#F5A623" stop-opacity="0.22"/>
       <stop offset="100%" stop-color="#E8836B" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="sunDisk" x1="50%" y1="0%" x2="50%" y2="100%">
@@ -43,84 +43,65 @@
       <stop offset="100%" stop-color="#0B0B10"/>
     </linearGradient>
     <radialGradient id="waterRefl" cx="50%" cy="0%" r="72%">
-      <stop offset="0%" stop-color="#F5B242" stop-opacity="0.46"/>
-      <stop offset="38%" stop-color="#E8836B" stop-opacity="0.16"/>
+      <stop offset="0%" stop-color="#F5B242" stop-opacity="0.44"/>
+      <stop offset="38%" stop-color="#E8836B" stop-opacity="0.14"/>
       <stop offset="100%" stop-color="#16131E" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="orbitStroke" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FAF3E8" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#FAF3E8" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#FAF3E8" stop-opacity="0"/>
-    </linearGradient>
     <linearGradient id="shimmerLine" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#F5B242" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#F5C37A" stop-opacity="0.62"/>
+      <stop offset="50%" stop-color="#F5C37A" stop-opacity="0.58"/>
       <stop offset="100%" stop-color="#F5B242" stop-opacity="0"/>
     </linearGradient>
     <clipPath id="skyOnly">
-      <rect x="0" y="0" width="430" height="650"/>
+      <rect x="0" y="0" width="430" height="674"/>
     </clipPath>
   </defs>
 
   <rect width="430" height="932" fill="url(#sky)"/>
 
-  <!-- Feathered atmospheric glows -->
-  <rect x="0" y="340" width="430" height="440" fill="url(#sunHaloOuter)"/>
-  <circle cx="215" cy="616" r="118" fill="url(#sunHaloInner)"/>
+  <!-- Feathered atmospheric horizon glows (no duplicate moon) -->
+  <rect x="0" y="380" width="430" height="420" fill="url(#sunHaloOuter)"/>
+  <circle cx="215" cy="642" r="112" fill="url(#sunHaloInner)"/>
 
-  <!-- Architectural orbital dusk arcs -->
-  <g clip-path="url(#skyOnly)">
-    <circle cx="215" cy="640" r="148" fill="none" stroke="url(#orbitStroke)" stroke-width="0.9"/>
-    <circle cx="215" cy="640" r="218" fill="none" stroke="#FAF3E8" stroke-opacity="0.06" stroke-width="0.7" stroke-dasharray="2 8"/>
-  </g>
-
-  <!-- Minimal sparse starfield -->
+  <!-- Minimal distant starfield -->
   <g fill="#FAF3E8">
-    <circle cx="54" cy="96" r="1.1" opacity="0.55"/>
-    <circle cx="118" cy="142" r="0.8" opacity="0.35"/>
-    <circle cx="176" cy="72" r="0.9" opacity="0.45"/>
-    <circle cx="272" cy="112" r="1.2" opacity="0.6"/>
-    <circle cx="348" cy="86" r="0.9" opacity="0.4"/>
-    <circle cx="386" cy="164" r="1.0" opacity="0.45"/>
-    <circle cx="88" cy="218" r="0.8" opacity="0.3"/>
-    <circle cx="316" cy="224" r="0.9" opacity="0.32"/>
-    <circle cx="228" cy="184" r="0.7" opacity="0.28"/>
-    <circle cx="46" cy="296" r="0.75" opacity="0.25"/>
-    <circle cx="372" cy="282" r="0.7" opacity="0.22"/>
-    <circle cx="142" cy="264" r="0.65" opacity="0.2"/>
+    <circle cx="54" cy="96" r="1.0" opacity="0.48"/>
+    <circle cx="118" cy="142" r="0.8" opacity="0.32"/>
+    <circle cx="176" cy="72" r="0.9" opacity="0.4"/>
+    <circle cx="272" cy="112" r="1.1" opacity="0.52"/>
+    <circle cx="348" cy="86" r="0.9" opacity="0.38"/>
+    <circle cx="386" cy="164" r="0.9" opacity="0.4"/>
+    <circle cx="88" cy="224" r="0.8" opacity="0.26"/>
+    <circle cx="316" cy="232" r="0.8" opacity="0.28"/>
+    <circle cx="372" cy="296" r="0.7" opacity="0.2"/>
+    <circle cx="46" cy="306" r="0.7" opacity="0.2"/>
   </g>
 
-  <!-- Slender twilight crescent -->
-  <g opacity="0.58" transform="translate(334, 134)">
-    <path d="M 0 -10 A 10 10 0 1 0 9 5 A 8.2 8.2 0 1 1 0 -10 Z" fill="#F5E6CC"/>
-  </g>
-
-  <!-- Descending sun disk -->
+  <!-- Descending sun disk positioned cleanly below mid-screen copy -->
   <g clip-path="url(#skyOnly)">
-    <circle cx="215" cy="642" r="56" fill="url(#sunDisk)"/>
+    <circle cx="215" cy="664" r="54" fill="url(#sunDisk)"/>
   </g>
 
   <!-- Distant mountain silhouette -->
-  <path d="M0 644 L52 604 L108 626 L156 594 L215 628 L268 592 L326 622 L380 590 L430 618 L430 668 L0 668 Z"
+  <path d="M0 668 L52 628 L108 650 L156 618 L215 652 L268 616 L326 646 L380 614 L430 642 L430 692 L0 692 Z"
         fill="url(#ridgeFar)" opacity="0.92"/>
 
   <!-- Mid mountain range -->
-  <path d="M0 672 L38 634 L94 654 L142 622 L198 658 L248 642 L298 616 L354 648 L402 624 L430 644 L430 690 L0 690 Z"
+  <path d="M0 696 L38 658 L94 678 L142 646 L198 682 L248 666 L298 640 L354 672 L402 648 L430 668 L430 714 L0 714 Z"
         fill="url(#ridgeMid)"/>
 
   <!-- Seamless mirror lake + feathered radial shimmer -->
-  <rect x="0" y="684" width="430" height="248" fill="url(#lake)"/>
-  <rect x="0" y="684" width="430" height="160" fill="url(#waterRefl)"/>
+  <rect x="0" y="708" width="430" height="224" fill="url(#lake)"/>
+  <rect x="0" y="708" width="430" height="150" fill="url(#waterRefl)"/>
 
   <!-- Delicate horizontal reflection lines -->
-  <rect x="118" y="698" width="194" height="1.8" rx="0.9" fill="url(#shimmerLine)" opacity="0.95"/>
-  <rect x="148" y="714" width="134" height="1.5" rx="0.75" fill="url(#shimmerLine)" opacity="0.72"/>
-  <rect x="136" y="732" width="158" height="1.3" rx="0.65" fill="url(#shimmerLine)" opacity="0.5"/>
-  <rect x="168" y="752" width="94" height="1.2" rx="0.6" fill="url(#shimmerLine)" opacity="0.38"/>
-  <rect x="158" y="774" width="114" height="1.1" rx="0.55" fill="url(#shimmerLine)" opacity="0.28"/>
-  <rect x="184" y="798" width="62" height="1.0" rx="0.5" fill="url(#shimmerLine)" opacity="0.18"/>
+  <rect x="118" y="722" width="194" height="1.8" rx="0.9" fill="url(#shimmerLine)" opacity="0.9"/>
+  <rect x="148" y="738" width="134" height="1.5" rx="0.75" fill="url(#shimmerLine)" opacity="0.68"/>
+  <rect x="136" y="756" width="158" height="1.3" rx="0.65" fill="url(#shimmerLine)" opacity="0.46"/>
+  <rect x="168" y="776" width="94" height="1.2" rx="0.6" fill="url(#shimmerLine)" opacity="0.34"/>
+  <rect x="158" y="798" width="114" height="1.1" rx="0.55" fill="url(#shimmerLine)" opacity="0.24"/>
 
   <!-- Framing foreground shore banks -->
-  <path d="M0 682 Q76 660 156 718 L0 760 Z" fill="url(#ridgeNear)"/>
-  <path d="M430 678 Q356 658 278 720 L430 760 Z" fill="url(#ridgeNear)"/>
+  <path d="M0 706 Q76 684 156 742 L0 784 Z" fill="url(#ridgeNear)"/>
+  <path d="M430 702 Q356 682 278 744 L430 784 Z" fill="url(#ridgeNear)"/>
 </svg>

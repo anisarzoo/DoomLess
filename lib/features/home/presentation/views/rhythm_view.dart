@@ -7,6 +7,7 @@ import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 import 'package:doomless/core/logging/app_logger.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
+import '../../domain/sleep_insights.dart';
 
 /// Editorial sleep rhythm hub with dusk column chart, open stat pair,
 /// circadian science accordion, and hairline-grouped journal feed.
@@ -104,6 +105,7 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
     final avgMinutes = dayMap.isNotEmpty
         ? (totalMinutesAllTime / dayMap.length).round()
         : targetDuration;
+    final topInsight = computeTopSleepInsight(_logs);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -248,6 +250,47 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             ),
           ),
           const SizedBox(height: 16),
+          if (topInsight != null) ...[
+            TonalSurface(
+              color: ColorTokens.primaryAccent.withValues(alpha: 0.08),
+              radius: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(
+                      Icons.insights_rounded,
+                      color: ColorTokens.primaryAccent,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const EyebrowLabel(
+                          'Gentle Pattern',
+                          padding: EdgeInsets.only(bottom: 4),
+                        ),
+                        Text(
+                          topInsight.summary,
+                          style: TextStyles.dmSans(
+                            fontSize: 13,
+                            color: ColorTokens.champagne,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           TonalSurface(
             color: ColorTokens.surfaceSubtle,
             radius: 22,

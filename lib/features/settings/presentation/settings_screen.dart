@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,8 +13,10 @@ import 'package:doomless/features/sleep_companion/data/ambient_sound_service.dar
 import 'package:doomless/core/database/doomless_database.dart';
 import 'package:doomless/core/constants/sunset_math.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
+import 'exempt_apps_sheet.dart';
 
-/// Borderless tonal settings view inspired by quiet editorial preferences.
+/// Borderless tonal settings view covering reliability, schedule, curves,
+/// sensory layers, app exemptions, reading comfort, export, and reset.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.bottomPadding = 104});
 
@@ -24,8 +28,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen>
     with WidgetsBindingObserver {
-  bool _hasAccessibilityPermission = false;
+  bool? _hasAccessibilityPermission;
   bool _hasNotificationPermission = true;
+  bool _isBatteryUnrestricted = true;
 
   @override
   void initState() {
@@ -50,10 +55,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Future<void> _checkPermissions() async {
     final access = await AccessibilityChannel.isAccessibilityEnabled();
     final notify = await AccessibilityChannel.isNotificationPermissionGranted();
+    final battery = await AccessibilityChannel.isIgnoringBatteryOptimizations();
     if (mounted) {
       setState(() {
         _hasAccessibilityPermission = access;
         _hasNotificationPermission = notify;
+        _isBatteryUnrestricted = battery;
       });
     }
   }
@@ -64,6 +71,92 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         .setSunsetDurationMinutes(minutes);
     ref.read(preferencesRevisionProvider.notifier).bump();
     await ref.read(sunsetEngineProvider.notifier).refreshSchedule();
+  }
+
+  Future<void> _pickWeekendBedtime(DateTime? current) async {
+    final initial = current ?? DateTime(2026, 1, 1, 0, 0);
+    var temp = initial;
+
+    final selected = await showModalBottomSheet<DateTime>(
+      context: context,
+      backgroundColor: ColorTokens.surface,
+      barrierColor: ColorTokens.backgroundDeep.withValues(alpha: 0.72),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 3.5,
+                decoration: BoxDecoration(
+                  color: ColorTokens.textPrimary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Weekend Bedtime',
+                style: TextStyles.fraunces(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Applies to Friday & Saturday nights',
+                style: TextStyles.dmSans(
+                  fontSize: 12,
+                  color: ColorTokens.textTertiary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 176,
+                child: CupertinoTheme(
+                  data: CupertinoThemeData(
+                    brightness: Brightness.dark,
+                    textTheme: CupertinoTextThemeData(
+                      dateTimePickerTextStyle: TextStyles.fraunces(
+                        color: ColorTokens.champagne,
+                        fontSize: 24,
+                        tabular: true,
+                      ),
+                    ),
+                  ),
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    initialDateTime: initial,
+                    onDateTimeChanged: (dt) => temp = dt,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(temp),
+                  child: const Text('Save Weekend Bedtime'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (selected != null) {
+      await ref
+          .read(preferencesRepositoryProvider)
+          .setWeekendBedtime(selected.hour, selected.minute);
+      ref.read(preferencesRevisionProvider.notifier).bump();
+      await ref.read(sunsetEngineProvider.notifier).refreshSchedule();
+    }
   }
 
   Future<void> _syncTogglesAndNotify() async {
@@ -77,6 +170,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     );
     ref.read(preferencesRevisionProvider.notifier).bump();
     await ref.read(sunsetEngineProvider.notifier).refreshSchedule();
+  }
+
+  Future<void> _exportJournalJson() async {
+    final db = ref.read(doomlessDatabaseProvider);
+    final prefs = ref.read(preferencesRepositoryProvider);
+    final logs = await db.getAllLogs();
+
+    final payload = {
+      'app': 'DoomLess',
+      'exportedAt': DateTime.now().toIso8601String(),
+      'sunsetDurationMinutes': prefs.sunsetDurationMinutes,
+      'curvePreset': prefs.curvePreset.id,
+      'logs': logs
+          .map(
+            (l) => {
+              'id': l.id,
+              'date': l.date.toIso8601String(),
+              'windDownDurationMinutes': l.windDownDurationMinutes,
+              'success': l.success,
+              'rating': l.rating,
+              'factors': l.factors,
+            },
+          )
+          .toList(),
+    };
+
+    final pretty = const JsonEncoder.withIndent('  ').convert(payload);
+    await AccessibilityChannel.shareText(
+      text: pretty,
+      subject: 'DoomLess Sleep Journal Export (JSON)',
+    );
   }
 
   Future<void> _confirmAndClearData() async {
@@ -125,7 +249,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
 
     if (confirmed != true) return;
 
-    await ref.read(ambientSoundServiceProvider).stop();
+    await ref.read(ambientSoundServiceProvider).stopAll();
     await ref.read(doomlessDatabaseProvider).deleteAllLogs();
     await ref.read(sunsetEngineProvider.notifier).resetAll();
     await ref.read(preferencesRepositoryProvider).clearAll();
@@ -147,6 +271,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   Widget build(BuildContext context) {
     final prefsRepo = ref.watch(preferencesRepositoryProvider);
     final duration = prefsRepo.sunsetDurationMinutes;
+    final weekendBedtime = prefsRepo.getWeekendBedtime();
+    final exemptCount = prefsRepo.exemptPackages.length;
 
     return RefreshIndicator(
       color: ColorTokens.primaryAccent,
@@ -174,59 +300,108 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           ),
           const SizedBox(height: 24),
 
-          const EyebrowLabel('System Permission'),
+          const EyebrowLabel('System Reliability'),
           TonalSurface(
             margin: const EdgeInsets.only(bottom: 24),
             radius: 22,
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 10,
-              ),
-              leading: Icon(
-                _hasAccessibilityPermission
-                    ? Icons.verified_user_outlined
-                    : Icons.accessibility_new_outlined,
-                color: _hasAccessibilityPermission
-                    ? ColorTokens.success
-                    : ColorTokens.primaryAccent,
-                size: 22,
-              ),
-              title: Text(
-                'Sunset Accessibility Service',
-                style: TextStyles.dmSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  height: 1.3,
-                  color: ColorTokens.textPrimary,
+            child: Column(
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  leading: Icon(
+                    _hasAccessibilityPermission == true
+                        ? Icons.verified_user_outlined
+                        : Icons.accessibility_new_outlined,
+                    color: _hasAccessibilityPermission == true
+                        ? ColorTokens.success
+                        : ColorTokens.primaryAccent,
+                    size: 22,
+                  ),
+                  title: Text(
+                    'Sunset Accessibility Service',
+                    style: TextStyles.dmSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: ColorTokens.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    _hasAccessibilityPermission == true
+                        ? 'Active • Overlay dimming & scroll friction enabled'
+                        : _hasAccessibilityPermission == false
+                        ? 'Tap to enable in Android settings'
+                        : 'Checking status…',
+                    style: TextStyles.dmSans(
+                      fontSize: 12,
+                      color: _hasAccessibilityPermission == true
+                          ? ColorTokens.textTertiary
+                          : ColorTokens.primaryAccent,
+                    ),
+                  ),
+                  trailing: Icon(
+                    _hasAccessibilityPermission == true
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 20,
+                    color: _hasAccessibilityPermission == true
+                        ? ColorTokens.success
+                        : ColorTokens.primaryAccent,
+                  ),
+                  onTap: () => AccessibilityChannel.openAccessibilitySettings(),
                 ),
-              ),
-              subtitle: Text(
-                _hasAccessibilityPermission
-                    ? 'Active • Overlay dimming & scroll friction enabled'
-                    : 'Tap to enable in Android settings',
-                style: TextStyles.dmSans(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: _hasAccessibilityPermission
-                      ? ColorTokens.textTertiary
-                      : ColorTokens.primaryAccent,
+                const HairlineDivider(indent: 56),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 8,
+                  ),
+                  leading: Icon(
+                    _isBatteryUnrestricted
+                        ? Icons.battery_charging_full_outlined
+                        : Icons.battery_saver_outlined,
+                    color: _isBatteryUnrestricted
+                        ? ColorTokens.success
+                        : ColorTokens.primaryAccent,
+                    size: 22,
+                  ),
+                  title: Text(
+                    'Background Battery Access',
+                    style: TextStyles.dmSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: ColorTokens.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    _isBatteryUnrestricted
+                        ? 'Unrestricted • Prevents sudden overlay drops'
+                        : 'Set to Unrestricted to prevent flickering drops',
+                    style: TextStyles.dmSans(
+                      fontSize: 12,
+                      color: _isBatteryUnrestricted
+                          ? ColorTokens.textTertiary
+                          : ColorTokens.primaryAccent,
+                    ),
+                  ),
+                  trailing: Icon(
+                    _isBatteryUnrestricted
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.chevron_right_rounded,
+                    size: 20,
+                    color: _isBatteryUnrestricted
+                        ? ColorTokens.success
+                        : ColorTokens.primaryAccent,
+                  ),
+                  onTap: () => AccessibilityChannel.openBatterySettings(),
                 ),
-              ),
-              trailing: Icon(
-                _hasAccessibilityPermission
-                    ? Icons.check_circle_outline_rounded
-                    : Icons.chevron_right_rounded,
-                size: 20,
-                color: _hasAccessibilityPermission
-                    ? ColorTokens.success
-                    : ColorTokens.primaryAccent,
-              ),
-              onTap: () => AccessibilityChannel.openAccessibilitySettings(),
+              ],
             ),
           ),
 
-          const EyebrowLabel('Sunset Duration'),
+          const EyebrowLabel('Sunset Curve'),
           TonalSurface(
             margin: const EdgeInsets.only(bottom: 24),
             padding: const EdgeInsets.all(20.0),
@@ -256,7 +431,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -296,7 +471,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Slider(
                   value: duration.toDouble().clamp(
                     SunsetMath.minDurationMinutes.toDouble(),
@@ -313,12 +488,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     }
                   },
                 ),
+                const SizedBox(height: 8),
+                const HairlineDivider(),
+                const SizedBox(height: 14),
+                const EyebrowLabel(
+                  'Curve Personality',
+                  padding: EdgeInsets.only(bottom: 10),
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: SunsetCurvePreset.values.map((preset) {
+                    final isSelected = prefsRepo.curvePreset == preset;
+                    return GestureDetector(
+                      onTap: () async {
+                        HapticFeedback.selectionClick();
+                        await ref
+                            .read(preferencesRepositoryProvider)
+                            .setCurvePreset(preset);
+                        ref.read(preferencesRevisionProvider.notifier).bump();
+                        await ref
+                            .read(sunsetEngineProvider.notifier)
+                            .refreshSchedule();
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeInOutCubic,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? ColorTokens.primaryAccent.withValues(
+                                  alpha: 0.16,
+                                )
+                              : ColorTokens.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          preset.label,
+                          style: TextStyles.dmSans(
+                            fontSize: 12,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: isSelected
+                                ? ColorTokens.champagne
+                                : ColorTokens.textSecondary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 8),
                 Text(
-                  'Default is ${SunsetMath.defaultDurationMinutes} minutes. Adjust between 15 and 120 minutes to match your evening pace.',
+                  prefsRepo.curvePreset.subtitle,
                   style: TextStyles.dmSans(
                     fontSize: 12,
                     color: ColorTokens.textTertiary,
-                    height: 1.5,
+                    height: 1.4,
                   ),
                 ),
               ],
@@ -348,6 +578,55 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ),
                 const HairlineDivider(indent: 56),
                 _buildToggleRow(
+                  title: 'Weekend Bedtime',
+                  subtitle: prefsRepo.isWeekendScheduleEnabled
+                      ? (weekendBedtime != null
+                            ? 'Fri & Sat target: ${TimeOfDay.fromDateTime(weekendBedtime).format(context)}'
+                            : 'Tap below to set Friday & Saturday bedtime')
+                      : 'Use a gentler target on Friday & Saturday nights',
+                  icon: Icons.weekend_outlined,
+                  value: prefsRepo.isWeekendScheduleEnabled,
+                  onChanged: (val) async {
+                    await ref
+                        .read(preferencesRepositoryProvider)
+                        .setWeekendScheduleEnabled(val);
+                    ref.read(preferencesRevisionProvider.notifier).bump();
+                    await ref
+                        .read(sunsetEngineProvider.notifier)
+                        .refreshSchedule();
+                    if (val && weekendBedtime == null && mounted) {
+                      await _pickWeekendBedtime(null);
+                    }
+                  },
+                ),
+                if (prefsRepo.isWeekendScheduleEnabled) ...[
+                  const HairlineDivider(indent: 56),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 4,
+                    ),
+                    leading: const SizedBox(width: 20),
+                    title: Text(
+                      weekendBedtime != null
+                          ? 'Change weekend time (${TimeOfDay.fromDateTime(weekendBedtime).format(context)})'
+                          : 'Set weekend bedtime',
+                      style: TextStyles.dmSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: ColorTokens.primaryAccent,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: ColorTokens.primaryAccent,
+                    ),
+                    onTap: () => _pickWeekendBedtime(weekendBedtime),
+                  ),
+                ],
+                const HairlineDivider(indent: 56),
+                _buildToggleRow(
                   title: 'Bedtime Advance Notice',
                   subtitle: _hasNotificationPermission
                       ? 'Gentle note 30 minutes before sunset begins'
@@ -375,7 +654,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
             ),
           ),
 
-          const EyebrowLabel('Sensory Layers'),
+          const EyebrowLabel('Sensory Layers & Exemptions'),
           TonalSurface(
             margin: const EdgeInsets.only(bottom: 24),
             radius: 24,
@@ -445,7 +724,60 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     await _syncTogglesAndNotify();
                   },
                 ),
+                const HairlineDivider(indent: 56),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 6,
+                  ),
+                  leading: const Icon(
+                    Icons.apps_outlined,
+                    color: ColorTokens.primaryAccent,
+                    size: 20,
+                  ),
+                  title: Text(
+                    'Exempt Apps',
+                    style: TextStyles.dmSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: ColorTokens.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    exemptCount == 0
+                        ? 'Skip dimming for Phone, Camera, Maps, Banking'
+                        : '$exemptCount app${exemptCount == 1 ? '' : 's'} exempted',
+                    style: TextStyles.dmSans(
+                      fontSize: 12,
+                      color: ColorTokens.textTertiary,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: ColorTokens.textTertiary,
+                  ),
+                  onTap: () => showExemptAppsSheet(context),
+                ),
               ],
+            ),
+          ),
+
+          const EyebrowLabel('Reading Comfort'),
+          TonalSurface(
+            margin: const EdgeInsets.only(bottom: 24),
+            radius: 24,
+            child: _buildToggleRow(
+              title: 'Larger Night Text',
+              subtitle: 'Slightly larger typography for tired eyes',
+              icon: Icons.text_fields_rounded,
+              value: prefsRepo.isLargeTextEnabled,
+              onChanged: (val) async {
+                await ref
+                    .read(preferencesRepositoryProvider)
+                    .setLargeTextEnabled(val);
+                ref.read(preferencesRevisionProvider.notifier).bump();
+              },
             ),
           ),
 
@@ -490,7 +822,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      backgroundColor: ColorTokens.surfaceSubtle,
+                      foregroundColor: ColorTokens.champagne,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _exportJournalJson,
+                    icon: const Icon(Icons.ios_share_rounded, size: 17),
+                    label: Text(
+                      'Export Sleep Journal (JSON)',
+                      style: TextStyles.dmSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        height: 1.1,
+                        color: ColorTokens.champagne,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
                   height: 46,

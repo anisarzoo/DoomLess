@@ -1,0 +1,85 @@
+import 'package:doomless/core/database/doomless_database.dart';
+
+/// Gentle on-device observation derived purely from local `SleepLogs`.
+class SleepInsight {
+  const SleepInsight({
+    required this.factor,
+    required this.averageWithFactor,
+    required this.averageWithoutFactor,
+    required this.sampleCount,
+  });
+
+  final String factor;
+  final double averageWithFactor;
+  final double averageWithoutFactor;
+  final int sampleCount;
+
+  /// Supportive, curiosity-driven message adhering to DoomLess tone guidelines.
+  String get summary {
+    final withStr = averageWithFactor.toStringAsFixed(1);
+    return 'On $sampleCount nights tagged “$factor”, you averaged $withStr moons of rest.';
+  }
+}
+
+/// Computes calm local correlations between wind-down tags and restfulness.
+///
+/// Requires at least 3 rated logs and at least 2 logs with a given factor.
+SleepInsight? computeTopSleepInsight(List<SleepLog> logs) {
+  final rated = logs.where((l) => (l.rating ?? 0) > 0).toList();
+  if (rated.length < 3) return null;
+
+  final ratingsByFactor = <String, List<int>>{};
+  for (final log in rated) {
+    final rating = log.rating!;
+    final tags =
+        log.factors
+            ?.split(',')
+            .map((t) => t.trim())
+            .where((t) => t.isNotEmpty)
+            .toSet() ??
+        const <String>{};
+    for (final tag in tags) {
+      ratingsByFactor.putIfAbsent(tag, () => []).add(rating);
+    }
+  }
+
+  SleepInsight? best;
+  double bestDelta = 0.0;
+
+  for (final entry in ratingsByFactor.entries) {
+    final withScores = entry.value;
+    if (withScores.length < 2) continue;
+
+    final withoutScores = <int>[];
+    for (final log in rated) {
+      final tags =
+          log.factors
+              ?.split(',')
+              .map((t) => t.trim())
+              .where((t) => t.isNotEmpty)
+              .toSet() ??
+          const <String>{};
+      if (!tags.contains(entry.key)) {
+        withoutScores.add(log.rating!);
+      }
+    }
+
+    final avgWith = withScores.reduce((a, b) => a + b) / withScores.length;
+    final avgWithout = withoutScores.isEmpty
+        ? avgWith
+        : withoutScores.reduce((a, b) => a + b) / withoutScores.length;
+    final delta = avgWith - avgWithout;
+
+    if (best == null || delta > bestDelta) {
+      bestDelta = delta;
+      best = SleepInsight(
+        factor: entry.key,
+        averageWithFactor: avgWith,
+        averageWithoutFactor: avgWithout,
+        sampleCount: withScores.length,
+      );
+    }
+  }
+
+  return best;
+}

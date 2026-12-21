@@ -1,5 +1,51 @@
 import 'dart:math' as math;
 
+/// Sigmoid curve personality controlling steepness and midpoint timing.
+enum SunsetCurvePreset {
+  gentle(
+    id: 'gentle',
+    label: 'Gentle Drift',
+    subtitle: 'Stays bright longer, softens near bedtime',
+    steepnessFactor: 8.0,
+    midpointRatio: 0.62,
+  ),
+  balanced(
+    id: 'balanced',
+    label: 'Balanced',
+    subtitle: 'Classic symmetric circadian S-curve',
+    steepnessFactor: 9.0,
+    midpointRatio: 0.50,
+  ),
+  earlySoften(
+    id: 'early_soften',
+    label: 'Early Soften',
+    subtitle: 'Begins noticeable dimming sooner',
+    steepnessFactor: 8.0,
+    midpointRatio: 0.36,
+  );
+
+  const SunsetCurvePreset({
+    required this.id,
+    required this.label,
+    required this.subtitle,
+    required this.steepnessFactor,
+    required this.midpointRatio,
+  });
+
+  final String id;
+  final String label;
+  final String subtitle;
+  final double steepnessFactor;
+  final double midpointRatio;
+
+  static SunsetCurvePreset fromId(String? id) {
+    for (final preset in values) {
+      if (preset.id == id) return preset;
+    }
+    return SunsetCurvePreset.balanced;
+  }
+}
+
 /// Mathematical and circadian biology formulas governing the DoomLess Sunset Engine.
 ///
 /// References:
@@ -30,25 +76,25 @@ class SunsetMath {
   /// Minutes before sunset starts when the gentle advance reminder fires.
   static const int reminderLeadMinutes = 30;
 
+  /// Returns true on Friday or Saturday nights (when weekend bedtime applies).
+  static bool isWeekendNight(DateTime now) {
+    return now.weekday == DateTime.friday || now.weekday == DateTime.saturday;
+  }
+
   /// Calculates the normalized sigmoid progress (0.0 to 1.0) for a given elapsed time.
-  ///
-  /// Formula:
-  ///   `s(t) = 1 / (1 + exp(-k * (t - t0)))`
-  ///   `S_norm(t) = (s(t) - s(0)) / (s(T) - s(0))`
-  ///
-  /// Where `t0 = T / 2` and `k = 9.0 / T`.
   static double calculateSigmoidProgress(
     double elapsedMinutes,
-    int totalDurationMinutes,
-  ) {
+    int totalDurationMinutes, {
+    SunsetCurvePreset preset = SunsetCurvePreset.balanced,
+  }) {
     if (elapsedMinutes <= 0) return 0.0;
     if (totalDurationMinutes <= 0 || elapsedMinutes >= totalDurationMinutes) {
       return 1.0;
     }
 
     final duration = totalDurationMinutes.toDouble();
-    final k = 9.0 / duration;
-    final t0 = duration / 2.0;
+    final k = preset.steepnessFactor / duration;
+    final t0 = duration * preset.midpointRatio;
 
     double s(double t) => 1.0 / (1.0 + math.exp(-k * (t - t0)));
 
@@ -61,14 +107,11 @@ class SunsetMath {
   }
 
   /// Calculates sunset progress based on target bedtime and current time.
-  ///
-  /// [nowMinutes] is current time in minutes since midnight.
-  /// [targetMinutes] is bedtime in minutes since midnight.
-  /// [sunsetDurationMinutes] is the wind-down window length in minutes.
   static double calculateProgressFromBedtime({
     required double nowMinutes,
     required double targetMinutes,
     required int sunsetDurationMinutes,
+    SunsetCurvePreset preset = SunsetCurvePreset.balanced,
   }) {
     final diffMinutes = minutesUntilBedtime(
       nowMinutes: nowMinutes,
@@ -82,7 +125,11 @@ class SunsetMath {
       return 0.0;
     } else {
       final elapsed = sunsetDurationMinutes - diffMinutes;
-      return calculateSigmoidProgress(elapsed, sunsetDurationMinutes);
+      return calculateSigmoidProgress(
+        elapsed,
+        sunsetDurationMinutes,
+        preset: preset,
+      );
     }
   }
 
@@ -117,13 +164,6 @@ class SunsetMath {
     return now.add(Duration(seconds: math.max(0, endOffsetSeconds)));
   }
 
-  // ===========================================================================
-  // Multi-Sensory Parameter Curves
-  //
-  // Note: When driven by normalized sigmoid `progress`, mapping functions below
-  // transition monotonically along that S-curve in clock time.
-  // ===========================================================================
-
   /// Visual Saturation: 1.0 (full color) -> 0.0 (monochrome).
   static double visualSaturation(double progress) {
     final p = progress.clamp(0.0, 1.0);
@@ -149,8 +189,6 @@ class SunsetMath {
   }
 
   /// Interaction Scroll Speed Factor: 1.0x -> 0.3x (logarithmic decay on progress).
-  ///
-  /// `f(p) = 1.0 - 0.7 * ln(1 + (e - 1) * p)`
   static double interactionScrollSpeed(double progress) {
     final p = progress.clamp(0.0, 1.0);
     final logScale = math.log(1.0 + (math.e - 1.0) * p);
@@ -188,9 +226,6 @@ class SunsetMath {
   }
 
   /// Haptic Heartbeat target BPM: 0 -> 60 BPM (ramps up from [heartbeatStartProgress]).
-  ///
-  /// Note: On Android hardware, pulses are deliberately spaced to a gentle 12-second
-  /// double-pulse rhythm so the phone feels calming rather than buzzing continuously.
   static double hapticHeartbeatBpm(double progress) {
     final p = progress.clamp(0.0, 1.0);
     if (p < heartbeatStartProgress) return 0.0;
