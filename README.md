@@ -15,13 +15,14 @@ Flutter & Dart · Riverpod · Drift (SQLite) · Android 10+
 ## Screenshots
 
 <p align="center">
-  <img src="assets/screenshots/tonight-daylight.png" alt="Tonight Dashboard — Daylight" width="32%" />
-  &nbsp;&nbsp;&nbsp;
-  <img src="assets/screenshots/sunset-twilight.png" alt="Sunset Engine — 69% Twilight Wind-Down" width="32%" />
+  <img src="assets/screenshots/tonight-daylight.png" alt="Tonight Dashboard — Daylight" width="24%" />
+  <img src="assets/screenshots/sunset-twilight.png" alt="Sunset Engine — 69% Twilight Wind-Down" width="24%" />
+  <img src="assets/screenshots/rhythm.png" alt="Sleep Rhythm & Nightly Journal" width="24%" />
+  <img src="assets/screenshots/settings.png" alt="Sunset Curve & Preferences" width="24%" />
 </p>
 
 <p align="center">
-  <sub><strong>Left:</strong> Tonight dashboard with live dial, target bedtime, and curve scrubber. &nbsp; <strong>Right:</strong> Sunset Engine active at 69% twilight wind-down with real OS-level amber softening.</sub>
+  <sub><strong>Tonight (Daylight)</strong> · <strong>Sunset Engine (69% OS-level amber overlay)</strong> · <strong>Sleep Rhythm</strong> · <strong>Preferences</strong></sub>
 </p>
 
 ---
