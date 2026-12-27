@@ -1,6 +1,28 @@
-# DoomLess — Digital Sleep-Readiness Companion
+<div align="center">
 
-> **Gradually softens your phone before bedtime — without hard lockouts or time restrictions.**
+# DoomLess
+
+**Digital Sleep-Readiness Companion**
+
+Flutter & Dart · Riverpod · Drift (SQLite) · Android 10+
+
+> *Gradually softens your phone before bedtime — without hard lockouts or time restrictions.*
+
+</div>
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/tonight-daylight.png" alt="Tonight Dashboard — Daylight" width="32%" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="assets/screenshots/sunset-twilight.png" alt="Sunset Engine — 69% Twilight Wind-Down" width="32%" />
+</p>
+
+<p align="center">
+  <sub><strong>Left:</strong> Tonight dashboard with live dial, target bedtime, and curve scrubber. &nbsp; <strong>Right:</strong> Sunset Engine active at 69% twilight wind-down with real OS-level amber softening.</sub>
+</p>
 
 ---
 
@@ -16,7 +38,7 @@ Most screen-time limiters rely on abrupt lockouts, artificial friction, and guil
 
 ### 1. Visual Layer
 - **Warmth & Dimming Overlay:** Android `TYPE_ACCESSIBILITY_OVERLAY` smoothly transitions to a warm amber tint and soothing twilight dim (capped to preserve emergency legibility).
-- **Toggleable:** Respects the Visual Layer switch independently in real time.
+- **Independent Control:** Toggle the Visual Layer independently in real time.
 
 ### 2. Interaction Layer
 - **Scroll Friction & Pacing:** Rate-limited gentle tactile ticks on scrolling above 35% intensity, plus smooth in-app animation pacing (`1.0x → 2.5x`) following the sigmoid curve.
