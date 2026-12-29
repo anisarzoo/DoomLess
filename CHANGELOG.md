@@ -5,39 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-30
 
 ### Added
-- **Editorial Dusk Redesign & Bespoke SVGs:** Complete visual overhaul with borderless `TonalSurface` elevation, `DuskCanvas` layered atmospheric backdrops, `HairlineDivider`, custom `QuietSwitch`, architectural 60-tick `HorizonDialPainter`, and 100% custom vector artwork in `assets/svg/` (`app_logo`, `app_icon_fg`, `app_icon_bg`, `app_icon_mono`, `brand_mark`, `welcome_horizon`, `bedtime_moon`, `permissions_shield`, `morning_dawn`, `empty_journal`, `sleep_horizon`).
-- **Ringless Adaptive & Monochrome App Icons:** Clean crescent-and-horizon emblem with no enclosing ring or square, configured for Android adaptive and Android 13+ themed monochrome icons plus matching native splash vector (`ic_splash_logo.xml`).
-- **Offline Ambient Audio:** Real looping Vorbis soundscapes (*Soft Rain*, *Night Breeze*, *Warm Hearth*) via `audioplayers` in Sleep Companion.
-- **Android `AlarmManager` Scheduler:** Battery-efficient `SunsetScheduler`, `SunsetAlarmReceiver`, and `SunsetBootReceiver` replacing the 2-second polling foreground service.
-- **Bedtime Advance Notice:** Real scheduled local notification 30 minutes before sunset begins with Android 13+ runtime `POST_NOTIFICATIONS` permission handling.
-- **Data & Privacy Controls:** On-device "Clear All Local Data" action in Settings with confirmation dialog.
-- **Pause Tonight (Non-Destructive Skip):** Stopping an active sunset (manual or scheduled) pauses only tonight's window without clearing the saved bedtime target.
-- **Offline Fonts & Optimized Assets:** Bundled static `Fraunces` and `DM Sans` fonts and converted `welcome_bg` to WebP (~15 KB).
-- **Monochrome Notification Icon:** Added `ic_stat_sunset` vector drawable for Android status bar compliance.
+- **Warmth Tone Presets & Max Dim Floor:** Added **Candlelight**, **Deep Amber**, and **Ember Red** tones plus customizable darkness floor (`20%–85%`), stored as `maxDimPercentInt` for exact Dart↔Kotlin fidelity.
+- **Inline Curve Preview:** Live sigmoid curve visualization inside Settings updating dynamically with duration, curve personality, and selected warmth swatch.
+- **Permission-Free In-App Preview:** Both **30s Demo** and **Live Curve Scrubber** now work immediately inside DoomLess with an in-app overlay tint before enabling Accessibility.
+- **Snooze & Countdown:** Added **Snooze 15m / 30m** actions in Dashboard and active Android notification, live `Starts in Xh Ym` countdown across the dial, Home Widget, and Quick Settings Tile, plus gradual morning dawn auto-clear for forgotten manual sessions.
+- **Soften Earlier Apps & Breathing Cue:** Reusable searchable app picker supporting both **Exempt Apps** and **Soften Earlier Apps** (`+25%` intensity boost and rate-limited dismissible 2.2s `"Take a slow breath…"` banner).
+- **Auto-Logged Nights & Morning Check-In:** Automatically queues completed wind-down nights natively on `ACTION_SUNSET_END` into Drift SQLite, plus an optional Morning Check-In notification (default `8:30 AM`).
+- **JSON Import & Portable Backups:** Extracted `journal_backup.dart` with `buildJournalBackupJson`, deduplicated `importJournalBackupJson` (via Android SAF `ACTION_OPEN_DOCUMENT`), and `syncPendingNativeAutoLogs`.
+- **Rhythm Hub Upgrades:** Added **30-Day Calm Rhythm** strip and **Evening Habits** per-tag breakdown card, with live refresh on `preferencesRevisionProvider` changes.
+- **OEM Reliability & Charging Hint:** Added manufacturer-specific keep-alive instructions (`vivo`, `Xiaomi`, `Oppo`, `OnePlus`, `Samsung`), haptic scrubber phase detents, subtle Bedside Clock charging prompt, and gentle scroll parallax on `WelcomeScreen`.
+- **Play Store Readiness:** Added `assets/svg/feature_graphic.svg`, `docs/playstore_assets/feature_graphic.png` (`1024×500`), and `docs/playstore_launch_checklist.md`.
 
 ### Changed
-- **Sunset Duration Standardization:** Standardized default wind-down duration to **45 minutes** (adjustable **15–120 minutes**) across engine, scheduler, onboarding, settings, and documentation.
-- **4-7-8 Breathing Cadence:** Updated Sleep Companion breathing orb to true 19-second cycle (`4s` inhale, `7s` hold, `8s` exhale).
-- **Dashboard Modularization:** Extracted `CircadianArcCard`, `FloatingDock`, and `showAccessibilityGuidanceSheet`; consumed `sunsetInterventionBundleProvider` for live cognitive prompts.
-- **Design System Polish:** Replaced filled icons with outlined rounded icons, ensured `SafeArea` insets for the floating dock, and made onboarding/reflection/companion layouts scrollable.
-- **Removed Unused/Obsolete Dependencies:** Removed `flutter_background_service`, `flutter_local_notifications`, `google_fonts`, `vibration`, `cupertino_icons`, `path_provider`, and `path`; removed unused `android/app/google-services.json`.
+- **Live Telemetry Sheet:** Displays active warmth tone label and max dim floor alongside color temperature and audio/interaction metrics.
+- **Welcome Onboarding:** Added subtle vertical horizon parallax respecting system Reduce Motion.
 
 ### Fixed
-- **Background Overlay Updates:** Persisted `sunset_intensity` before attempting MethodChannel IPC so updates succeed even when headless or before service bind.
-- **Double-Prefixed Toggle Keys:** Removed redundant `flutter.` prefix in `AccessibilityChannel.syncToggles`.
-- **Native Service Runnable Ordering:** Updated `currentIntensity` before scheduling loops and prevented repeated intensity ticks from resetting the 12-second heartbeat timer.
-- **Visual Layer Toggle & Auto-Sunset Toggle:** Honored `flutter.moduleVisual` natively in `SunsetAccessibilityService` and `isAutoSunsetEnabled` in foreground `SunsetEngine`.
-- **Android Policy & Release Hygiene:** Removed `canRetrieveWindowContent`, `flagRequestFilterKeyEvents`, `SYSTEM_ALERT_WINDOW`, and `foregroundServiceType="dataSync"`; fixed `launch_background.xml` (v21), app label casing (`DoomLess`), and exact `ComponentName` check in `MainActivity.kt`.
-- **Data Integrity Bugs:** Deduplicated `SleepLog` writes using actual elapsed wind-down duration, prevented `MorningReflectionScreen` from fabricating 45m or overwriting older logs, and fixed calendar-day math in `RhythmView`.
+- **Cross-Process Double Encoding:** Stored `maxDimPercent` as integer percentage (`maxDimPercentInt`, `20..85`) so native Android reads exact values without Flutter's `SharedPreferences` double prefix.
 
 ## [1.1.0] - 2026-07-11
 ### Added
-- Modernized UI with Circadian Twilight Arc, floating glass dock, and consolidated `RhythmView`.
-- Drift SQLite sleep journal with v2 schema (`rating`, `factors`).
-- 30-second sunset preview mode and 12-second heartbeat rhythm with 45-second idle shutoff.
+- Editorial dusk redesign, bespoke SVGs, ringless adaptive/monochrome icons, offline bundled `Fraunces` & `DM Sans` fonts, and looping Vorbis ambient soundscapes.
+- Android `AlarmManager` scheduler (`SunsetScheduler`, `SunsetAlarmReceiver`, `SunsetBootReceiver`), Quick Settings Tile, home-screen widget, exempt apps, weekend bedtimes, curve personalities, science telemetry sheet, correlation insights, and JSON export.
+- Modernized Circadian Twilight Arc, floating dock, consolidated `RhythmView`, Drift SQLite v2 schema, and Accessibility Service resilience fixes.
 
 ## [1.0.0] - 2026-07-01
 ### Added

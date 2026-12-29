@@ -6,8 +6,8 @@ import android.content.Intent
 import android.util.Log
 
 /**
- * Receives scheduled AlarmManager triggers, notification "Pause Tonight" actions,
- * and home-screen widget toggle actions.
+ * Receives scheduled alarms, morning check-in triggers, snooze actions,
+ * notification "Pause Tonight", and home-screen widget toggles.
  */
 class SunsetAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -17,10 +17,25 @@ class SunsetAlarmReceiver : BroadcastReceiver() {
                 SunsetScheduler.showAdvanceReminder(context)
                 SunsetScheduler.scheduleAll(context)
             }
-            SunsetScheduler.ACTION_SUNSET_START,
-            SunsetScheduler.ACTION_SUNSET_END -> {
+            SunsetScheduler.ACTION_MORNING_REMINDER -> {
+                SunsetScheduler.showMorningReminder(context)
+                SunsetScheduler.scheduleAll(context)
+            }
+            SunsetScheduler.ACTION_SUNSET_START -> {
                 SunsetAccessibilityService.instance?.syncFromSchedule()
                 SunsetScheduler.scheduleAll(context)
+            }
+            SunsetScheduler.ACTION_SUNSET_END -> {
+                SunsetScheduler.recordAutoLogIfCompleted(context)
+                SunsetAccessibilityService.instance?.syncFromSchedule()
+                SunsetScheduler.scheduleAll(context)
+            }
+            SunsetScheduler.ACTION_SNOOZE_15 -> {
+                SunsetScheduler.snooze(context, 15)
+            }
+            SunsetScheduler.ACTION_SNOOZE_END,
+            SunsetScheduler.ACTION_RESUME_NOW -> {
+                SunsetScheduler.resumeNow(context)
             }
             SunsetScheduler.ACTION_PAUSE_TONIGHT -> {
                 SunsetScheduler.pauseTonight(context)

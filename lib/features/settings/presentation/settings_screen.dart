@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
+import 'package:doomless/features/settings/data/journal_backup.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 import 'package:doomless/features/onboarding/presentation/welcome_screen.dart';
@@ -31,6 +31,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool? _hasAccessibilityPermission;
   bool _hasNotificationPermission = true;
   bool _isBatteryUnrestricted = true;
+  OemKeepAliveGuide? _oemGuide;
 
   @override
   void initState() {
@@ -56,11 +57,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final access = await AccessibilityChannel.isAccessibilityEnabled();
     final notify = await AccessibilityChannel.isNotificationPermissionGranted();
     final battery = await AccessibilityChannel.isIgnoringBatteryOptimizations();
+    final guide = await AccessibilityChannel.getOemKeepAliveGuide();
     if (mounted) {
       setState(() {
         _hasAccessibilityPermission = access;
         _hasNotificationPermission = notify;
         _isBatteryUnrestricted = battery;
+        _oemGuide = guide;
       });
     }
   }
@@ -172,35 +175,140 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     await ref.read(sunsetEngineProvider.notifier).refreshSchedule();
   }
 
+  Future<void> _pickMorningReminderTime(int hour, int minute) async {
+    final initial = DateTime(2026, 1, 1, hour, minute);
+    var temp = initial;
+
+    final selected = await showModalBottomSheet<DateTime>(
+      context: context,
+      backgroundColor: ColorTokens.surface,
+      barrierColor: ColorTokens.backgroundDeep.withValues(alpha: 0.72),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 3.5,
+                decoration: BoxDecoration(
+                  color: ColorTokens.textPrimary.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Morning Check-In',
+                style: TextStyles.fraunces(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'A gentle prompt to note how rested you feel',
+                style: TextStyles.dmSans(
+                  fontSize: 12,
+                  color: ColorTokens.textTertiary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 176,
+                child: CupertinoTheme(
+                  data: CupertinoThemeData(
+                    brightness: Brightness.dark,
+                    textTheme: CupertinoTextThemeData(
+                      dateTimePickerTextStyle: TextStyles.fraunces(
+                        color: ColorTokens.champagne,
+                        fontSize: 24,
+                        tabular: true,
+                      ),
+                    ),
+                  ),
+                  child: CupertinoDatePicker(
+                    mode: CupertinoDatePickerMode.time,
+                    initialDateTime: initial,
+                    onDateTimeChanged: (dt) => temp = dt,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).pop(temp),
+                  child: const Text('Save Time'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (selected != null) {
+      await ref
+          .read(preferencesRepositoryProvider)
+          .setMorningReminderTime(selected.hour, selected.minute);
+      ref.read(preferencesRevisionProvider.notifier).bump();
+      await ref.read(sunsetEngineProvider.notifier).refreshSchedule();
+    }
+  }
+
   Future<void> _exportJournalJson() async {
-    final db = ref.read(doomlessDatabaseProvider);
-    final prefs = ref.read(preferencesRepositoryProvider);
-    final logs = await db.getAllLogs();
-
-    final payload = {
-      'app': 'DoomLess',
-      'exportedAt': DateTime.now().toIso8601String(),
-      'sunsetDurationMinutes': prefs.sunsetDurationMinutes,
-      'curvePreset': prefs.curvePreset.id,
-      'logs': logs
-          .map(
-            (l) => {
-              'id': l.id,
-              'date': l.date.toIso8601String(),
-              'windDownDurationMinutes': l.windDownDurationMinutes,
-              'success': l.success,
-              'rating': l.rating,
-              'factors': l.factors,
-            },
-          )
-          .toList(),
-    };
-
-    final pretty = const JsonEncoder.withIndent('  ').convert(payload);
+    final pretty = await buildJournalBackupJson(
+      db: ref.read(doomlessDatabaseProvider),
+      prefs: ref.read(preferencesRepositoryProvider),
+    );
     await AccessibilityChannel.shareText(
       text: pretty,
       subject: 'DoomLess Sleep Journal Export (JSON)',
     );
+  }
+
+  Future<void> _importJournalJson() async {
+    final raw = await AccessibilityChannel.pickJsonFile();
+    if (raw == null || !mounted) return;
+
+    try {
+      final count = await importJournalBackupJson(
+        rawJson: raw,
+        db: ref.read(doomlessDatabaseProvider),
+      );
+      ref.read(preferencesRevisionProvider.notifier).bump();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: ColorTokens.surfaceElevated,
+          content: Text(
+            count == 0
+                ? 'No new nights to import — duplicates were skipped.'
+                : 'Imported $count night${count == 1 ? '' : 's'} into your journal.',
+            style: TextStyles.dmSans(
+              fontSize: 13,
+              color: ColorTokens.champagne,
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: ColorTokens.surfaceElevated,
+          content: Text(
+            'Could not read that JSON file. Please pick a DoomLess export.',
+            style: TextStyles.dmSans(fontSize: 13, color: ColorTokens.danger),
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _confirmAndClearData() async {
@@ -273,6 +381,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final duration = prefsRepo.sunsetDurationMinutes;
     final weekendBedtime = prefsRepo.getWeekendBedtime();
     final exemptCount = prefsRepo.exemptPackages.length;
+    final softenCount = prefsRepo.softenEarlierPackages.length;
+    final morningTime = TimeOfDay(
+      hour: prefsRepo.morningReminderHour,
+      minute: prefsRepo.morningReminderMinute,
+    );
+    final warmthTone = prefsRepo.warmthTone;
+    final maxDimPct = (prefsRepo.maxDimPercent * 100).round();
 
     return RefreshIndicator(
       color: ColorTokens.primaryAccent,
@@ -397,6 +512,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   ),
                   onTap: () => AccessibilityChannel.openBatterySettings(),
                 ),
+                if (_oemGuide != null && _oemGuide!.steps.isNotEmpty) ...[
+                  const HairlineDivider(indent: 56),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(
+                            Icons.phonelink_setup_outlined,
+                            size: 19,
+                            color: ColorTokens.textTertiary,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _oemGuide!.title,
+                                style: TextStyles.dmSans(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: ColorTokens.champagne,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                _oemGuide!.steps,
+                                style: TextStyles.dmSans(
+                                  fontSize: 12,
+                                  color: ColorTokens.textTertiary,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -551,6 +710,132 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     height: 1.4,
                   ),
                 ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 76,
+                  width: double.infinity,
+                  child: CustomPaint(
+                    painter: _SettingsCurvePreviewPainter(
+                      durationMinutes: duration,
+                      preset: prefsRepo.curvePreset,
+                      toneColor: Color.fromARGB(
+                        255,
+                        warmthTone.red,
+                        warmthTone.green,
+                        warmthTone.blue,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const HairlineDivider(),
+                const SizedBox(height: 14),
+                const EyebrowLabel(
+                  'Warmth Tone',
+                  padding: EdgeInsets.only(bottom: 10),
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: WarmthTone.values.map((tone) {
+                    final isSelected = warmthTone == tone;
+                    final swatch = Color.fromARGB(
+                      255,
+                      tone.red,
+                      tone.green,
+                      tone.blue,
+                    );
+                    return GestureDetector(
+                      onTap: () async {
+                        HapticFeedback.selectionClick();
+                        await ref
+                            .read(preferencesRepositoryProvider)
+                            .setWarmthTone(tone);
+                        ref.read(preferencesRevisionProvider.notifier).bump();
+                        await ref
+                            .read(sunsetEngineProvider.notifier)
+                            .refreshSchedule();
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeInOutCubic,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? ColorTokens.primaryAccent.withValues(
+                                  alpha: 0.16,
+                                )
+                              : ColorTokens.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: swatch,
+                              ),
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              tone.label,
+                              style: TextStyles.dmSans(
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: isSelected
+                                    ? ColorTokens.champagne
+                                    : ColorTokens.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Max Dim Floor',
+                      style: TextStyles.dmSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: ColorTokens.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      '$maxDimPct%',
+                      style: TextStyles.dmSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: ColorTokens.champagne,
+                        tabular: true,
+                      ),
+                    ),
+                  ],
+                ),
+                Slider(
+                  value: prefsRepo.maxDimPercent,
+                  min: SunsetMath.minMaxDimPercent,
+                  max: SunsetMath.maxMaxDimPercent,
+                  divisions: 13,
+                  onChanged: (val) async {
+                    await ref
+                        .read(preferencesRepositoryProvider)
+                        .setMaxDimPercent(val);
+                    ref.read(preferencesRevisionProvider.notifier).bump();
+                  },
+                ),
               ],
             ),
           ),
@@ -650,6 +935,58 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         .refreshSchedule();
                   },
                 ),
+                const HairlineDivider(indent: 56),
+                _buildToggleRow(
+                  title: 'Morning Check-In',
+                  subtitle: prefsRepo.isMorningReminderEnabled
+                      ? 'Gentle note around ${morningTime.format(context)}'
+                      : 'Optional morning prompt to reflect on your rest',
+                  icon: Icons.wb_sunny_outlined,
+                  value: prefsRepo.isMorningReminderEnabled,
+                  onChanged: (val) async {
+                    if (val) {
+                      final granted =
+                          await AccessibilityChannel.requestNotificationPermission();
+                      if (mounted) {
+                        setState(() => _hasNotificationPermission = granted);
+                      }
+                    }
+                    await ref
+                        .read(preferencesRepositoryProvider)
+                        .setMorningReminderEnabled(val);
+                    ref.read(preferencesRevisionProvider.notifier).bump();
+                    await ref
+                        .read(sunsetEngineProvider.notifier)
+                        .refreshSchedule();
+                  },
+                ),
+                if (prefsRepo.isMorningReminderEnabled) ...[
+                  const HairlineDivider(indent: 56),
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 4,
+                    ),
+                    leading: const SizedBox(width: 20),
+                    title: Text(
+                      'Check-in time (${morningTime.format(context)})',
+                      style: TextStyles.dmSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: ColorTokens.primaryAccent,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: ColorTokens.primaryAccent,
+                    ),
+                    onTap: () => _pickMorningReminderTime(
+                      prefsRepo.morningReminderHour,
+                      prefsRepo.morningReminderMinute,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -759,6 +1096,41 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   ),
                   onTap: () => showExemptAppsSheet(context),
                 ),
+                const HairlineDivider(indent: 56),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 6,
+                  ),
+                  leading: const Icon(
+                    Icons.nights_stay_outlined,
+                    color: ColorTokens.secondaryAccent,
+                    size: 20,
+                  ),
+                  title: Text(
+                    'Soften Earlier Apps',
+                    style: TextStyles.dmSans(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: ColorTokens.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    softenCount == 0
+                        ? 'Extra dimming & breath cue for lively evening apps'
+                        : '$softenCount app${softenCount == 1 ? '' : 's'} softened earlier',
+                    style: TextStyles.dmSans(
+                      fontSize: 12,
+                      color: ColorTokens.textTertiary,
+                    ),
+                  ),
+                  trailing: const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: ColorTokens.textTertiary,
+                  ),
+                  onTap: () => showSoftenEarlierAppsSheet(context),
+                ),
               ],
             ),
           ),
@@ -853,6 +1225,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   height: 46,
                   child: TextButton.icon(
                     style: TextButton.styleFrom(
+                      backgroundColor: ColorTokens.surfaceSubtle,
+                      foregroundColor: ColorTokens.textSecondary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _importJournalJson,
+                    icon: const Icon(Icons.file_download_outlined, size: 17),
+                    label: Text(
+                      'Import Sleep Journal (JSON)',
+                      style: TextStyles.dmSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        height: 1.1,
+                        color: ColorTokens.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
                       backgroundColor: ColorTokens.danger.withValues(
                         alpha: 0.1,
                       ),
@@ -929,5 +1326,107 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
         ],
       ),
     );
+  }
+}
+
+class _SettingsCurvePreviewPainter extends CustomPainter {
+  _SettingsCurvePreviewPainter({
+    required this.durationMinutes,
+    required this.preset,
+    required this.toneColor,
+  });
+
+  final int durationMinutes;
+  final SunsetCurvePreset preset;
+  final Color toneColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const padX = 6.0;
+    const padTop = 8.0;
+    const padBottom = 14.0;
+    final w = size.width - padX * 2;
+    final h = size.height - padTop - padBottom;
+
+    // Subtle baseline & midpoint guides
+    final guidePaint = Paint()
+      ..color = ColorTokens.hairline
+      ..strokeWidth = 0.8;
+    canvas.drawLine(
+      Offset(padX, padTop + h),
+      Offset(padX + w, padTop + h),
+      guidePaint,
+    );
+    canvas.drawLine(
+      Offset(padX, padTop),
+      Offset(padX + w, padTop),
+      Paint()
+        ..color = ColorTokens.hairline.withValues(alpha: 0.4)
+        ..strokeWidth = 0.6,
+    );
+
+    final path = Path();
+    final fillPath = Path();
+    const steps = 48;
+    for (int i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final p = SunsetMath.calculateSigmoidProgress(
+        t * durationMinutes,
+        durationMinutes,
+        preset: preset,
+      );
+      final x = padX + t * w;
+      final y = padTop + (1.0 - p) * h;
+      if (i == 0) {
+        path.moveTo(x, y);
+        fillPath.moveTo(x, padTop + h);
+        fillPath.lineTo(x, y);
+      } else {
+        path.lineTo(x, y);
+        fillPath.lineTo(x, y);
+      }
+    }
+    fillPath.lineTo(padX + w, padTop + h);
+    fillPath.close();
+
+    canvas.drawPath(
+      fillPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            toneColor.withValues(alpha: 0.24),
+            toneColor.withValues(alpha: 0.02),
+          ],
+        ).createShader(Rect.fromLTWH(padX, padTop, w, h)),
+    );
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = toneColor.withValues(alpha: 0.92)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    // Midpoint indicator dot
+    final midX = padX + preset.midpointRatio * w;
+    final midP = SunsetMath.calculateSigmoidProgress(
+      preset.midpointRatio * durationMinutes,
+      durationMinutes,
+      preset: preset,
+    );
+    final midY = padTop + (1.0 - midP) * h;
+    canvas.drawCircle(Offset(midX, midY), 3.6, Paint()..color = toneColor);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SettingsCurvePreviewPainter oldDelegate) {
+    return oldDelegate.durationMinutes != durationMinutes ||
+        oldDelegate.preset != preset ||
+        oldDelegate.toneColor != toneColor;
   }
 }

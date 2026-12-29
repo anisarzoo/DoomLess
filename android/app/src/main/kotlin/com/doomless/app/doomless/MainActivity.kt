@@ -1,11 +1,13 @@
 package com.doomless.app.doomless
 
 import android.Manifest
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
@@ -21,9 +23,11 @@ class MainActivity : FlutterActivity() {
         private const val ENGINE_CHANNEL = "com.doomless.app/sunset_engine"
         private const val ACCESSIBILITY_CHANNEL = "com.doomless.app/accessibility"
         private const val REQ_POST_NOTIFICATIONS = 3001
+        private const val REQ_PICK_JSON = 3002
     }
 
     private var pendingNotificationResult: MethodChannel.Result? = null
+    private var pendingPickJsonResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -61,6 +65,13 @@ class MainActivity : FlutterActivity() {
                         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
                         result.success(pm.isIgnoringBatteryOptimizations(packageName))
                     }
+                    "isDeviceCharging" -> {
+                        val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+                        result.success(bm.isCharging)
+                    }
+                    "getOemKeepAliveGuide" -> {
+                        result.success(SunsetScheduler.oemKeepAliveGuide())
+                    }
                     "openBatterySettings" -> {
                         openBatteryOptimizationSettings()
                         result.success(true)
@@ -78,6 +89,19 @@ class MainActivity : FlutterActivity() {
                         }
                         startActivity(Intent.createChooser(intent, subject))
                         result.success(true)
+                    }
+                    "pickJsonFile" -> {
+                        pendingPickJsonResult?.success(null)
+                        pendingPickJsonResult = result
+                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE)
+                            type = "*/*"
+                            putExtra(
+                                Intent.EXTRA_MIME_TYPES,
+                                arrayOf("application/json", "text/plain")
+                            )
+                        }
+                        startActivityForResult(intent, REQ_PICK_JSON)
                     }
                     "isNotificationPermissionGranted" -> {
                         result.success(isNotificationsGranted())
@@ -121,9 +145,33 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_PICK_JSON) {
+            val callback = pendingPickJsonResult
+            pendingPickJsonResult = null
+            if (resultCode != Activity.RESULT_OK) {
+                callback?.success(null)
+                return
+            }
+            val uri = data?.data
+            if (uri == null) {
+                callback?.success(null)
+                return
+            }
+            try {
+                val text = contentResolver.openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                callback?.success(text)
+            } catch (e: Exception) {
+                callback?.error("READ_FAILED", e.message, null)
+            }
+        }
+    }
+
     private fun openBatteryOptimizationSettings() {
         try {
-            // Play-Store-safe intent (no REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission needed).
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         } catch (_: Exception) {
             try {
@@ -134,7 +182,7 @@ class MainActivity : FlutterActivity() {
             } catch (_: Exception) {
                 Toast.makeText(
                     this,
-                    "Open Settings -> Apps -> DoomLess -> Battery -> Unrestricted",
+                    "Open Settings → Apps → DoomLess → Battery → Unrestricted",
                     Toast.LENGTH_LONG
                 ).show()
             }

@@ -10,8 +10,8 @@ import android.widget.RemoteViews
 import java.util.Locale
 
 /**
- * Minimal obsidian home-screen widget displaying tonight's bedtime/progress
- * and a one-tap Start / Pause action.
+ * Minimal obsidian home-screen widget showing live sunset countdown, snooze
+ * status, or active progress with a one-tap Start / Pause / Resume action.
  */
 class SunsetWidgetProvider : AppWidgetProvider() {
     companion object {
@@ -44,30 +44,35 @@ class SunsetWidgetProvider : AppWidgetProvider() {
             val isActive = snapshot.progress > 0.0 || snapshot.isManual
 
             val statusText = when {
+                snapshot.isSnoozed -> "Snoozed • ${snapshot.snoozeMinutesLeft}m left"
                 isActive -> "${(snapshot.progress * 100).toInt().coerceIn(1, 100)}% winding down"
                 snapshot.isSkipped -> "Paused tonight"
+                snapshot.minutesUntilStart != null ->
+                    "Starts in ${SunsetScheduler.formatCountdown(snapshot.minutesUntilStart)}"
                 snapshot.bedtimeHour != null && snapshot.bedtimeMinute != null ->
                     "Bedtime ${formatTime12(snapshot.bedtimeHour, snapshot.bedtimeMinute)}"
                 else -> "Tap to set bedtime"
             }
 
-            val buttonLabel = if (isActive) "Pause" else "Start"
+            val buttonLabel = when {
+                snapshot.isSnoozed -> "Resume"
+                isActive -> "Pause"
+                else -> "Start"
+            }
 
-            val launchIntent = Intent(context, MainActivity::class.java)
             val launchPending = PendingIntent.getActivity(
                 context,
                 4001,
-                launchIntent,
+                Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val toggleIntent = Intent(context, SunsetAlarmReceiver::class.java).apply {
-                action = SunsetScheduler.ACTION_TOGGLE_SUNSET
-            }
             val togglePending = PendingIntent.getBroadcast(
                 context,
                 4002,
-                toggleIntent,
+                Intent(context, SunsetAlarmReceiver::class.java).apply {
+                    action = SunsetScheduler.ACTION_TOGGLE_SUNSET
+                },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
@@ -89,4 +94,3 @@ class SunsetWidgetProvider : AppWidgetProvider() {
         updateAll(context)
     }
 }
-

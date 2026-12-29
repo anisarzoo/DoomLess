@@ -12,6 +12,7 @@ class CircadianArcCard extends StatelessWidget {
     required this.glowAnimation,
     required this.phaseTitle,
     required this.phaseSubtitle,
+    this.countdownLabel,
     this.mindfulPrompt = '',
     this.onTap,
   });
@@ -21,6 +22,7 @@ class CircadianArcCard extends StatelessWidget {
   final Animation<double> glowAnimation;
   final String phaseTitle;
   final String phaseSubtitle;
+  final String? countdownLabel;
   final String mindfulPrompt;
   final VoidCallback? onTap;
 
@@ -146,6 +148,26 @@ class CircadianArcCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
+        if (countdownLabel != null && countdownLabel!.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(
+              color: ColorTokens.primaryAccent.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              countdownLabel!,
+              style: TextStyles.dmSans(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: ColorTokens.champagne,
+                tabular: true,
+                height: 1.2,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(

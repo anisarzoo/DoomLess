@@ -16,15 +16,23 @@ class PreferencesRepository {
   static const _weekendBedtimeHourKey = 'weekendBedtimeHour';
   static const _weekendBedtimeMinuteKey = 'weekendBedtimeMinute';
   static const _curvePresetKey = 'curvePreset';
+  static const _warmthToneKey = 'warmthTone';
+  static const _maxDimPercentIntKey = 'maxDimPercentInt';
   static const _exemptPackagesCsvKey = 'exemptPackagesCsv';
+  static const _softenEarlierPackagesCsvKey = 'softenEarlierPackagesCsv';
   static const _isLargeTextEnabledKey = 'isLargeTextEnabled';
   static const _isBreathingHapticsEnabledKey = 'isBreathingHapticsEnabled';
+  static const _isMorningReminderEnabledKey = 'isMorningReminderEnabled';
+  static const _morningReminderHourKey = 'morningReminderHour';
+  static const _morningReminderMinuteKey = 'morningReminderMinute';
+  static const _pendingAutoLogsCsvKey = 'pendingAutoLogsCsv';
   static const _lastReflectionDateKey = 'lastReflectionDate';
 
   static const _isManualSunsetActiveKey = 'isManualSunsetActive';
   static const _manualSunsetStartTimeKey = 'manualSunsetStartTime';
   static const _sunsetDurationMinutesKey = 'sunsetDurationMinutes';
   static const _skippedUntilMsKey = 'skippedUntilMs';
+  static const _snoozeUntilMsKey = 'snoozeUntilMs';
   static const _activeSessionStartMsKey = 'activeSessionStartMs';
   static const _lastLoggedWindowKey = 'lastLoggedWindowKey';
 
@@ -57,7 +65,6 @@ class PreferencesRepository {
     await _prefs.setInt(_lastReflectionDateKey, date.millisecondsSinceEpoch);
   }
 
-  /// Returns today's DateTime instance of the base (weekday) bedtime, or null.
   DateTime? getBedtime() {
     final hour = _prefs.getInt(_bedtimeHourKey);
     final minute = _prefs.getInt(_bedtimeMinuteKey);
@@ -66,8 +73,6 @@ class PreferencesRepository {
     return DateTime(now.year, now.month, now.day, hour, minute);
   }
 
-  /// Returns the effective bedtime for [now], applying the weekend target on
-  /// Friday/Saturday nights when [isWeekendScheduleEnabled] is active.
   DateTime? getEffectiveBedtime([DateTime? now]) {
     final reference = now ?? DateTime.now();
     if (isWeekendScheduleEnabled && SunsetMath.isWeekendNight(reference)) {
@@ -118,7 +123,6 @@ class PreferencesRepository {
     await _prefs.remove(_bedtimeMinuteKey);
   }
 
-  /// Selected sigmoid curve personality (`gentle`, `balanced`, `early_soften`).
   SunsetCurvePreset get curvePreset =>
       SunsetCurvePreset.fromId(_prefs.getString(_curvePresetKey));
 
@@ -126,9 +130,35 @@ class PreferencesRepository {
     await _prefs.setString(_curvePresetKey, preset.id);
   }
 
-  /// Packages exempted from dimming, scroll friction, and volume capping.
-  Set<String> get exemptPackages {
-    final csv = _prefs.getString(_exemptPackagesCsvKey) ?? '';
+  WarmthTone get warmthTone =>
+      WarmthTone.fromId(_prefs.getString(_warmthToneKey));
+
+  Future<void> setWarmthTone(WarmthTone tone) async {
+    await _prefs.setString(_warmthToneKey, tone.id);
+  }
+
+  /// Maximum overlay darkness fraction in `[0.20, 0.85]` (default `0.70`).
+  ///
+  /// Stored as an integer percentage (`20..85`) so native Android reads it
+  /// directly from `SharedPreferences` without Flutter's double prefix.
+  double get maxDimPercent {
+    final defaultInt = (SunsetMath.defaultMaxDimPercent * 100).round();
+    final minInt = (SunsetMath.minMaxDimPercent * 100).round();
+    final maxInt = (SunsetMath.maxMaxDimPercent * 100).round();
+    final raw = _prefs.getInt(_maxDimPercentIntKey) ?? defaultInt;
+    return raw.clamp(minInt, maxInt) / 100.0;
+  }
+
+  Future<void> setMaxDimPercent(double value) async {
+    final clamped = value.clamp(
+      SunsetMath.minMaxDimPercent,
+      SunsetMath.maxMaxDimPercent,
+    );
+    await _prefs.setInt(_maxDimPercentIntKey, (clamped * 100).round());
+  }
+
+  Set<String> _readCsvSet(String key) {
+    final csv = _prefs.getString(key) ?? '';
     return csv
         .split(',')
         .map((e) => e.trim())
@@ -136,12 +166,22 @@ class PreferencesRepository {
         .toSet();
   }
 
-  Future<void> setExemptPackages(Set<String> packages) async {
+  Future<void> _writeCsvSet(String key, Set<String> packages) async {
     final clean = packages.map((e) => e.trim()).where((e) => e.isNotEmpty);
-    await _prefs.setString(_exemptPackagesCsvKey, clean.join(','));
+    await _prefs.setString(key, clean.join(','));
   }
 
-  /// Gentle larger typography mode for tired late-night eyes.
+  Set<String> get exemptPackages => _readCsvSet(_exemptPackagesCsvKey);
+
+  Future<void> setExemptPackages(Set<String> packages) =>
+      _writeCsvSet(_exemptPackagesCsvKey, packages);
+
+  Set<String> get softenEarlierPackages =>
+      _readCsvSet(_softenEarlierPackagesCsvKey);
+
+  Future<void> setSoftenEarlierPackages(Set<String> packages) =>
+      _writeCsvSet(_softenEarlierPackagesCsvKey, packages);
+
   bool get isLargeTextEnabled =>
       _prefs.getBool(_isLargeTextEnabledKey) ?? false;
 
@@ -149,12 +189,46 @@ class PreferencesRepository {
     await _prefs.setBool(_isLargeTextEnabledKey, enabled);
   }
 
-  /// Optional subtle haptic cues during 4-7-8 breathing in Sleep Companion.
   bool get isBreathingHapticsEnabled =>
       _prefs.getBool(_isBreathingHapticsEnabledKey) ?? true;
 
   Future<void> setBreathingHapticsEnabled(bool enabled) async {
     await _prefs.setBool(_isBreathingHapticsEnabledKey, enabled);
+  }
+
+  bool get isMorningReminderEnabled =>
+      _prefs.getBool(_isMorningReminderEnabledKey) ?? true;
+
+  Future<void> setMorningReminderEnabled(bool enabled) async {
+    await _prefs.setBool(_isMorningReminderEnabledKey, enabled);
+  }
+
+  int get morningReminderHour => _prefs.getInt(_morningReminderHourKey) ?? 8;
+  int get morningReminderMinute =>
+      _prefs.getInt(_morningReminderMinuteKey) ?? 30;
+
+  Future<void> setMorningReminderTime(int hour, int minute) async {
+    await _prefs.setInt(_morningReminderHourKey, hour);
+    await _prefs.setInt(_morningReminderMinuteKey, minute);
+  }
+
+  /// Drains pending auto-logged nights written natively on `ACTION_SUNSET_END`.
+  /// Format: `"YYYY-MM-DD:minutes,YYYY-MM-DD:minutes"`.
+  Future<List<({DateTime date, int minutes})>> consumePendingAutoLogs() async {
+    final csv = _prefs.getString(_pendingAutoLogsCsvKey) ?? '';
+    if (csv.trim().isEmpty) return const [];
+    final results = <({DateTime date, int minutes})>[];
+    for (final token in csv.split(',')) {
+      final parts = token.trim().split(':');
+      if (parts.length != 2) continue;
+      final date = DateTime.tryParse(parts[0]);
+      final mins = int.tryParse(parts[1]);
+      if (date != null && mins != null && mins > 0) {
+        results.add((date: date, minutes: mins));
+      }
+    }
+    await _prefs.remove(_pendingAutoLogsCsvKey);
+    return results;
   }
 
   bool get isManualSunsetActive =>
@@ -166,7 +240,6 @@ class PreferencesRepository {
     return DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
-  /// Configured wind-down window length clamped to `[15, 120]` minutes (default `45`).
   int get sunsetDurationMinutes {
     final raw =
         _prefs.getInt(_sunsetDurationMinutesKey) ??
@@ -188,6 +261,7 @@ class PreferencesRepository {
   Future<void> startManualSunset() async {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     await clearSkip();
+    await clearSnooze();
     await _prefs.setBool(_isManualSunsetActiveKey, true);
     await _prefs.setInt(_manualSunsetStartTimeKey, nowMs);
     await _prefs.setInt(_activeSessionStartMsKey, nowMs);
@@ -216,6 +290,35 @@ class PreferencesRepository {
 
   Future<void> clearSkip() async {
     await _prefs.remove(_skippedUntilMsKey);
+  }
+
+  DateTime? getSnoozeUntil() {
+    final ms = _prefs.getInt(_snoozeUntilMsKey);
+    if (ms == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  bool isSnoozedNow([DateTime? now]) {
+    final until = getSnoozeUntil();
+    if (until == null) return false;
+    return (now ?? DateTime.now()).isBefore(until);
+  }
+
+  int snoozeRemainingMinutes([DateTime? now]) {
+    final until = getSnoozeUntil();
+    if (until == null) return 0;
+    final diff = until.difference(now ?? DateTime.now()).inSeconds;
+    if (diff <= 0) return 0;
+    return (diff / 60.0).ceil();
+  }
+
+  Future<void> snoozeForMinutes(int minutes) async {
+    final until = DateTime.now().add(Duration(minutes: minutes));
+    await _prefs.setInt(_snoozeUntilMsKey, until.millisecondsSinceEpoch);
+  }
+
+  Future<void> clearSnooze() async {
+    await _prefs.remove(_snoozeUntilMsKey);
   }
 
   DateTime? getActiveSessionStart() {

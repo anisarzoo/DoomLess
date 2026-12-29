@@ -104,6 +104,18 @@ class _LiveScienceSheetBody extends ConsumerWidget {
                   ),
                   const HairlineDivider(),
                   _row(
+                    'Warmth tone',
+                    prefs.warmthTone.label,
+                    bundle.visual.isEnabled,
+                  ),
+                  const HairlineDivider(),
+                  _row(
+                    'Max dim floor',
+                    '${(prefs.maxDimPercent * 100).round()}%',
+                    bundle.visual.isEnabled,
+                  ),
+                  const HairlineDivider(),
+                  _row(
                     'Target brightness',
                     '$brightnessPct%',
                     bundle.visual.isEnabled,

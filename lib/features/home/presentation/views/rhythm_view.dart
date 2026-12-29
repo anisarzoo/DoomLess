@@ -71,6 +71,10 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(preferencesRevisionProvider, (prev, next) {
+      if (prev != next) _loadLogs();
+    });
+
     if (_isLoading) {
       return const Center(
         child: Padding(
@@ -106,6 +110,13 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
         ? (totalMinutesAllTime / dayMap.length).round()
         : targetDuration;
     final topInsight = computeTopSleepInsight(_logs);
+    final factorBreakdowns = computeFactorBreakdowns(_logs);
+    int thirtyDayCount = 0;
+    for (int i = 0; i < 30; i++) {
+      if (dayMap.containsKey(today.subtract(Duration(days: i)))) {
+        thirtyDayCount++;
+      }
+    }
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -250,6 +261,36 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             ),
           ),
           const SizedBox(height: 16),
+          TonalSurface(
+            radius: 22,
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const EyebrowLabel(
+                      '30-Day Calm Rhythm',
+                      padding: EdgeInsets.zero,
+                    ),
+                    Text(
+                      '$thirtyDayCount of 30',
+                      style: TextStyles.dmSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ColorTokens.textSecondary,
+                        tabular: true,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                _build30DayCalmStrip(today, dayMap),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           if (topInsight != null) ...[
             TonalSurface(
               color: ColorTokens.primaryAccent.withValues(alpha: 0.08),
@@ -285,6 +326,77 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                         ),
                       ],
                     ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (factorBreakdowns.isNotEmpty) ...[
+            TonalSurface(
+              radius: 22,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const EyebrowLabel(
+                    'Evening Habits',
+                    padding: EdgeInsets.only(bottom: 10),
+                  ),
+                  ...List.generate(
+                    factorBreakdowns.length > 5 ? 5 : factorBreakdowns.length,
+                    (i) {
+                      final item = factorBreakdowns[i];
+                      final fillFraction = ((item.averageRating ?? 0) / 5.0)
+                          .clamp(0.0, 1.0);
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: i < 4 ? 10 : 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.factor,
+                                    style: TextStyles.dmSans(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: ColorTokens.textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  item.averageRating != null
+                                      ? '${item.averageRating!.toStringAsFixed(1)} • ${item.count}×'
+                                      : '${item.count}×',
+                                  style: TextStyles.dmSans(
+                                    fontSize: 12,
+                                    color: ColorTokens.textTertiary,
+                                    tabular: true,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (item.averageRating != null) ...[
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: fillFraction,
+                                  minHeight: 5,
+                                  backgroundColor: ColorTokens.surfaceElevated,
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                        ColorTokens.primaryAccent,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -539,6 +651,58 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
       );
     }
     return widgets;
+  }
+
+  Widget _build30DayCalmStrip(DateTime today, Map<DateTime, int> dayMap) {
+    // 3 rows × 10 days, oldest left → today bottom-right
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const cols = 10;
+        const gap = 8.0;
+        final cellSize = ((constraints.maxWidth - (cols - 1) * gap) / cols)
+            .clamp(12.0, 26.0);
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: List.generate(30, (index) {
+            final daysAgo = 29 - index;
+            final dayDate = today.subtract(Duration(days: daysAgo));
+            final mins = dayMap[dayDate] ?? 0;
+            final isToday = daysAgo == 0;
+            final hasLog = mins > 0;
+            final alpha = hasLog
+                ? (0.45 + (mins / 60.0) * 0.50).clamp(0.45, 0.95)
+                : 1.0;
+
+            return Tooltip(
+              message: hasLog
+                  ? '${dayDate.month}/${dayDate.day} • ${mins}m'
+                  : '${dayDate.month}/${dayDate.day}',
+              child: Container(
+                width: cellSize,
+                height: cellSize,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(cellSize * 0.34),
+                  color: hasLog
+                      ? ColorTokens.primaryAccent.withValues(alpha: alpha)
+                      : ColorTokens.surfaceElevated,
+                  border: isToday
+                      ? Border.all(
+                          color: hasLog
+                              ? ColorTokens.champagne
+                              : ColorTokens.primaryAccent.withValues(
+                                  alpha: 0.55,
+                                ),
+                          width: 1.2,
+                        )
+                      : null,
+                ),
+              ),
+            );
+          }),
+        );
+      },
+    );
   }
 
   Widget _buildJournalRow(SleepLog log) {

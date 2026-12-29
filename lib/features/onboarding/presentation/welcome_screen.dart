@@ -19,6 +19,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
   late final AnimationController _controller;
   late final Animation<double> _fadeAnimation;
   late final Animation<Offset> _slideAnimation;
+  double _parallaxOffset = 0.0;
 
   @override
   void initState() {
@@ -91,12 +92,23 @@ class _WelcomeScreenState extends State<WelcomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return Scaffold(
       backgroundColor: ColorTokens.background,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          SvgPicture.asset('assets/svg/welcome_horizon.svg', fit: BoxFit.cover),
+          Transform.translate(
+            offset: Offset(0, reduceMotion ? 0.0 : _parallaxOffset),
+            child: Transform.scale(
+              scale: reduceMotion ? 1.0 : 1.06,
+              child: SvgPicture.asset(
+                'assets/svg/welcome_horizon.svg',
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
           // Soft top-to-mid veil ensuring effortless serif legibility
           const DecoratedBox(
             decoration: BoxDecoration(
@@ -116,143 +128,158 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                return SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 28.0,
-                    vertical: 16.0,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight - 32,
+                return NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (!reduceMotion &&
+                        notification.metrics.axis == Axis.vertical) {
+                      final next = (-notification.metrics.pixels * 0.14).clamp(
+                        -28.0,
+                        18.0,
+                      );
+                      if ((next - _parallaxOffset).abs() >= 0.5) {
+                        setState(() => _parallaxOffset = next);
+                      }
+                    }
+                    return false;
+                  },
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 28.0,
+                      vertical: 16.0,
                     ),
-                    child: IntrinsicHeight(
-                      child: AnimatedBuilder(
-                        animation: _controller,
-                        builder: (context, child) {
-                          return Opacity(
-                            opacity: _fadeAnimation.value,
-                            child: SlideTransition(
-                              position: _slideAnimation,
-                              child: child,
-                            ),
-                          );
-                        },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: 16),
-                            Center(
-                              child: SvgPicture.asset(
-                                'assets/svg/brand_mark.svg',
-                                width: 52,
-                                height: 52,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight - 32,
+                      ),
+                      child: IntrinsicHeight(
+                        child: AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, child) {
+                            return Opacity(
+                              opacity: _fadeAnimation.value,
+                              child: SlideTransition(
+                                position: _slideAnimation,
+                                child: child,
                               ),
-                            ),
-                            const SizedBox(height: 20),
-                            RichText(
-                              textAlign: TextAlign.center,
-                              text: TextSpan(
-                                style: TextStyles.fraunces(
-                                  fontSize: 36,
-                                  fontWeight: FontWeight.w300,
-                                  letterSpacing: -0.8,
-                                  height: 1.15,
+                            );
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: 16),
+                              Center(
+                                child: SvgPicture.asset(
+                                  'assets/svg/brand_mark.svg',
+                                  width: 52,
+                                  height: 52,
                                 ),
-                                children: [
-                                  const TextSpan(text: 'Welcome to '),
-                                  TextSpan(
-                                    text: 'DoomLess',
-                                    style: TextStyles.fraunces(
-                                      fontSize: 36,
-                                      fontWeight: FontWeight.w500,
-                                      letterSpacing: -0.8,
-                                      color: ColorTokens.champagne,
-                                      height: 1.15,
-                                    ),
+                              ),
+                              const SizedBox(height: 20),
+                              RichText(
+                                textAlign: TextAlign.center,
+                                text: TextSpan(
+                                  style: TextStyles.fraunces(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.w300,
+                                    letterSpacing: -0.8,
+                                    height: 1.15,
                                   ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Your evening wind-down companion.\nNo hard lockouts — just organic calm.',
-                              style: TextStyles.dmSans(
-                                fontSize: 15,
-                                color: ColorTokens.textSecondary.withValues(
-                                  alpha: 0.9,
-                                ),
-                                height: 1.5,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 32),
-                            // Open hairline-divided list (no heavy stacked boxes)
-                            _buildPillarRow(
-                              icon: Icons.brightness_4_outlined,
-                              title: 'Gradual Sunset Light',
-                              subtitle:
-                                  'Warms & softens screen brightness naturally over ${SunsetMath.defaultDurationMinutes} minutes before bedtime.',
-                              accent: ColorTokens.primaryAccent,
-                            ),
-                            const HairlineDivider(indent: 35),
-                            _buildPillarRow(
-                              icon: Icons.touch_app_outlined,
-                              title: 'Calm Scroll Friction',
-                              subtitle:
-                                  'Gentle tactile cues and quieter volume ceilings make late-night scrolling less gripping.',
-                              accent: ColorTokens.secondaryAccent,
-                            ),
-                            const HairlineDivider(indent: 35),
-                            _buildPillarRow(
-                              icon: Icons.lock_open_outlined,
-                              title: 'No Guilt, No Lockouts',
-                              subtitle:
-                                  'Pause tonight or customize any sensory layer whenever you choose.',
-                              accent: ColorTokens.success,
-                            ),
-                            const Spacer(),
-                            const SizedBox(height: 28),
-                            SizedBox(
-                              height: 56,
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    PageRouteBuilder(
-                                      pageBuilder: (_, _, _) =>
-                                          const BedtimePickerScreen(),
-                                      transitionsBuilder:
-                                          (_, animation, _, child) =>
-                                              FadeTransition(
-                                                opacity: animation,
-                                                child: child,
-                                              ),
-                                    ),
-                                  );
-                                },
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text(
-                                      'Get Started',
-                                      style: TextStyles.dmSans(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                        height: 1.1,
-                                        color: ColorTokens.background,
+                                    const TextSpan(text: 'Welcome to '),
+                                    TextSpan(
+                                      text: 'DoomLess',
+                                      style: TextStyles.fraunces(
+                                        fontSize: 36,
+                                        fontWeight: FontWeight.w500,
+                                        letterSpacing: -0.8,
+                                        color: ColorTokens.champagne,
+                                        height: 1.15,
                                       ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    const Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 19,
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 10),
-                          ],
+                              const SizedBox(height: 10),
+                              Text(
+                                'Your evening wind-down companion.\nNo hard lockouts — just organic calm.',
+                                style: TextStyles.dmSans(
+                                  fontSize: 15,
+                                  color: ColorTokens.textSecondary.withValues(
+                                    alpha: 0.9,
+                                  ),
+                                  height: 1.5,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 32),
+                              // Open hairline-divided list (no heavy stacked boxes)
+                              _buildPillarRow(
+                                icon: Icons.brightness_4_outlined,
+                                title: 'Gradual Sunset Light',
+                                subtitle:
+                                    'Warms & softens screen brightness naturally over ${SunsetMath.defaultDurationMinutes} minutes before bedtime.',
+                                accent: ColorTokens.primaryAccent,
+                              ),
+                              const HairlineDivider(indent: 35),
+                              _buildPillarRow(
+                                icon: Icons.touch_app_outlined,
+                                title: 'Calm Scroll Friction',
+                                subtitle:
+                                    'Gentle tactile cues and quieter volume ceilings make late-night scrolling less gripping.',
+                                accent: ColorTokens.secondaryAccent,
+                              ),
+                              const HairlineDivider(indent: 35),
+                              _buildPillarRow(
+                                icon: Icons.lock_open_outlined,
+                                title: 'No Guilt, No Lockouts',
+                                subtitle:
+                                    'Pause tonight or customize any sensory layer whenever you choose.',
+                                accent: ColorTokens.success,
+                              ),
+                              const Spacer(),
+                              const SizedBox(height: 28),
+                              SizedBox(
+                                height: 56,
+                                child: ElevatedButton(
+                                  onPressed: () {
+                                    Navigator.of(context).push(
+                                      PageRouteBuilder(
+                                        pageBuilder: (_, _, _) =>
+                                            const BedtimePickerScreen(),
+                                        transitionsBuilder:
+                                            (_, animation, _, child) =>
+                                                FadeTransition(
+                                                  opacity: animation,
+                                                  child: child,
+                                                ),
+                                      ),
+                                    );
+                                  },
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        'Get Started',
+                                        style: TextStyles.dmSans(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.1,
+                                          color: ColorTokens.background,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      const Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: 19,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
+                          ),
                         ),
                       ),
                     ),

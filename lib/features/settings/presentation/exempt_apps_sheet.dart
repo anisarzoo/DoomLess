@@ -8,9 +8,14 @@ import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 import 'package:doomless/platform/android/accessibility_channel.dart';
 
-/// Searchable modal picker letting users exempt essential apps (e.g., Phone,
-/// Camera, Maps, Banking) from dimming, scroll friction, and volume capping.
-Future<void> showExemptAppsSheet(BuildContext context) {
+/// Reusable searchable modal picker for per-app sunset profiles.
+Future<void> showAppPickerSheet({
+  required BuildContext context,
+  required String title,
+  required String subtitle,
+  required Set<String> initialSelected,
+  required Future<void> Function(Set<String> selected) onChanged,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -19,28 +24,84 @@ Future<void> showExemptAppsSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
     ),
-    builder: (_) => const _ExemptAppsSheetBody(),
+    builder: (_) => _AppPickerSheetBody(
+      title: title,
+      subtitle: subtitle,
+      initialSelected: initialSelected,
+      onChanged: onChanged,
+    ),
   );
 }
 
-class _ExemptAppsSheetBody extends ConsumerStatefulWidget {
-  const _ExemptAppsSheetBody();
-
-  @override
-  ConsumerState<_ExemptAppsSheetBody> createState() =>
-      _ExemptAppsSheetBodyState();
+/// Searchable modal picker letting users exempt essential apps (e.g., Phone,
+/// Camera, Maps, Banking) from dimming, scroll friction, and volume capping.
+Future<void> showExemptAppsSheet(BuildContext context) {
+  final container = ProviderScope.containerOf(context);
+  final prefs = container.read(preferencesRepositoryProvider);
+  return showAppPickerSheet(
+    context: context,
+    title: 'Exempt Apps',
+    subtitle:
+        'Overlay dimming, scroll friction, and volume caps fade out smoothly inside selected apps.',
+    initialSelected: prefs.exemptPackages,
+    onChanged: (selected) async {
+      await container
+          .read(preferencesRepositoryProvider)
+          .setExemptPackages(selected);
+      container.read(preferencesRevisionProvider.notifier).bump();
+      await container.read(sunsetEngineProvider.notifier).refreshSchedule();
+    },
+  );
 }
 
-class _ExemptAppsSheetBodyState extends ConsumerState<_ExemptAppsSheetBody> {
+/// Searchable modal picker for high-stimulation apps that should begin
+/// softening earlier (+25% intensity boost) with a gentle breathing cue.
+Future<void> showSoftenEarlierAppsSheet(BuildContext context) {
+  final container = ProviderScope.containerOf(context);
+  final prefs = container.read(preferencesRepositoryProvider);
+  return showAppPickerSheet(
+    context: context,
+    title: 'Soften Earlier Apps',
+    subtitle:
+        'Selected apps receive a gentle extra wind-down boost and an occasional slow-breath reminder late in the evening.',
+    initialSelected: prefs.softenEarlierPackages,
+    onChanged: (selected) async {
+      await container
+          .read(preferencesRepositoryProvider)
+          .setSoftenEarlierPackages(selected);
+      container.read(preferencesRevisionProvider.notifier).bump();
+      await container.read(sunsetEngineProvider.notifier).refreshSchedule();
+    },
+  );
+}
+
+class _AppPickerSheetBody extends StatefulWidget {
+  const _AppPickerSheetBody({
+    required this.title,
+    required this.subtitle,
+    required this.initialSelected,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final Set<String> initialSelected;
+  final Future<void> Function(Set<String> selected) onChanged;
+
+  @override
+  State<_AppPickerSheetBody> createState() => _AppPickerSheetBodyState();
+}
+
+class _AppPickerSheetBodyState extends State<_AppPickerSheetBody> {
   List<InstalledAppInfo> _apps = const [];
-  Set<String> _selected = {};
+  late Set<String> _selected;
   String _query = '';
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _selected = {...ref.read(preferencesRepositoryProvider).exemptPackages};
+    _selected = {...widget.initialSelected};
     _loadApps();
   }
 
@@ -63,9 +124,7 @@ class _ExemptAppsSheetBodyState extends ConsumerState<_ExemptAppsSheetBody> {
         _selected.add(pkg);
       }
     });
-    await ref.read(preferencesRepositoryProvider).setExemptPackages(_selected);
-    ref.read(preferencesRevisionProvider.notifier).bump();
-    await ref.read(sunsetEngineProvider.notifier).refreshSchedule();
+    await widget.onChanged({..._selected});
   }
 
   @override
@@ -104,7 +163,7 @@ class _ExemptAppsSheetBodyState extends ConsumerState<_ExemptAppsSheetBody> {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  'Exempt Apps',
+                  widget.title,
                   style: TextStyles.fraunces(
                     fontSize: 24,
                     fontWeight: FontWeight.w400,
@@ -113,7 +172,7 @@ class _ExemptAppsSheetBodyState extends ConsumerState<_ExemptAppsSheetBody> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Overlay dimming, scroll friction, and volume caps fade out smoothly inside selected apps.',
+                  widget.subtitle,
                   style: TextStyles.dmSans(
                     fontSize: 13,
                     color: ColorTokens.textSecondary,
@@ -174,7 +233,7 @@ class _ExemptAppsSheetBodyState extends ConsumerState<_ExemptAppsSheetBody> {
                           separatorBuilder: (_, _) => const HairlineDivider(),
                           itemBuilder: (_, idx) {
                             final app = filtered[idx];
-                            final isExempt = _selected.contains(
+                            final isSelected = _selected.contains(
                               app.packageName,
                             );
                             return ListTile(
@@ -200,7 +259,7 @@ class _ExemptAppsSheetBodyState extends ConsumerState<_ExemptAppsSheetBody> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               trailing: QuietSwitch(
-                                value: isExempt,
+                                value: isSelected,
                                 onChanged: (_) => _togglePkg(app.packageName),
                               ),
                               onTap: () => _togglePkg(app.packageName),

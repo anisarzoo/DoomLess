@@ -12,6 +12,7 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -20,17 +21,20 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
+import android.widget.TextView
 import kotlin.math.abs
 
 /**
- * System-level Accessibility Service applying smoothly animated visual warmth,
- * dimming, per-app exemptions, media volume capping, and gentle scroll friction.
+ * System-level Accessibility Service applying smoothly animated warmth tones,
+ * customizable max dim floors, per-app exemptions & "soften earlier" profiles,
+ * a dismissible 2-second breathing cue, volume capping, and gentle haptics.
  *
  * Strictly never reads screen content, nodes, or keystrokes.
  */
@@ -45,8 +49,8 @@ class SunsetAccessibilityService : AccessibilityService() {
         private const val HEARTBEAT_INTERVAL_MS = 12_000L
         private const val HEARTBEAT_IDLE_SHUTOFF_MS = 45_000L
         private const val OVERLAY_FADE_MS = 650L
-        private const val MAX_WARM_ALPHA = 110
-        private const val MAX_DIM_ALPHA = 180
+        private const val SOFTEN_EARLIER_BOOST = 0.25
+        private const val BREATH_CUE_COOLDOWN_MS = 120_000L
 
         @Volatile
         var instance: SunsetAccessibilityService? = null
@@ -58,6 +62,7 @@ class SunsetAccessibilityService : AccessibilityService() {
     private var overlayView: FrameLayout? = null
     private var warmthView: View? = null
     private var dimmingView: View? = null
+    private var breathBanner: TextView? = null
     private var sharedPrefs: SharedPreferences? = null
     private var audioManager: AudioManager? = null
     private var vibrator: Vibrator? = null
@@ -65,16 +70,25 @@ class SunsetAccessibilityService : AccessibilityService() {
     private var currentIntensity = 0.0
     private var currentWarmAlpha = 0
     private var currentDimAlpha = 0
+    private var lastWarmRgb = SunsetScheduler.WarmthRgb(255, 140, 0, 115)
     private var overlayAnimator: ValueAnimator? = null
     private var isPreviewOverride = false
     private var isForegroundAppExempt = false
+    private var isForegroundAppSoftenEarlier = false
     private var lastInteractionTimeMs: Long = System.currentTimeMillis()
     private var lastScrollHapticMs: Long = 0L
     private var lastNotificationPct: Int = -1
+    private val lastBreathCueByPkg = mutableMapOf<String, Long>()
 
     private var isScheduleLoopRunning = false
     private var isAudioLoopRunning = false
     private var isHeartbeatLoopRunning = false
+
+    private val hideBreathBannerRunnable = Runnable {
+        breathBanner?.animate()?.alpha(0f)?.setDuration(350L)?.withEndAction {
+            breathBanner?.visibility = View.GONE
+        }?.start()
+    }
 
     private val scheduleTickRunnable = object : Runnable {
         override fun run() {
@@ -101,7 +115,7 @@ class SunsetAccessibilityService : AccessibilityService() {
                 SunsetScheduler.readBool(it, "flutter.moduleAudio", true)
             } ?: true
             if (isAudioEnabled && !isForegroundAppExempt) {
-                capMediaVolume(currentIntensity)
+                capMediaVolume(effectiveIntensity())
             }
             isAudioLoopRunning = true
             mainHandler.postDelayed(this, AUDIO_CAP_INTERVAL_MS)
@@ -121,7 +135,7 @@ class SunsetAccessibilityService : AccessibilityService() {
             val idleMs = System.currentTimeMillis() - lastInteractionTimeMs
             if (!isForegroundAppExempt &&
                 idleMs <= HEARTBEAT_IDLE_SHUTOFF_MS &&
-                currentIntensity >= SunsetScheduler.HEARTBEAT_START_PROGRESS
+                effectiveIntensity() >= SunsetScheduler.HEARTBEAT_START_PROGRESS
             ) {
                 triggerHeartbeat()
             }
@@ -135,7 +149,11 @@ class SunsetAccessibilityService : AccessibilityService() {
         SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
             when {
                 key == null -> return@OnSharedPreferenceChangeListener
-                key.startsWith("flutter.module") || key == "flutter.exemptPackagesCsv" -> {
+                key.startsWith("flutter.module") ||
+                    key == "flutter.exemptPackagesCsv" ||
+                    key == "flutter.softenEarlierPackagesCsv" ||
+                    key == "flutter.warmthTone" ||
+                    key == "flutter.maxDimPercentInt" -> {
                     mainHandler.post {
                         applyIntensityOnMain(currentIntensity, isPreview = isPreviewOverride)
                     }
@@ -158,11 +176,21 @@ class SunsetAccessibilityService : AccessibilityService() {
                     key == "flutter.isAutoSunsetEnabled" ||
                     key == "flutter.isManualSunsetActive" ||
                     key == "flutter.manualSunsetStartTime" ||
-                    key == "flutter.skippedUntilMs" -> {
+                    key == "flutter.skippedUntilMs" ||
+                    key == "flutter.snoozeUntilMs" -> {
                     syncFromSchedule()
                 }
             }
         }
+
+    private fun effectiveIntensity(): Double {
+        if (currentIntensity <= 0.0) return 0.0
+        return if (isForegroundAppSoftenEarlier && !isPreviewOverride) {
+            (currentIntensity + SOFTEN_EARLIER_BOOST).coerceAtMost(1.0)
+        } else {
+            currentIntensity
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -199,17 +227,32 @@ class SunsetAccessibilityService : AccessibilityService() {
             overlayView = null
             warmthView = null
             dimmingView = null
+            breathBanner = null
         }
 
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         overlayView = FrameLayout(this)
 
         warmthView = View(this).apply {
-            setBackgroundColor(Color.argb(currentWarmAlpha, 255, 140, 0))
+            setBackgroundColor(Color.argb(currentWarmAlpha, lastWarmRgb.r, lastWarmRgb.g, lastWarmRgb.b))
         }
         dimmingView = View(this).apply {
             setBackgroundColor(Color.argb(currentDimAlpha, 0, 0, 0))
         }
+        breathBanner = TextView(this).apply {
+            text = "Take a slow breath…"
+            setTextColor(Color.parseColor("#FFF1D6"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            gravity = Gravity.CENTER
+            setPadding(48, 28, 48, 28)
+            background = GradientDrawable().apply {
+                setColor(Color.parseColor("#E6181723"))
+                cornerRadius = 48f
+            }
+            alpha = 0f
+            visibility = View.GONE
+        }
+
         overlayView?.addView(
             warmthView,
             FrameLayout.LayoutParams(
@@ -223,6 +266,16 @@ class SunsetAccessibilityService : AccessibilityService() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
+        )
+        overlayView?.addView(
+            breathBanner,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            ).apply {
+                topMargin = 180
+            }
         )
 
         val params = WindowManager.LayoutParams(
@@ -248,20 +301,45 @@ class SunsetAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun maybeShowBreathCue(pkg: String) {
+        if (currentIntensity < 0.70 || isPreviewOverride) return
+        val now = System.currentTimeMillis()
+        val last = lastBreathCueByPkg[pkg] ?: 0L
+        if (now - last < BREATH_CUE_COOLDOWN_MS) return
+        lastBreathCueByPkg[pkg] = now
+
+        mainHandler.post {
+            val banner = breathBanner ?: return@post
+            mainHandler.removeCallbacks(hideBreathBannerRunnable)
+            banner.visibility = View.VISIBLE
+            banner.animate().alpha(1f).setDuration(350L).start()
+            mainHandler.postDelayed(hideBreathBannerRunnable, 2_200L)
+        }
+    }
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val pkg = event.packageName?.toString() ?: ""
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && pkg.isNotEmpty()) {
-            // Ignore transient system UI overlays so notifications don't strobe the filter.
             if (pkg != "com.android.systemui") {
-                val exempt = sharedPrefs?.let { SunsetScheduler.readExemptPackages(it) } ?: emptySet()
+                val prefs = sharedPrefs
+                val exempt = prefs?.let { SunsetScheduler.readExemptPackages(it) } ?: emptySet()
+                val soften = prefs?.let { SunsetScheduler.readSoftenEarlierPackages(it) } ?: emptySet()
+
                 val shouldExempt = !isPreviewOverride && exempt.contains(pkg)
-                if (shouldExempt != isForegroundAppExempt) {
+                val shouldSoften = !isPreviewOverride && !shouldExempt && soften.contains(pkg)
+
+                if (shouldExempt != isForegroundAppExempt ||
+                    shouldSoften != isForegroundAppSoftenEarlier
+                ) {
                     isForegroundAppExempt = shouldExempt
-                    mainHandler.post {
-                        animateOverlayToTarget()
-                    }
+                    isForegroundAppSoftenEarlier = shouldSoften
+                    mainHandler.post { animateOverlayToTarget() }
+                }
+
+                if (shouldSoften) {
+                    maybeShowBreathCue(pkg)
                 }
             }
         }
@@ -276,7 +354,7 @@ class SunsetAccessibilityService : AccessibilityService() {
         if (!isInteractionEnabled) return
 
         if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED &&
-            currentIntensity >= 0.35
+            effectiveIntensity() >= 0.35
         ) {
             triggerScrollResistance()
         }
@@ -288,7 +366,7 @@ class SunsetAccessibilityService : AccessibilityService() {
         lastScrollHapticMs = now
 
         try {
-            val tickAmplitude = (currentIntensity * 60).toInt().coerceIn(15, 60)
+            val tickAmplitude = (effectiveIntensity() * 60).toInt().coerceIn(15, 60)
             val effect = VibrationEffect.createOneShot(10L, tickAmplitude)
             vibrator?.vibrate(effect)
         } catch (e: Exception) {
@@ -353,6 +431,7 @@ class SunsetAccessibilityService : AccessibilityService() {
 
         if (isPreview) {
             isForegroundAppExempt = false
+            isForegroundAppSoftenEarlier = false
             stopScheduleLoop()
         }
 
@@ -370,20 +449,27 @@ class SunsetAccessibilityService : AccessibilityService() {
     }
 
     private fun animateOverlayToTarget() {
-        val isVisualEnabled = sharedPrefs?.let {
+        val prefs = sharedPrefs
+        val isVisualEnabled = prefs?.let {
             SunsetScheduler.readBool(it, "flutter.moduleVisual", true)
         } ?: true
+        val warmRgb = prefs?.let { SunsetScheduler.readWarmthTone(it) }
+            ?: SunsetScheduler.WarmthRgb(255, 140, 0, 115)
+        val maxDimAlpha = ((prefs?.let { SunsetScheduler.readMaxDimPercent(it) }
+            ?: SunsetScheduler.DEFAULT_MAX_DIM_PERCENT) * 255.0).toInt().coerceIn(50, 220)
 
         val effectiveVisual = if (isVisualEnabled && !isForegroundAppExempt) {
-            currentIntensity
+            effectiveIntensity()
         } else {
             0.0
         }
 
-        val targetWarm = (effectiveVisual * MAX_WARM_ALPHA).toInt().coerceIn(0, MAX_WARM_ALPHA)
-        val targetDim = (effectiveVisual * MAX_DIM_ALPHA).toInt().coerceIn(0, MAX_DIM_ALPHA)
+        val targetWarm = (effectiveVisual * warmRgb.maxAlpha).toInt().coerceIn(0, warmRgb.maxAlpha)
+        val targetDim = (effectiveVisual * maxDimAlpha).toInt().coerceIn(0, maxDimAlpha)
+        val toneChanged = warmRgb != lastWarmRgb
+        lastWarmRgb = warmRgb
 
-        if (targetWarm == currentWarmAlpha && targetDim == currentDimAlpha) return
+        if (!toneChanged && targetWarm == currentWarmAlpha && targetDim == currentDimAlpha) return
 
         overlayAnimator?.cancel()
         val startWarm = currentWarmAlpha
@@ -397,7 +483,7 @@ class SunsetAccessibilityService : AccessibilityService() {
                 val f = anim.animatedValue as Float
                 currentWarmAlpha = (startWarm + (targetWarm - startWarm) * f).toInt()
                 currentDimAlpha = (startDim + (targetDim - startDim) * f).toInt()
-                warmthView?.setBackgroundColor(Color.argb(currentWarmAlpha, 255, 140, 0))
+                warmthView?.setBackgroundColor(Color.argb(currentWarmAlpha, warmRgb.r, warmRgb.g, warmRgb.b))
                 dimmingView?.setBackgroundColor(Color.argb(currentDimAlpha, 0, 0, 0))
                 overlayView?.invalidate()
             }
@@ -475,23 +561,30 @@ class SunsetAccessibilityService : AccessibilityService() {
                 notificationManager.createNotificationChannel(channel)
             }
 
-            val launchIntent = Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
             val launchPending = PendingIntent.getActivity(
                 this,
                 0,
-                launchIntent,
+                Intent(this, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val pauseIntent = Intent(this, SunsetAlarmReceiver::class.java).apply {
-                action = SunsetScheduler.ACTION_PAUSE_TONIGHT
-            }
+            val snoozePending = PendingIntent.getBroadcast(
+                this,
+                2011,
+                Intent(this, SunsetAlarmReceiver::class.java).apply {
+                    action = SunsetScheduler.ACTION_SNOOZE_15
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
             val pausePending = PendingIntent.getBroadcast(
                 this,
                 2010,
-                pauseIntent,
+                Intent(this, SunsetAlarmReceiver::class.java).apply {
+                    action = SunsetScheduler.ACTION_PAUSE_TONIGHT
+                },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
@@ -502,19 +595,14 @@ class SunsetAccessibilityService : AccessibilityService() {
                 Notification.Builder(this)
             }
 
-            val pauseAction = Notification.Action.Builder(
-                null,
-                "Pause Tonight",
-                pausePending
-            ).build()
-
             builder.setContentTitle("DoomLess • Wind-Down Active")
                 .setContentText("Screen softening gently ($progressPct%)")
                 .setSmallIcon(R.drawable.ic_stat_sunset)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(launchPending)
-                .addAction(pauseAction)
+                .addAction(Notification.Action.Builder(null, "Snooze 15m", snoozePending).build())
+                .addAction(Notification.Action.Builder(null, "Pause Tonight", pausePending).build())
 
             notificationManager.notify(SUNSET_NOTIFICATION_ID, builder.build())
         } catch (e: Exception) {
@@ -545,6 +633,7 @@ class SunsetAccessibilityService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         Log.d(TAG, "Service unbound")
+        mainHandler.removeCallbacks(hideBreathBannerRunnable)
         overlayAnimator?.cancel()
         stopScheduleLoop()
         stopAudioLoop()
@@ -562,6 +651,7 @@ class SunsetAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         super.onDestroy()
+        mainHandler.removeCallbacks(hideBreathBannerRunnable)
         overlayAnimator?.cancel()
         stopScheduleLoop()
         stopAudioLoop()
@@ -577,6 +667,7 @@ class SunsetAccessibilityService : AccessibilityService() {
             overlayView = null
             warmthView = null
             dimmingView = null
+            breathBanner = null
         }
         instance = null
         Log.d(TAG, "Service destroyed")

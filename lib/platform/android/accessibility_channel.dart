@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:doomless/core/logging/app_logger.dart';
 
-/// Metadata for an installed launchable Android app (used for exemptions).
+/// Metadata for an installed launchable Android app.
 class InstalledAppInfo {
   const InstalledAppInfo({required this.packageName, required this.label});
 
@@ -11,8 +11,21 @@ class InstalledAppInfo {
   final String label;
 }
 
-/// Platform channel bridge to the Android Accessibility Service, Scheduler,
-/// Widget, Battery Optimization checks, App Picker, and native Share sheet.
+/// Manufacturer-specific guidance for keeping the Accessibility Service alive.
+class OemKeepAliveGuide {
+  const OemKeepAliveGuide({
+    required this.manufacturer,
+    required this.title,
+    required this.steps,
+  });
+
+  final String manufacturer;
+  final String title;
+  final String steps;
+}
+
+/// Platform channel bridge to Android Accessibility Service, AlarmManager,
+/// Widget, Tile, OEM guidance, charging state, App Picker, and SAF import/export.
 class AccessibilityChannel {
   const AccessibilityChannel._();
 
@@ -28,7 +41,6 @@ class AccessibilityChannel {
 
   static bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
-  /// Sends normalized sunset intensity (`0.0`–`1.0`) to Android.
   static Future<bool> setSunsetIntensity(
     double intensity, {
     bool force = false,
@@ -71,7 +83,6 @@ class AccessibilityChannel {
     }
   }
 
-  /// Reschedules `AlarmManager` wakeups, Quick Settings tile, and Widget state.
   static Future<void> syncSchedule() async {
     if (!_isAndroid) return;
     try {
@@ -83,19 +94,17 @@ class AccessibilityChannel {
     }
   }
 
-  /// Cancels all scheduled native sunset/reminder alarms and clears the overlay.
   static Future<void> cancelAlarms() async {
     if (!_isAndroid) return;
     try {
       await _engineChannel.invokeMethod('cancelAlarms');
     } on MissingPluginException {
-      // Expected in widget tests or non-Android hosts.
+      // Expected in tests.
     } catch (e) {
       appLogger.w('Failed to cancel alarms: $e');
     }
   }
 
-  /// Checks whether the DoomLess Accessibility Service is enabled.
   static Future<bool> isAccessibilityEnabled() async {
     if (!_isAndroid) return false;
     try {
@@ -111,7 +120,6 @@ class AccessibilityChannel {
     }
   }
 
-  /// Returns whether Android battery optimization is disabled for DoomLess.
   static Future<bool> isIgnoringBatteryOptimizations() async {
     if (!_isAndroid) return true;
     try {
@@ -127,7 +135,41 @@ class AccessibilityChannel {
     }
   }
 
-  /// Opens Android's battery optimization settings (Play-Store-safe intent).
+  static Future<bool> isDeviceCharging() async {
+    if (!_isAndroid) return false;
+    try {
+      final result = await _engineChannel.invokeMethod<bool>(
+        'isDeviceCharging',
+      );
+      return result ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (e) {
+      appLogger.d('Failed to check charging status: $e');
+      return false;
+    }
+  }
+
+  static Future<OemKeepAliveGuide?> getOemKeepAliveGuide() async {
+    if (!_isAndroid) return null;
+    try {
+      final map = await _engineChannel.invokeMapMethod<String, dynamic>(
+        'getOemKeepAliveGuide',
+      );
+      if (map == null) return null;
+      return OemKeepAliveGuide(
+        manufacturer: (map['manufacturer'] ?? '').toString(),
+        title: (map['title'] ?? '').toString(),
+        steps: (map['steps'] ?? '').toString(),
+      );
+    } on MissingPluginException {
+      return null;
+    } catch (e) {
+      appLogger.d('Failed to load OEM guide: $e');
+      return null;
+    }
+  }
+
   static Future<void> openBatterySettings() async {
     if (!_isAndroid) return;
     try {
@@ -139,7 +181,6 @@ class AccessibilityChannel {
     }
   }
 
-  /// Returns launchable installed apps sorted alphabetically for app exemptions.
   static Future<List<InstalledAppInfo>> getLaunchableApps() async {
     if (!_isAndroid) return const [];
     try {
@@ -165,7 +206,6 @@ class AccessibilityChannel {
     }
   }
 
-  /// Opens Android's native share sheet to export text/JSON journal backups.
   static Future<void> shareText({
     required String text,
     required String subject,
@@ -183,7 +223,19 @@ class AccessibilityChannel {
     }
   }
 
-  /// Requests Android 13+ runtime `POST_NOTIFICATIONS` permission.
+  /// Opens Android's Storage Access Framework picker for importing a JSON backup.
+  static Future<String?> pickJsonFile() async {
+    if (!_isAndroid) return null;
+    try {
+      return await _engineChannel.invokeMethod<String>('pickJsonFile');
+    } on MissingPluginException {
+      return null;
+    } catch (e) {
+      appLogger.w('Failed to pick JSON file: $e');
+      return null;
+    }
+  }
+
   static Future<bool> requestNotificationPermission() async {
     if (!_isAndroid) return false;
     try {
@@ -199,7 +251,6 @@ class AccessibilityChannel {
     }
   }
 
-  /// Returns whether notifications are currently permitted on Android.
   static Future<bool> isNotificationPermissionGranted() async {
     if (!_isAndroid) return false;
     try {
@@ -215,7 +266,6 @@ class AccessibilityChannel {
     }
   }
 
-  /// Persists module enablement flags using unprefixed Flutter keys.
   static Future<void> syncToggles({
     required bool visual,
     required bool interaction,
@@ -235,7 +285,6 @@ class AccessibilityChannel {
     }
   }
 
-  /// Opens the system Accessibility Settings screen.
   static Future<void> openAccessibilitySettings() async {
     if (!_isAndroid) return;
     try {

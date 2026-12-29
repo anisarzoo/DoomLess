@@ -46,6 +46,57 @@ enum SunsetCurvePreset {
   }
 }
 
+/// Overlay color-temperature tone preset calibrated for OLED & dark bedrooms.
+enum WarmthTone {
+  candlelight(
+    id: 'candlelight',
+    label: 'Candlelight',
+    red: 255,
+    green: 178,
+    blue: 92,
+    maxAlpha: 96,
+  ),
+  amber(
+    id: 'amber',
+    label: 'Deep Amber',
+    red: 255,
+    green: 140,
+    blue: 0,
+    maxAlpha: 115,
+  ),
+  emberRed(
+    id: 'ember_red',
+    label: 'Ember Red',
+    red: 215,
+    green: 58,
+    blue: 28,
+    maxAlpha: 126,
+  );
+
+  const WarmthTone({
+    required this.id,
+    required this.label,
+    required this.red,
+    required this.green,
+    required this.blue,
+    required this.maxAlpha,
+  });
+
+  final String id;
+  final String label;
+  final int red;
+  final int green;
+  final int blue;
+  final int maxAlpha;
+
+  static WarmthTone fromId(String? id) {
+    for (final tone in values) {
+      if (tone.id == id) return tone;
+    }
+    return WarmthTone.amber;
+  }
+}
+
 /// Mathematical and circadian biology formulas governing the DoomLess Sunset Engine.
 ///
 /// References:
@@ -58,30 +109,22 @@ enum SunsetCurvePreset {
 class SunsetMath {
   const SunsetMath._();
 
-  /// Default wind-down duration in minutes (balances fast perceived value with gentle decay).
   static const int defaultDurationMinutes = 45;
-
-  /// Minimum user-selectable wind-down duration in minutes.
   static const int minDurationMinutes = 15;
-
-  /// Maximum user-selectable wind-down duration in minutes.
   static const int maxDurationMinutes = 120;
-
-  /// Post-bedtime grace window during which sunset remains at 100%.
   static const int postBedtimeHoldMinutes = 120;
-
-  /// Progress threshold where subtle heartbeat haptic feedback begins.
   static const double heartbeatStartProgress = 0.67;
-
-  /// Minutes before sunset starts when the gentle advance reminder fires.
   static const int reminderLeadMinutes = 30;
+  static const double defaultMaxDimPercent = 0.70;
+  static const double minMaxDimPercent = 0.20;
+  static const double maxMaxDimPercent = 0.85;
 
   /// Returns true on Friday or Saturday nights (when weekend bedtime applies).
   static bool isWeekendNight(DateTime now) {
     return now.weekday == DateTime.friday || now.weekday == DateTime.saturday;
   }
 
-  /// Calculates the normalized sigmoid progress (0.0 to 1.0) for a given elapsed time.
+  /// Calculates normalized sigmoid progress (0.0 to 1.0) for a given elapsed time.
   static double calculateSigmoidProgress(
     double elapsedMinutes,
     int totalDurationMinutes, {
@@ -147,6 +190,42 @@ class SunsetMath {
     return target - nowMinutes;
   }
 
+  /// Computes minutes until the next sunset window starts, or `null` if inside it.
+  static int? minutesUntilSunsetStart({
+    required DateTime now,
+    required int bedtimeHour,
+    required int bedtimeMinute,
+    required int sunsetDurationMinutes,
+  }) {
+    final nowMinutes = now.hour * 60 + now.minute + now.second / 60.0;
+    final targetMinutes = bedtimeHour * 60.0 + bedtimeMinute;
+    var startOffset =
+        minutesUntilBedtime(
+          nowMinutes: nowMinutes,
+          targetMinutes: targetMinutes,
+        ) -
+        sunsetDurationMinutes;
+
+    if (startOffset <= 0 &&
+        startOffset >= -(sunsetDurationMinutes + postBedtimeHoldMinutes)) {
+      return null; // Already inside window
+    }
+    while (startOffset <= 0) {
+      startOffset += 24 * 60;
+    }
+    return startOffset.round();
+  }
+
+  /// Formats a positive minute countdown cleanly (e.g., `"2h 18m"` or `"42m"`).
+  static String formatCountdown(int totalMinutes) {
+    if (totalMinutes <= 1) return '1m';
+    final h = totalMinutes ~/ 60;
+    final m = totalMinutes % 60;
+    if (h == 0) return '${m}m';
+    if (m == 0) return '${h}h';
+    return '${h}h ${m}m';
+  }
+
   /// Computes the DateTime when the current or next active sunset window ends.
   static DateTime currentWindowEnd({
     required DateTime now,
@@ -188,7 +267,7 @@ class SunsetMath {
     return 1.0 - (p * 0.30);
   }
 
-  /// Interaction Scroll Speed Factor: 1.0x -> 0.3x (logarithmic decay on progress).
+  /// Interaction Scroll Speed Factor: 1.0x -> 0.3x.
   static double interactionScrollSpeed(double progress) {
     final p = progress.clamp(0.0, 1.0);
     final logScale = math.log(1.0 + (math.e - 1.0) * p);

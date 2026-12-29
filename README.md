@@ -8,35 +8,38 @@
 
 Most screen-time limiters rely on abrupt lockouts, artificial friction, and guilt-inducing notifications.
 
-**DoomLess takes a gentler approach:** leading up to your target bedtime, the **Sunset Engine** follows a normalized sigmoid curve (default **45 minutes**, adjustable **15–120 minutes**) to gradually warm and dim your screen, introduce gentle tactile scroll friction, cap loud media volume, and ease into a bedside Sleep Companion. You stay in complete control and can pause tonight or adjust any layer at any time.
+**DoomLess takes a gentler approach:** leading up to your target bedtime, the **Sunset Engine** follows a normalized sigmoid curve (default **45 minutes**, adjustable **15–120 minutes**) to gradually warm and dim your screen, introduce gentle tactile scroll friction, cap loud media volume, and ease into a bedside Sleep Companion. You stay in complete control — snooze, exempt apps, customize warmth tones, or pause tonight at any time.
 
 ---
 
 ## Features & Sensory Layers (Android 10+)
 
 ### 1. Visual Layer
-- **Warmth & Dimming Overlay:** Android `TYPE_ACCESSIBILITY_OVERLAY` smoothly transitions to a warm amber tint and soothing twilight dim (capped to preserve emergency legibility).
-- **Toggleable:** Respects the Visual Layer switch independently in real time.
+- **Warmth Tones & Max Dim Floor:** Choose **Candlelight**, **Deep Amber**, or **Ember Red** alongside a customizable darkness floor (`20%–85%`), rendered smoothly over Android `TYPE_ACCESSIBILITY_OVERLAY`.
+- **In-App Preview Mode:** Try the **30s Demo** or **Live Curve Scrubber** immediately inside the app — even before enabling Accessibility.
 
 ### 2. Interaction Layer
-- **Scroll Friction & Pacing:** Rate-limited gentle tactile ticks on scrolling above 35% intensity, plus smooth in-app animation pacing (`1.0x → 2.5x`) following the sigmoid curve.
+- **Scroll Friction & Pacing:** Rate-limited gentle tactile ticks above 35% intensity, plus smooth in-app animation pacing (`1.0x → 2.5x`) and haptic scrubber phase detents.
+- **Per-App Profiles:** **Exempt Apps** fade interventions out for essentials (Phone, Camera, Maps, Banking); **Soften Earlier Apps** add a gentle `+25%` boost and occasional dismissible slow-breath cue.
 
 ### 3. Audio Layer
 - **Volume Ceiling:** Gently lowers media (`STREAM_MUSIC`) volume ceilings linearly from `100%` down to `40%` as sunset progresses.
 
 ### 4. Haptic Layer
-- **Resting Rhythm:** Subtle double-pulse rhythm every 12 seconds during late wind-down (`progress ≥ 0.67`), with automatic 45-second idle shutoff when the phone rests untouched.
+- **Resting Rhythm:** Subtle double-pulse rhythm every 12 seconds during late wind-down (`progress ≥ 0.67`), with automatic 45-second idle shutoff when resting untouched.
 
 ### 5. Cognitive Layer & Sleep Companion
-- **Mindful Prompts:** Gentle evening prompts surfaced on the Dashboard as bedtime approaches.
-- **4-7-8 Breathing Orb:** Full 19-second breathing cadence (`4s` inhale, `7s` hold, `8s` exhale) honoring system Reduce Motion.
-- **Offline Ambient Soundscapes:** Seamless looping bundled Vorbis audio (*Soft Rain*, *Night Breeze*, *Warm Hearth*, *Sound Off*) via `audioplayers`.
-- **Bedside Clock Mode:** Tap-to-dim minimal clock with deduplicated sleep logging recording actual elapsed wind-down minutes.
+- **4-7-8 Breathing Orb:** 19-second cadence (`4s` inhale, `7s` hold, `8s` exhale) honoring system Reduce Motion.
+- **Multi-Layer Soundscapes:** Mix bundled offline Vorbis loops (*Soft Rain*, *Night Breeze*, *Warm Hearth*) with volume control and fade-out sleep timer.
+- **Bedside Clock Mode:** OLED burn-in drift clock with charging prompt when sunset crosses 50%.
 
-### 6. Scheduling, Reminders & Local Privacy
-- **Battery-Efficient Scheduling:** Uses Android `AlarmManager` (`setAndAllowWhileIdle`) with reboot/clock-change rescheduling — zero 24/7 polling foreground service.
-- **Advance Notice:** Optional gentle notification 30 minutes before sunset begins (with runtime Android 13+ `POST_NOTIFICATIONS` request).
-- **Offline Drift SQLite:** Sleep logs, ratings, and habit tags live strictly on-device, with a full **Clear All Local Data** reset inside Settings.
+### 6. Rhythm, Scheduling & Portability
+- **Battery-Efficient Scheduling:** Android `AlarmManager` (`setAndAllowWhileIdle`) with reboot/clock-change rescheduling, live countdown to sunset start, **Snooze 15m / 30m**, **Pause Tonight**, gradual morning dawn auto-clear, and automatic night logging into Drift SQLite.
+- **Notifications (max 2):** Optional 30-minute advance sunset notice and optional Morning Check-In (default `8:30 AM`).
+- **Quick Settings Tile & Home Widget:** Toggle, resume from snooze, or view countdown from anywhere.
+- **Calm Rhythm Hub:** Past 7 days chart, **30-Day Calm Rhythm** grid, **Evening Habits** breakdown, and gentle on-device correlations.
+- **Portable Backups:** Export **and import** your sleep journal as JSON via Android Storage Access Framework, with full **Clear All Local Data** reset.
+- **OEM Reliability Guidance:** Tailored background-battery keep-alive steps for vivo/OriginOS, Xiaomi/HyperOS, Oppo/ColorOS, OnePlus/OxygenOS, and Samsung/One UI.
 
 ---
 
@@ -62,6 +65,8 @@ flutter test
 flutter build apk --debug
 ```
 
+See [Play Store Launch Checklist](docs/playstore_launch_checklist.md) and [Privacy Policy](docs/privacy_policy.md).
+
 ---
 
 ## Ethical Commitment
@@ -69,4 +74,4 @@ flutter build apk --debug
 1. **No ads. Ever.**
 2. **No dark patterns or streak pressure.**
 3. **100% on-device privacy** — zero accounts, analytics, or cloud tracking, and the Accessibility Service never retrieves window content or keystrokes.
-4. **User autonomy first** — pause tonight without losing your nightly schedule.
+4. **User autonomy first** — snooze or pause tonight without losing your nightly schedule.

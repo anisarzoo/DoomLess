@@ -7,7 +7,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
 /**
- * Android Quick Settings Tile allowing one-tap Start / Pause Tonight from anywhere.
+ * Android Quick Settings Tile showing live status and toggling Start / Pause / Resume.
  */
 class SunsetTileService : TileService() {
     companion object {
@@ -18,7 +18,7 @@ class SunsetTileService : TileService() {
                     ComponentName(context, SunsetTileService::class.java)
                 )
             } catch (_: Exception) {
-                // Safe to ignore when tile hasn't been added by user.
+                // Safe to ignore when tile hasn't been added.
             }
         }
     }
@@ -43,12 +43,14 @@ class SunsetTileService : TileService() {
         tile.label = "DoomLess"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = when {
+                snapshot.isSnoozed -> "Snoozed (${snapshot.snoozeMinutesLeft}m)"
                 isActive -> "${(snapshot.progress * 100).toInt().coerceIn(1, 100)}% dimming"
                 snapshot.isSkipped -> "Paused tonight"
+                snapshot.minutesUntilStart != null ->
+                    "In ${SunsetScheduler.formatCountdown(snapshot.minutesUntilStart)}"
                 else -> "Start sunset"
             }
         }
         tile.updateTile()
     }
 }
-

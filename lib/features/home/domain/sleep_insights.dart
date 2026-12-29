@@ -21,6 +21,19 @@ class SleepInsight {
   }
 }
 
+/// Aggregated summary of how often a wind-down tag appears and its restfulness.
+class FactorBreakdown {
+  const FactorBreakdown({
+    required this.factor,
+    required this.count,
+    required this.averageRating,
+  });
+
+  final String factor;
+  final int count;
+  final double? averageRating;
+}
+
 /// Computes calm local correlations between wind-down tags and restfulness.
 ///
 /// Requires at least 3 rated logs and at least 2 logs with a given factor.
@@ -82,4 +95,42 @@ SleepInsight? computeTopSleepInsight(List<SleepLog> logs) {
   }
 
   return best;
+}
+
+/// Returns per-tag usage counts and average ratings sorted by restfulness.
+List<FactorBreakdown> computeFactorBreakdowns(List<SleepLog> logs) {
+  final counts = <String, int>{};
+  final ratings = <String, List<int>>{};
+
+  for (final log in logs) {
+    final tags =
+        log.factors
+            ?.split(',')
+            .map((t) => t.trim())
+            .where((t) => t.isNotEmpty)
+            .toSet() ??
+        const <String>{};
+    for (final tag in tags) {
+      counts[tag] = (counts[tag] ?? 0) + 1;
+      if ((log.rating ?? 0) > 0) {
+        ratings.putIfAbsent(tag, () => []).add(log.rating!);
+      }
+    }
+  }
+
+  final items = counts.entries.map((e) {
+    final scores = ratings[e.key];
+    final avg = (scores == null || scores.isEmpty)
+        ? null
+        : scores.reduce((a, b) => a + b) / scores.length;
+    return FactorBreakdown(factor: e.key, count: e.value, averageRating: avg);
+  }).toList();
+
+  items.sort((a, b) {
+    final rA = a.averageRating ?? -1;
+    final rB = b.averageRating ?? -1;
+    if (rA != rB) return rB.compareTo(rA);
+    return b.count.compareTo(a.count);
+  });
+  return items;
 }
