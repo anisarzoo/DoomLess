@@ -17,6 +17,9 @@ class SleepInsight {
   /// Supportive, curiosity-driven message adhering to DoomLess tone guidelines.
   String get summary {
     final withStr = averageWithFactor.toStringAsFixed(1);
+    if (averageWithFactor < averageWithoutFactor - 0.3) {
+      return 'On $sampleCount nights tagged “$factor”, rest averaged $withStr moons — worth noticing gently.';
+    }
     return 'On $sampleCount nights tagged “$factor”, you averaged $withStr moons of rest.';
   }
 }
@@ -37,6 +40,8 @@ class FactorBreakdown {
 /// Computes calm local correlations between wind-down tags and restfulness.
 ///
 /// Requires at least 3 rated logs and at least 2 logs with a given factor.
+/// Prefers helpful positive patterns first; if none show a lift, gently
+/// surfaces the clearest disrupting factor when delta <= -0.5.
 SleepInsight? computeTopSleepInsight(List<SleepLog> logs) {
   final rated = logs.where((l) => (l.rating ?? 0) > 0).toList();
   if (rated.length < 3) return null;
@@ -56,8 +61,10 @@ SleepInsight? computeTopSleepInsight(List<SleepLog> logs) {
     }
   }
 
-  SleepInsight? best;
-  double bestDelta = 0.0;
+  SleepInsight? bestPositive;
+  double bestPositiveDelta = 0.0;
+  SleepInsight? clearestDip;
+  double clearestDipDelta = -0.5;
 
   for (final entry in ratingsByFactor.entries) {
     final withScores = entry.value;
@@ -83,9 +90,17 @@ SleepInsight? computeTopSleepInsight(List<SleepLog> logs) {
         : withoutScores.reduce((a, b) => a + b) / withoutScores.length;
     final delta = avgWith - avgWithout;
 
-    if (best == null || delta > bestDelta) {
-      bestDelta = delta;
-      best = SleepInsight(
+    if (delta > bestPositiveDelta) {
+      bestPositiveDelta = delta;
+      bestPositive = SleepInsight(
+        factor: entry.key,
+        averageWithFactor: avgWith,
+        averageWithoutFactor: avgWithout,
+        sampleCount: withScores.length,
+      );
+    } else if (delta <= clearestDipDelta) {
+      clearestDipDelta = delta;
+      clearestDip = SleepInsight(
         factor: entry.key,
         averageWithFactor: avgWith,
         averageWithoutFactor: avgWithout,
@@ -94,7 +109,7 @@ SleepInsight? computeTopSleepInsight(List<SleepLog> logs) {
     }
   }
 
-  return best;
+  return bestPositive ?? clearestDip;
 }
 
 /// Returns per-tag usage counts and average ratings sorted by restfulness.

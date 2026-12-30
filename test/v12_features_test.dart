@@ -12,6 +12,7 @@ import 'package:doomless/core/theme/app_theme.dart';
 import 'package:doomless/features/home/domain/sleep_insights.dart';
 import 'package:doomless/features/home/presentation/dashboard_screen.dart';
 import 'package:doomless/features/home/presentation/views/rhythm_view.dart';
+import 'package:doomless/features/morning_reflection/presentation/morning_reflection_screen.dart';
 import 'package:doomless/features/onboarding/presentation/welcome_screen.dart';
 import 'package:doomless/features/settings/data/journal_backup.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
@@ -461,6 +462,139 @@ void main() {
       expect(find.text('1 of 30'), findsOneWidget);
       expect(find.text('EVENING HABITS'), findsOneWidget);
       expect(find.text('Reading'), findsAtLeastNWidgets(1));
+      expect(find.text('Reflect on last night'), findsOneWidget);
+    });
+
+    test('computeTopSleepInsight gently notes disrupting factors on a dip', () {
+      final logs = [
+        SleepLog(
+          id: 1,
+          date: DateTime(2026, 12, 1),
+          windDownDurationMinutes: 45,
+          success: true,
+          rating: 2,
+          factors: 'Late caffeine',
+        ),
+        SleepLog(
+          id: 2,
+          date: DateTime(2026, 12, 2),
+          windDownDurationMinutes: 45,
+          success: true,
+          rating: 2,
+          factors: 'Late caffeine',
+        ),
+        SleepLog(
+          id: 3,
+          date: DateTime(2026, 12, 3),
+          windDownDurationMinutes: 45,
+          success: true,
+          rating: 5,
+          factors: null,
+        ),
+      ];
+
+      final insight = computeTopSleepInsight(logs);
+      expect(insight, isNotNull);
+      expect(insight!.factor, equals('Late caffeine'));
+      expect(insight.summary, contains('worth noticing gently'));
+    });
+
+    test('deleteSleepLog removes only the targeted entry', () async {
+      final db = DoomLessDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final id1 = await db.insertSleepLog(
+        SleepLogsCompanion.insert(
+          date: DateTime(2026, 12, 10),
+          windDownDurationMinutes: 40,
+          success: true,
+        ),
+      );
+      final id2 = await db.insertSleepLog(
+        SleepLogsCompanion.insert(
+          date: DateTime(2026, 12, 11),
+          windDownDurationMinutes: 50,
+          success: true,
+        ),
+      );
+
+      await db.deleteSleepLog(id1);
+      final remaining = await db.getAllLogs();
+      expect(remaining.length, equals(1));
+      expect(remaining.first.id, equals(id2));
+    });
+
+    testWidgets(
+      'MorningReflectionScreen renders balanced helpful and disrupting tags',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final db = DoomLessDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              doomlessDatabaseProvider.overrideWithValue(db),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const MorningReflectionScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Read a book'), findsOneWidget);
+        expect(find.text('Late caffeine'), findsOneWidget);
+        expect(find.text('Screen in bed'), findsOneWidget);
+      },
+    );
+
+    testWidgets('RhythmView swipe-to-delete removes log and supports Undo', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final db = DoomLessDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      await db.insertSleepLog(
+        SleepLogsCompanion.insert(
+          date: DateTime.now(),
+          windDownDurationMinutes: 45,
+          success: true,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            doomlessDatabaseProvider.overrideWithValue(db),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const Scaffold(body: RhythmView()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.byType(Dismissible),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Undo'), findsOneWidget);
+      expect((await db.getAllLogs()).length, equals(0));
+
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect((await db.getAllLogs()).length, equals(1));
     });
   });
 }

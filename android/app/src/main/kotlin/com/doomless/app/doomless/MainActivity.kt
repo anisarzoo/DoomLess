@@ -11,6 +11,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -28,13 +29,33 @@ class MainActivity : FlutterActivity() {
 
     private var pendingNotificationResult: MethodChannel.Result? = null
     private var pendingPickJsonResult: MethodChannel.Result? = null
+    private var engineChannel: MethodChannel? = null
+    private var initialRouteExtra: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        initialRouteExtra = intent?.getStringExtra(SunsetScheduler.EXTRA_INITIAL_ROUTE)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_CHANNEL)
-            .setMethodCallHandler { call, result ->
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ENGINE_CHANNEL)
+        engineChannel = channel
+        channel.setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "consumeInitialRoute" -> {
+                        val route = initialRouteExtra
+                        initialRouteExtra = null
+                        result.success(route)
+                    }
+                    "setKeepScreenOn" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        runOnUiThread {
+                            if (enabled) {
+                                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            } else {
+                                window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                            }
+                        }
+                        result.success(true)
+                    }
                     "setSunsetIntensity" -> {
                         val intensity = call.argument<Double>("intensity")
                         val isPreview = call.argument<Boolean>("isPreview") ?: false
@@ -143,6 +164,15 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val route = intent.getStringExtra(SunsetScheduler.EXTRA_INITIAL_ROUTE)
+        if (!route.isNullOrEmpty()) {
+            engineChannel?.invokeMethod("openRoute", route)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

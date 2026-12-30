@@ -72,6 +72,10 @@ class DoomLessDatabase extends _$DoomLessDatabase {
         .getSingleOrNull();
   }
 
+  /// Deletes a single sleep log entry by its primary key [id].
+  Future<int> deleteSleepLog(int id) =>
+      (delete(sleepLogs)..where((t) => t.id.equals(id))).go();
+
   /// Deletes all recorded sleep logs from local storage.
   Future<int> deleteAllLogs() => delete(sleepLogs).go();
 }

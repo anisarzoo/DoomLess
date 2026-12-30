@@ -45,6 +45,8 @@ object SunsetScheduler {
     const val REMINDER_CHANNEL_ID = "doomless_reminders_channel"
     const val REMINDER_NOTIFICATION_ID = 1002
     const val MORNING_NOTIFICATION_ID = 1003
+    const val EXTRA_INITIAL_ROUTE = "doomless_initial_route"
+    const val ROUTE_MORNING_REFLECTION = "morning_reflection"
 
     const val DEFAULT_DURATION_MINUTES = 45
     const val MIN_DURATION_MINUTES = 15
@@ -418,11 +420,48 @@ object SunsetScheduler {
         )
     }
 
+    private data class UpcomingWindow(
+        val startAtMs: Long,
+        val endAtMs: Long,
+        val reminderAtMs: Long
+    )
+
+    /**
+     * Resolves the next sunset window by checking today, tomorrow, and the day
+     * after so weekend bedtime overrides always apply to the target night's day.
+     */
+    private fun findNextUpcomingWindow(
+        prefs: SharedPreferences,
+        duration: Int,
+        nowMs: Long
+    ): UpcomingWindow? {
+        for (dayOffset in 0..2) {
+            val dayCal = Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                add(Calendar.DAY_OF_YEAR, dayOffset)
+            }
+            val (hour, minute) = effectiveBedtime(prefs, dayCal) ?: continue
+            val bedtimeCal = Calendar.getInstance().apply {
+                timeInMillis = dayCal.timeInMillis
+                set(Calendar.HOUR_OF_DAY, hour)
+                set(Calendar.MINUTE, minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val startAtMs = bedtimeCal.timeInMillis - duration * 60_000L
+            if (startAtMs > nowMs + 1_000L) {
+                val endAtMs = bedtimeCal.timeInMillis + POST_BEDTIME_HOLD_MINUTES * 60_000L
+                val reminderAtMs = startAtMs - REMINDER_LEAD_MINUTES * 60_000L
+                return UpcomingWindow(startAtMs, endAtMs, reminderAtMs)
+            }
+        }
+        return null
+    }
+
     fun scheduleAll(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val prefs = getPrefs(context)
         val nowMs = System.currentTimeMillis()
-        val cal = Calendar.getInstance().apply { timeInMillis = nowMs }
 
         cancelAll(context)
 
@@ -438,47 +477,38 @@ object SunsetScheduler {
             )
         }
 
-        val bedtime = effectiveBedtime(prefs, cal)
-        if (bedtime == null) {
-            notifySurfaces(context)
-            return
-        }
-        val (hour, minute) = bedtime
-        val duration = (readInt(prefs, "flutter.sunsetDurationMinutes")
-            ?: DEFAULT_DURATION_MINUTES)
-            .coerceIn(MIN_DURATION_MINUTES, MAX_DURATION_MINUTES)
         val isAutoEnabled = readBool(prefs, "flutter.isAutoSunsetEnabled", true)
-        val isReminderEnabled = readBool(prefs, "flutter.isSunsetReminderEnabled", true)
-
         if (!isAutoEnabled) {
             notifySurfaces(context)
             return
         }
 
-        val startAtMs = nextOccurrenceMs(hour, minute, -duration, nowMs)
+        val duration = (readInt(prefs, "flutter.sunsetDurationMinutes")
+            ?: DEFAULT_DURATION_MINUTES)
+            .coerceIn(MIN_DURATION_MINUTES, MAX_DURATION_MINUTES)
+        val upcoming = findNextUpcomingWindow(prefs, duration, nowMs)
+        if (upcoming == null) {
+            notifySurfaces(context)
+            return
+        }
+
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
-            startAtMs,
+            upcoming.startAtMs,
             pendingIntentFor(context, ACTION_SUNSET_START, REQ_START)
         )
 
-        val endAtMs = nextOccurrenceMs(hour, minute, POST_BEDTIME_HOLD_MINUTES, nowMs)
         alarmManager.setAndAllowWhileIdle(
             AlarmManager.RTC_WAKEUP,
-            endAtMs,
+            upcoming.endAtMs,
             pendingIntentFor(context, ACTION_SUNSET_END, REQ_END)
         )
 
-        if (isReminderEnabled) {
-            val reminderAtMs = nextOccurrenceMs(
-                hour,
-                minute,
-                -(duration + REMINDER_LEAD_MINUTES),
-                nowMs
-            )
+        val isReminderEnabled = readBool(prefs, "flutter.isSunsetReminderEnabled", true)
+        if (isReminderEnabled && upcoming.reminderAtMs > nowMs + 1_000L) {
             alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,
-                reminderAtMs,
+                upcoming.reminderAtMs,
                 pendingIntentFor(context, ACTION_SUNSET_REMINDER, REQ_REMINDER)
             )
         }
@@ -562,6 +592,7 @@ object SunsetScheduler {
                 2,
                 Intent(context, MainActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    putExtra(EXTRA_INITIAL_ROUTE, ROUTE_MORNING_REFLECTION)
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )

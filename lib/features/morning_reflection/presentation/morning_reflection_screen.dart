@@ -32,12 +32,19 @@ class _MorningReflectionScreenState
   int _selectedRating = 0;
   final Set<String> _selectedFactors = {};
 
-  static const _availableFactors = [
+  static const _helpfulFactors = [
     'Fell asleep fast',
     'Read a book',
     'Felt calm',
     'Screen-free room',
     'Woke refreshed',
+  ];
+
+  static const _disruptingFactors = [
+    'Late caffeine',
+    'Late meal',
+    'Stressful day',
+    'Screen in bed',
   ];
 
   @override
@@ -65,6 +72,17 @@ class _MorningReflectionScreenState
     if (mounted) {
       setState(() {
         _lastNightLog = log;
+        if (log?.rating != null && log!.rating! > 0) {
+          _selectedRating = log.rating!;
+        }
+        if (log?.factors != null && log!.factors!.trim().isNotEmpty) {
+          _selectedFactors.addAll(
+            log.factors!
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty),
+          );
+        }
         _isLoading = false;
       });
     }
@@ -126,13 +144,17 @@ class _MorningReflectionScreenState
     ref.read(preferencesRevisionProvider.notifier).bump();
 
     if (mounted) {
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          pageBuilder: (_, _, _) => const DashboardScreen(),
-          transitionsBuilder: (_, animation, _, child) =>
-              FadeTransition(opacity: animation, child: child),
-        ),
-      );
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else {
+        Navigator.of(context).pushReplacement(
+          PageRouteBuilder(
+            pageBuilder: (_, _, _) => const DashboardScreen(),
+            transitionsBuilder: (_, animation, _, child) =>
+                FadeTransition(opacity: animation, child: child),
+          ),
+        );
+      }
     }
   }
 
@@ -308,55 +330,33 @@ class _MorningReflectionScreenState
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
-                                  children: _availableFactors.map((factor) {
-                                    final isChecked = _selectedFactors.contains(
-                                      factor,
-                                    );
-                                    return GestureDetector(
-                                      onTap: () {
-                                        HapticFeedback.selectionClick();
-                                        setState(() {
-                                          if (isChecked) {
-                                            _selectedFactors.remove(factor);
-                                          } else {
-                                            _selectedFactors.add(factor);
-                                          }
-                                        });
-                                      },
-                                      child: AnimatedContainer(
-                                        duration: const Duration(
-                                          milliseconds: 260,
-                                        ),
-                                        curve: Curves.easeInOutCubic,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 9,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isChecked
-                                              ? ColorTokens.primaryAccent
-                                                    .withValues(alpha: 0.16)
-                                              : ColorTokens.surfaceSubtle,
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
-                                        ),
-                                        child: Text(
+                                  children: _helpfulFactors
+                                      .map(
+                                        (factor) => _buildFactorChip(
                                           factor,
-                                          style: TextStyles.dmSans(
-                                            fontSize: 13,
-                                            fontWeight: isChecked
-                                                ? FontWeight.w600
-                                                : FontWeight.w400,
-                                            height: 1.2,
-                                            color: isChecked
-                                                ? ColorTokens.champagne
-                                                : ColorTokens.textSecondary,
-                                          ),
+                                          accent: ColorTokens.primaryAccent,
                                         ),
-                                      ),
-                                    );
-                                  }).toList(),
+                                      )
+                                      .toList(),
+                                ),
+                                const SizedBox(height: 16),
+                                const HairlineDivider(),
+                                const SizedBox(height: 14),
+                                const EyebrowLabel(
+                                  'Anything get in the way?',
+                                  padding: EdgeInsets.only(bottom: 14),
+                                ),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: _disruptingFactors
+                                      .map(
+                                        (factor) => _buildFactorChip(
+                                          factor,
+                                          accent: ColorTokens.secondaryAccent,
+                                        ),
+                                      )
+                                      .toList(),
                                 ),
                               ],
                             ),
@@ -378,6 +378,44 @@ class _MorningReflectionScreenState
                 ),
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFactorChip(String factor, {required Color accent}) {
+    final isChecked = _selectedFactors.contains(factor);
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        setState(() {
+          if (isChecked) {
+            _selectedFactors.remove(factor);
+          } else {
+            _selectedFactors.add(factor);
+          }
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeInOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: isChecked
+              ? accent.withValues(alpha: 0.16)
+              : ColorTokens.surfaceSubtle,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          factor,
+          style: TextStyles.dmSans(
+            fontSize: 13,
+            fontWeight: isChecked ? FontWeight.w600 : FontWeight.w400,
+            height: 1.2,
+            color: isChecked
+                ? ColorTokens.champagne
+                : ColorTokens.textSecondary,
           ),
         ),
       ),

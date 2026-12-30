@@ -6,8 +6,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.Color
@@ -83,6 +85,26 @@ class SunsetAccessibilityService : AccessibilityService() {
     private var isScheduleLoopRunning = false
     private var isAudioLoopRunning = false
     private var isHeartbeatLoopRunning = false
+    private var isScreenInteractive = true
+    private var isScreenReceiverRegistered = false
+
+    private val screenStateReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> {
+                    isScreenInteractive = false
+                    stopScheduleLoop()
+                    stopAudioLoop()
+                    stopHeartbeatLoop()
+                }
+                Intent.ACTION_SCREEN_ON,
+                Intent.ACTION_USER_PRESENT -> {
+                    isScreenInteractive = true
+                    syncFromSchedule()
+                }
+            }
+        }
+    }
 
     private val hideBreathBannerRunnable = Runnable {
         breathBanner?.animate()?.alpha(0f)?.setDuration(350L)?.withEndAction {
@@ -203,6 +225,16 @@ class SunsetAccessibilityService : AccessibilityService() {
 
         sharedPrefs = SunsetScheduler.getPrefs(this)
         sharedPrefs?.registerOnSharedPreferenceChangeListener(prefListener)
+
+        if (!isScreenReceiverRegistered) {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+            registerReceiver(screenStateReceiver, filter)
+            isScreenReceiverRegistered = true
+        }
 
         SunsetScheduler.scheduleAll(this)
         syncFromSchedule()
@@ -492,6 +524,7 @@ class SunsetAccessibilityService : AccessibilityService() {
     }
 
     private fun ensureScheduleLoop() {
+        if (!isScreenInteractive) return
         if (!isScheduleLoopRunning) {
             isScheduleLoopRunning = true
             mainHandler.postDelayed(scheduleTickRunnable, SCHEDULE_TICK_MS)
@@ -504,6 +537,7 @@ class SunsetAccessibilityService : AccessibilityService() {
     }
 
     private fun ensureAudioLoop() {
+        if (!isScreenInteractive) return
         val isAudioEnabled = sharedPrefs?.let {
             SunsetScheduler.readBool(it, "flutter.moduleAudio", true)
         } ?: true
@@ -523,6 +557,7 @@ class SunsetAccessibilityService : AccessibilityService() {
     }
 
     private fun ensureHeartbeatLoop() {
+        if (!isScreenInteractive) return
         val isHapticEnabled = sharedPrefs?.let {
             SunsetScheduler.readBool(it, "flutter.moduleHaptic", true)
         } ?: true
@@ -631,6 +666,15 @@ class SunsetAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun unregisterScreenReceiver() {
+        if (isScreenReceiverRegistered) {
+            try {
+                unregisterReceiver(screenStateReceiver)
+            } catch (_: Exception) {}
+            isScreenReceiverRegistered = false
+        }
+    }
+
     override fun onUnbind(intent: Intent?): Boolean {
         Log.d(TAG, "Service unbound")
         mainHandler.removeCallbacks(hideBreathBannerRunnable)
@@ -638,6 +682,7 @@ class SunsetAccessibilityService : AccessibilityService() {
         stopScheduleLoop()
         stopAudioLoop()
         stopHeartbeatLoop()
+        unregisterScreenReceiver()
         hideSunsetNotification()
         if (instance === this) {
             instance = null
@@ -656,6 +701,7 @@ class SunsetAccessibilityService : AccessibilityService() {
         stopScheduleLoop()
         stopAudioLoop()
         stopHeartbeatLoop()
+        unregisterScreenReceiver()
         hideSunsetNotification()
         sharedPrefs?.unregisterOnSharedPreferenceChangeListener(prefListener)
         if (overlayView != null) {

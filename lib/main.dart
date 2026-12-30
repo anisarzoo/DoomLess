@@ -26,11 +26,49 @@ Future<void> main() async {
 
 /// Root widget routing between onboarding, morning reflection, sleep companion,
 /// and the circadian dashboard.
-class DoomLessApp extends ConsumerWidget {
+class DoomLessApp extends ConsumerStatefulWidget {
   const DoomLessApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DoomLessApp> createState() => _DoomLessAppState();
+}
+
+class _DoomLessAppState extends ConsumerState<DoomLessApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    AccessibilityChannel.setRouteListener(_handleRoute);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final initialRoute = await AccessibilityChannel.consumeInitialRoute();
+      if (initialRoute != null) {
+        _handleRoute(initialRoute);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    AccessibilityChannel.setRouteListener(null);
+    super.dispose();
+  }
+
+  void _handleRoute(String route) {
+    if (!mounted || route != 'morning_reflection') return;
+    final prefsRepo = ref.read(preferencesRepositoryProvider);
+    if (!prefsRepo.isOnboardingComplete) return;
+    _navigatorKey.currentState?.push(
+      PageRouteBuilder(
+        pageBuilder: (_, _, _) => const MorningReflectionScreen(),
+        transitionsBuilder: (_, animation, _, child) =>
+            FadeTransition(opacity: animation, child: child),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final prefsRepo = ref.watch(preferencesRepositoryProvider);
     final isOnboardingComplete = prefsRepo.isOnboardingComplete;
     final sunsetState = ref.watch(sunsetEngineProvider);
@@ -59,6 +97,7 @@ class DoomLessApp extends ConsumerWidget {
     }
 
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'DoomLess',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,

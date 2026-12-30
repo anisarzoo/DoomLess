@@ -295,4 +295,45 @@ class AccessibilityChannel {
       appLogger.w('Failed to open accessibility settings: $e');
     }
   }
+
+  /// Toggles Android `FLAG_KEEP_SCREEN_ON` for Bedside Clock Mode.
+  static Future<void> setKeepScreenOn(bool enabled) async {
+    if (!_isAndroid) return;
+    try {
+      await _engineChannel.invokeMethod('setKeepScreenOn', {
+        'enabled': enabled,
+      });
+    } on MissingPluginException {
+      // Expected in tests or non-Android hosts.
+    } catch (e) {
+      appLogger.d('Failed to toggle keep-screen-on: $e');
+    }
+  }
+
+  /// Returns and clears a route extra supplied by a notification launch intent.
+  static Future<String?> consumeInitialRoute() async {
+    if (!_isAndroid) return null;
+    try {
+      return await _engineChannel.invokeMethod<String>('consumeInitialRoute');
+    } on MissingPluginException {
+      return null;
+    } catch (e) {
+      appLogger.d('Failed to read initial route: $e');
+      return null;
+    }
+  }
+
+  /// Listens for warm-start route requests when a notification is tapped while
+  /// the app is already alive in memory.
+  static void setRouteListener(void Function(String route)? onRoute) {
+    if (onRoute == null) {
+      _engineChannel.setMethodCallHandler(null);
+      return;
+    }
+    _engineChannel.setMethodCallHandler((call) async {
+      if (call.method == 'openRoute' && call.arguments is String) {
+        onRoute(call.arguments as String);
+      }
+    });
+  }
 }

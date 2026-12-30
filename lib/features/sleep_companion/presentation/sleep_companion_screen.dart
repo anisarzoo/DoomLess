@@ -10,6 +10,7 @@ import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/core/database/doomless_database.dart';
+import 'package:doomless/platform/android/accessibility_channel.dart';
 import '../data/ambient_sound_service.dart';
 
 /// Serene bedside companion with optical-serif clock, OLED burn-in drift,
@@ -167,6 +168,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
     _auroraController.dispose();
     _breathingController.dispose();
     _soundService.stopAll();
+    AccessibilityChannel.setKeepScreenOn(false);
     super.dispose();
   }
 
@@ -227,6 +229,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
 
     if (mounted) {
       setState(() => _isPitchBlackMode = true);
+      AccessibilityChannel.setKeepScreenOn(true);
     }
   }
 
@@ -244,6 +247,7 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
         child: GestureDetector(
           onTap: () {
             HapticFeedback.lightImpact();
+            AccessibilityChannel.setKeepScreenOn(false);
             setState(() => _isPitchBlackMode = false);
           },
           child: Scaffold(

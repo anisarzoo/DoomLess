@@ -1,4 +1,6 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
@@ -6,6 +8,7 @@ import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 import 'package:doomless/core/logging/app_logger.dart';
+import 'package:doomless/features/morning_reflection/presentation/morning_reflection_screen.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import '../../domain/sleep_insights.dart';
 
@@ -472,7 +475,33 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             ),
           ),
           const SizedBox(height: 28),
-          const EyebrowLabel('Nightly Journal'),
+          Row(
+            children: [
+              const EyebrowLabel('Nightly Journal', padding: EdgeInsets.zero),
+              const Spacer(),
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  Navigator.of(context).push(
+                    PageRouteBuilder(
+                      pageBuilder: (_, _, _) => const MorningReflectionScreen(),
+                      transitionsBuilder: (_, animation, _, child) =>
+                          FadeTransition(opacity: animation, child: child),
+                    ),
+                  );
+                },
+                child: Text(
+                  'Reflect on last night',
+                  style: TextStyles.dmSans(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: ColorTokens.primaryAccent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           if (_logs.isEmpty)
             TonalSurface(
               radius: 26,
@@ -513,9 +542,28 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: Column(
                 children: List.generate(_logs.length, (i) {
+                  final log = _logs[i];
                   return Column(
                     children: [
-                      _buildJournalRow(_logs[i]),
+                      Dismissible(
+                        key: ValueKey('sleep_log_${log.id}'),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 16),
+                          decoration: BoxDecoration(
+                            color: ColorTokens.danger.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: ColorTokens.danger,
+                            size: 20,
+                          ),
+                        ),
+                        onDismissed: (_) => _deleteLogWithUndo(log),
+                        child: _buildJournalRow(log),
+                      ),
                       if (i < _logs.length - 1) const HairlineDivider(),
                     ],
                   );
@@ -702,6 +750,40 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
           }),
         );
       },
+    );
+  }
+
+  Future<void> _deleteLogWithUndo(SleepLog log) async {
+    final db = ref.read(doomlessDatabaseProvider);
+    setState(() => _logs = _logs.where((l) => l.id != log.id).toList());
+    await db.deleteSleepLog(log.id);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        backgroundColor: ColorTokens.surfaceElevated,
+        content: Text(
+          'Removed entry for ${_formatDate(log.date)}.',
+          style: TextStyles.dmSans(fontSize: 13, color: ColorTokens.champagne),
+        ),
+        action: SnackBarAction(
+          label: 'Undo',
+          textColor: ColorTokens.primaryAccent,
+          onPressed: () async {
+            await db.insertSleepLog(
+              SleepLogsCompanion.insert(
+                date: log.date,
+                windDownDurationMinutes: log.windDownDurationMinutes,
+                success: log.success,
+                rating: Value(log.rating),
+                factors: Value(log.factors),
+              ),
+            );
+            await _loadLogs();
+          },
+        ),
+      ),
     );
   }
 
