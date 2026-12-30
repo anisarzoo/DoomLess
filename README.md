@@ -1,6 +1,29 @@
-# DoomLess — Digital Sleep-Readiness Companion
+<div align="center">
 
-> **Gradually softens your phone before bedtime — without hard lockouts or time restrictions.**
+# DoomLess
+
+**Digital Sleep-Readiness Companion**
+
+Flutter & Dart · Riverpod · Drift (SQLite) · Android 10+
+
+> *Gradually softens your phone before bedtime — without hard lockouts or time restrictions.*
+
+</div>
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/tonight-daylight.png" alt="Tonight Dashboard — Daylight" width="24%" />
+  <img src="assets/screenshots/sunset-twilight.png" alt="Sunset Engine — 69% Twilight Wind-Down" width="24%" />
+  <img src="assets/screenshots/rhythm.png" alt="Sleep Rhythm & Nightly Journal" width="24%" />
+  <img src="assets/screenshots/settings.png" alt="Sunset Curve & Preferences" width="24%" />
+</p>
+
+<p align="center">
+  <sub><strong>Tonight (Daylight)</strong> · <strong>Sunset Engine (69% OS-level amber overlay)</strong> · <strong>Sleep Rhythm</strong> · <strong>Preferences</strong></sub>
+</p>
 
 ---
 
@@ -31,13 +54,13 @@ Most screen-time limiters rely on abrupt lockouts, artificial friction, and guil
 ### 5. Cognitive Layer & Sleep Companion
 - **4-7-8 Breathing Orb:** 19-second cadence (`4s` inhale, `7s` hold, `8s` exhale) honoring system Reduce Motion.
 - **Multi-Layer Soundscapes:** Mix bundled offline Vorbis loops (*Soft Rain*, *Night Breeze*, *Warm Hearth*) with volume control and fade-out sleep timer.
-- **Bedside Clock Mode:** OLED burn-in drift clock with charging prompt when sunset crosses 50%.
+- **Bedside Clock Mode:** OLED burn-in drift clock with `FLAG_KEEP_SCREEN_ON` while active and a subtle charging prompt above 50% intensity.
 
 ### 6. Rhythm, Scheduling & Portability
-- **Battery-Efficient Scheduling:** Android `AlarmManager` (`setAndAllowWhileIdle`) with reboot/clock-change rescheduling, live countdown to sunset start, **Snooze 15m / 30m**, **Pause Tonight**, gradual morning dawn auto-clear, and automatic night logging into Drift SQLite.
-- **Notifications (max 2):** Optional 30-minute advance sunset notice and optional Morning Check-In (default `8:30 AM`).
+- **Battery-Efficient Scheduling:** Android `AlarmManager` (`setAndAllowWhileIdle`) with reboot/clock-change rescheduling, weekend bedtime rollover accuracy, screen-off loop pausing, live countdown to sunset start, **Snooze 15m / 30m**, **Pause Tonight**, gradual morning dawn auto-clear, and automatic night logging into Drift SQLite.
+- **Notifications (max 2):** Optional 30-minute advance sunset notice and optional Morning Check-In (default `8:30 AM`, opens reflection even from warm background state).
 - **Quick Settings Tile & Home Widget:** Toggle, resume from snooze, or view countdown from anywhere.
-- **Calm Rhythm Hub:** Past 7 days chart, **30-Day Calm Rhythm** grid, **Evening Habits** breakdown, and gentle on-device correlations.
+- **Calm Rhythm Hub:** Past 7 days chart, **30-Day Calm Rhythm** grid, **Evening Habits** breakdown, gentle correlations (including balanced disrupting tags), swipe-to-delete with Undo, and quick **Reflect on last night**.
 - **Portable Backups:** Export **and import** your sleep journal as JSON via Android Storage Access Framework, with full **Clear All Local Data** reset.
 - **OEM Reliability Guidance:** Tailored background-battery keep-alive steps for vivo/OriginOS, Xiaomi/HyperOS, Oppo/ColorOS, OnePlus/OxygenOS, and Samsung/One UI.
 
