@@ -506,60 +506,72 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                                 'Blend Soundscapes',
                                 padding: EdgeInsets.only(bottom: 12),
                               ),
-                              Wrap(
-                                alignment: WrapAlignment.center,
-                                spacing: 8,
-                                runSpacing: 8,
+                              Row(
                                 children: AmbientSound.values.map((sound) {
                                   final isOn = activeSounds.contains(sound);
-                                  return GestureDetector(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: () => _toggleSound(sound),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 260,
+                                  final isLast =
+                                      sound == AmbientSound.values.last;
+                                  return Expanded(
+                                    child: Padding(
+                                      padding: EdgeInsets.only(
+                                        right: isLast ? 0 : 8,
                                       ),
-                                      curve: Curves.easeInOutCubic,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 9,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isOn
-                                            ? ColorTokens.primaryAccent
-                                                  .withValues(alpha: 0.16)
-                                            : ColorTokens.surface,
-                                        borderRadius: BorderRadius.circular(16),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          SvgPicture.asset(
-                                            sound.iconPath,
-                                            width: 16,
-                                            height: 16,
-                                            colorFilter: ColorFilter.mode(
-                                              isOn
-                                                  ? ColorTokens.champagne
-                                                  : ColorTokens.textTertiary,
-                                              BlendMode.srcIn,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => _toggleSound(sound),
+                                        child: AnimatedContainer(
+                                          duration: const Duration(
+                                            milliseconds: 260,
+                                          ),
+                                          curve: Curves.easeInOutCubic,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 11,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isOn
+                                                ? ColorTokens.primaryAccent
+                                                      .withValues(alpha: 0.16)
+                                                : ColorTokens.surface,
+                                            borderRadius: BorderRadius.circular(
+                                              16,
                                             ),
                                           ),
-                                          const SizedBox(width: 7),
-                                          Text(
-                                            sound.label,
-                                            style: TextStyles.dmSans(
-                                              fontSize: 12,
-                                              fontWeight: isOn
-                                                  ? FontWeight.w600
-                                                  : FontWeight.w400,
-                                              height: 1.1,
-                                              color: isOn
-                                                  ? ColorTokens.champagne
-                                                  : ColorTokens.textSecondary,
-                                            ),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              SvgPicture.asset(
+                                                sound.iconPath,
+                                                width: 18,
+                                                height: 18,
+                                                colorFilter: ColorFilter.mode(
+                                                  isOn
+                                                      ? ColorTokens.champagne
+                                                      : ColorTokens
+                                                            .textTertiary,
+                                                  BlendMode.srcIn,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Text(
+                                                sound.label,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyles.dmSans(
+                                                  fontSize: 11.5,
+                                                  fontWeight: isOn
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w400,
+                                                  height: 1.1,
+                                                  color: isOn
+                                                      ? ColorTokens.champagne
+                                                      : ColorTokens
+                                                            .textSecondary,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ],
+                                        ),
                                       ),
                                     ),
                                   );

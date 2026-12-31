@@ -18,6 +18,7 @@ class CircadianArcCard extends StatelessWidget {
     this.countdownLabel,
     this.mindfulPrompt = '',
     this.onTap,
+    this.onEditBedtime,
   });
 
   final double progress;
@@ -30,6 +31,7 @@ class CircadianArcCard extends StatelessWidget {
   final String? countdownLabel;
   final String mindfulPrompt;
   final VoidCallback? onTap;
+  final VoidCallback? onEditBedtime;
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +148,59 @@ class CircadianArcCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        if (countdownLabel != null && countdownLabel!.isNotEmpty) ...[
+        if (!isActive && onEditBedtime != null) ...[
+          GestureDetector(
+            onTap: onEditBedtime,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: ColorTokens.primaryAccent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (countdownLabel != null &&
+                        countdownLabel!.isNotEmpty) ...[
+                      Text(
+                        countdownLabel!,
+                        style: TextStyles.dmSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: ColorTokens.champagne,
+                          tabular: true,
+                          height: 1.2,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        child: Text(
+                          '·',
+                          style: TextStyles.dmSans(
+                            fontSize: 12,
+                            color: ColorTokens.textTertiary,
+                          ),
+                        ),
+                      ),
+                    ],
+                    Text(
+                      'Edit time',
+                      style: TextStyles.dmSans(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ColorTokens.primaryAccent,
+                        height: 1.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ] else if (countdownLabel != null && countdownLabel!.isNotEmpty) ...[
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(

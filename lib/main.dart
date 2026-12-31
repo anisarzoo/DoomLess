@@ -101,18 +101,6 @@ class _DoomLessAppState extends ConsumerState<DoomLessApp> {
       title: 'DoomLess',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
-      builder: (context, child) {
-        if (!prefsRepo.isLargeTextEnabled || child == null) {
-          return child ?? const SizedBox.shrink();
-        }
-        final media = MediaQuery.of(context);
-        final currentScale = media.textScaler.scale(1.0);
-        final targetScale = currentScale < 1.12 ? 1.12 : currentScale;
-        return MediaQuery(
-          data: media.copyWith(textScaler: TextScaler.linear(targetScale)),
-          child: child,
-        );
-      },
       home: homeScreen,
     );
   }

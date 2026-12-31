@@ -590,47 +590,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [15, 30, 45, 60, 90, 120].map((mins) {
-                    final isSelected = duration == mins;
-                    return GestureDetector(
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        _updateDuration(mins);
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 260),
-                        curve: Curves.easeInOutCubic,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? ColorTokens.primaryAccent
-                              : ColorTokens.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          '${mins}m',
-                          style: TextStyles.dmSans(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            tabular: true,
-                            height: 1.1,
-                            color: isSelected
-                                ? ColorTokens.background
-                                : ColorTokens.textSecondary,
-                          ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 Slider(
                   value: duration.toDouble().clamp(
                     SunsetMath.minDurationMinutes.toDouble(),
@@ -646,6 +606,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       _updateDuration(newMinutes);
                     }
                   },
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [15, 45, 90, 120].map((mins) {
+                      final active = duration == mins;
+                      return GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          _updateDuration(mins);
+                        },
+                        child: Text(
+                          '${mins}m',
+                          style: TextStyles.dmSans(
+                            fontSize: 11,
+                            fontWeight: active
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            tabular: true,
+                            color: active
+                                ? ColorTokens.champagne
+                                : ColorTokens.textTertiary,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 const HairlineDivider(),
@@ -734,9 +722,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   'Warmth Tone',
                   padding: EdgeInsets.only(bottom: 10),
                 ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                Row(
                   children: WarmthTone.values.map((tone) {
                     final isSelected = warmthTone == tone;
                     final swatch = Color.fromARGB(
@@ -745,57 +731,69 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                       tone.green,
                       tone.blue,
                     );
-                    return GestureDetector(
-                      onTap: () async {
-                        HapticFeedback.selectionClick();
-                        await ref
-                            .read(preferencesRepositoryProvider)
-                            .setWarmthTone(tone);
-                        ref.read(preferencesRevisionProvider.notifier).bump();
-                        await ref
-                            .read(sunsetEngineProvider.notifier)
-                            .refreshSchedule();
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 260),
-                        curve: Curves.easeInOutCubic,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? ColorTokens.primaryAccent.withValues(
-                                  alpha: 0.16,
-                                )
-                              : ColorTokens.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: swatch,
-                              ),
+                    final isLast = tone == WarmthTone.values.last;
+                    return Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: isLast ? 0 : 8),
+                        child: GestureDetector(
+                          onTap: () async {
+                            HapticFeedback.selectionClick();
+                            await ref
+                                .read(preferencesRepositoryProvider)
+                                .setWarmthTone(tone);
+                            ref
+                                .read(preferencesRevisionProvider.notifier)
+                                .bump();
+                            await ref
+                                .read(sunsetEngineProvider.notifier)
+                                .refreshSchedule();
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 260),
+                            curve: Curves.easeInOutCubic,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 9,
                             ),
-                            const SizedBox(width: 7),
-                            Text(
-                              tone.label,
-                              style: TextStyles.dmSans(
-                                fontSize: 12,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w400,
-                                color: isSelected
-                                    ? ColorTokens.champagne
-                                    : ColorTokens.textSecondary,
-                              ),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? ColorTokens.primaryAccent.withValues(
+                                      alpha: 0.16,
+                                    )
+                                  : ColorTokens.surfaceSubtle,
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                          ],
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: swatch,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    tone.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyles.dmSans(
+                                      fontSize: 11.5,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: isSelected
+                                          ? ColorTokens.champagne
+                                          : ColorTokens.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     );
@@ -1050,9 +1048,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 ),
                 const HairlineDivider(indent: 56),
                 _buildToggleRow(
-                  title: 'Cognitive Layer',
-                  subtitle: 'Mindful prompts and bedtime sleep companion',
-                  icon: Icons.psychology_outlined,
+                  title: 'Bedtime Companion',
+                  subtitle: 'Mindful evening prompts and 4-7-8 sleep screen',
+                  icon: Icons.bedtime_outlined,
                   value: prefsRepo.isCognitiveModuleEnabled,
                   onChanged: (val) async {
                     await ref
@@ -1132,24 +1130,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   onTap: () => showSoftenEarlierAppsSheet(context),
                 ),
               ],
-            ),
-          ),
-
-          const EyebrowLabel('Reading Comfort'),
-          TonalSurface(
-            margin: const EdgeInsets.only(bottom: 24),
-            radius: 24,
-            child: _buildToggleRow(
-              title: 'Larger Night Text',
-              subtitle: 'Slightly larger typography for tired eyes',
-              icon: Icons.text_fields_rounded,
-              value: prefsRepo.isLargeTextEnabled,
-              onChanged: (val) async {
-                await ref
-                    .read(preferencesRepositoryProvider)
-                    .setLargeTextEnabled(val);
-                ref.read(preferencesRevisionProvider.notifier).bump();
-              },
             ),
           ),
 

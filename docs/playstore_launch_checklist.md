@@ -27,8 +27,8 @@ A practical checklist for shipping DoomLess `1.3.0+4` cleanly to Google Play whi
 
 ## 3. Store Listing Assets & Legal
 - [ ] Privacy policy URL hosted publicly (e.g., GitHub Pages or repo raw link pointing to `docs/privacy_policy.md`).
-- [ ] App icon: `512×512` PNG generated from `assets/svg/app_icon_fg.svg` / `app_icon_bg.svg`.
-- [ ] Feature graphic (`1024×500`): `docs/playstore_assets/feature_graphic.png` (generated from `assets/svg/feature_graphic.svg`).
+- [ ] App icon: `512×512` PNG generated from `docs/brand_sources/app_icon_fg.svg` / `docs/brand_sources/app_icon_bg.svg`.
+- [ ] Feature graphic (`1024×500`): `docs/playstore_assets/feature_graphic.png` (generated from `docs/brand_sources/feature_graphic.svg`).
 - [ ] Phone screenshots (minimum 4): Welcome horizon, Dashboard dial with live countdown, Active sunset + Snooze pills, Settings curve preview + Warmth tones, Rhythm hub with 30-day strip, Sleep Companion bedside clock.
 - [ ] Data Safety Form: declare **No data collected**, **No data shared**, **On-device storage only**.
 

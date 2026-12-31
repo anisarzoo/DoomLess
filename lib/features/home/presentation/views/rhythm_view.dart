@@ -27,7 +27,6 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
   List<SleepLog> _logs = [];
   bool _isLoading = true;
   bool _hasError = false;
-  bool _isScienceExpanded = false;
 
   @override
   void initState() {
@@ -58,6 +57,13 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
   }
 
   DateTime _dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
+
+  String _formatTotalMinutes(int totalMinutes) {
+    if (totalMinutes < 60) return '${totalMinutes}m';
+    final h = totalMinutes ~/ 60;
+    final m = totalMinutes % 60;
+    return m == 0 ? '${h}h' : '${h}h ${m}m';
+  }
 
   Map<DateTime, int> _minutesByDay() {
     final map = <DateTime, int>{};
@@ -213,22 +219,7 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const EyebrowLabel('Past 7 Days', padding: EdgeInsets.zero),
-                    Text(
-                      'avg ${avgMinutes}m',
-                      style: TextStyles.dmSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: ColorTokens.primaryAccent,
-                        tabular: true,
-                        height: 1.2,
-                      ),
-                    ),
-                  ],
-                ),
+                const EyebrowLabel('Past 7 Days', padding: EdgeInsets.zero),
                 const SizedBox(height: 22),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -254,7 +245,7 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
                     Expanded(
                       child: _buildOpenStat(
                         label: 'TOTAL REST TIME',
-                        value: '${totalMinutesAllTime}m',
+                        value: _formatTotalMinutes(totalMinutesAllTime),
                         alignEnd: true,
                       ),
                     ),
@@ -406,75 +397,7 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
             ),
             const SizedBox(height: 16),
           ],
-          TonalSurface(
-            color: ColorTokens.surfaceSubtle,
-            radius: 22,
-            child: InkWell(
-              onTap: () =>
-                  setState(() => _isScienceExpanded = !_isScienceExpanded),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 16,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.auto_awesome_outlined,
-                          color: ColorTokens.primaryAccent,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'The Science of Soft Wind-Downs',
-                            style: TextStyles.dmSans(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: ColorTokens.textPrimary,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          _isScienceExpanded
-                              ? Icons.keyboard_arrow_up_rounded
-                              : Icons.keyboard_arrow_down_rounded,
-                          color: ColorTokens.textTertiary,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                    if (_isScienceExpanded) ...[
-                      const SizedBox(height: 14),
-                      const HairlineDivider(),
-                      const SizedBox(height: 14),
-                      Text(
-                        'DoomLess follows a normalized sigmoid curve rather than abrupt lockouts. As bedtime nears, harsh light softens and warms to support natural melatonin onset.',
-                        style: TextStyles.dmSans(
-                          fontSize: 13,
-                          color: ColorTokens.textSecondary,
-                          height: 1.55,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Gentle tactile cues and quieter volume ceilings reduce late-night stimulation without locking you out of your phone.',
-                        style: TextStyles.dmSans(
-                          fontSize: 13,
-                          color: ColorTokens.textSecondary,
-                          height: 1.55,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 12),
           Row(
             children: [
               const Expanded(

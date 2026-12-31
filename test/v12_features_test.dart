@@ -331,16 +331,16 @@ void main() {
         expect(find.textContaining('Starts in'), findsOneWidget);
         expect(find.text('Enable Screen Dimming'), findsOneWidget);
 
-        await tester.ensureVisible(find.text('30s Demo'));
-        await tester.tap(find.text('30s Demo'));
+        await tester.ensureVisible(find.byType(Slider));
+        await tester.drag(find.byType(Slider), const Offset(120, 0));
         await tester.pump(const Duration(milliseconds: 300));
         expect(
           find.text('In-app preview • Enable Accessibility for all apps'),
           findsOneWidget,
         );
 
-        await tester.ensureVisible(find.text('Stop'));
-        await tester.tap(find.text('Stop'));
+        await tester.ensureVisible(find.text('Done'));
+        await tester.tap(find.text('Done'));
         await tester.pump(const Duration(milliseconds: 200));
 
         // Simulate active manual sunset to verify Snooze 15m -> Resume Now

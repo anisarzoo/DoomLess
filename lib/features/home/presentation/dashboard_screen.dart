@@ -39,9 +39,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   Timer? _clockRefreshTimer;
   int _currentNavIndex = 0;
 
-  bool _isPreviewActive = false;
-  int _previewSecondsLeft = 30;
-  Timer? _previewTimer;
   bool _isScrubbing = false;
   double _scrubValue = 0.0;
   int _lastScrubPhase = -1;
@@ -82,7 +79,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     WidgetsBinding.instance.removeObserver(this);
     _ambientGlowController.dispose();
     _clockRefreshTimer?.cancel();
-    _previewTimer?.cancel();
     super.dispose();
   }
 
@@ -132,47 +128,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     if (value < 0.75) return 2;
     if (value < 0.99) return 3;
     return 4;
-  }
-
-  void _startSunsetPreview() {
-    setState(() {
-      _isPreviewActive = true;
-      _previewSecondsLeft = 30;
-    });
-
-    HapticFeedback.mediumImpact();
-    ref.read(sunsetEngineProvider.notifier).setPreviewProgress(0.05);
-
-    _previewTimer?.cancel();
-    _previewTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
-        timer.cancel();
-        return;
-      }
-      setState(() => _previewSecondsLeft--);
-
-      if (_previewSecondsLeft <= 0) {
-        _stopSunsetPreview();
-      } else {
-        final simulatedProgress = (30 - _previewSecondsLeft) / 30.0;
-        ref
-            .read(sunsetEngineProvider.notifier)
-            .setPreviewProgress(simulatedProgress);
-      }
-    });
-  }
-
-  Future<void> _stopSunsetPreview() async {
-    _previewTimer?.cancel();
-    _previewTimer = null;
-    if (mounted) {
-      setState(() {
-        _isPreviewActive = false;
-        _previewSecondsLeft = 30;
-      });
-    }
-    HapticFeedback.lightImpact();
-    await ref.read(sunsetEngineProvider.notifier).stopPreview();
   }
 
   Future<void> _pickBedtime(
@@ -324,18 +279,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
       }
     }
 
-    if (intensity >= 1.0 &&
-        bundle.cognitive.isEnabled &&
-        !_isPreviewActive &&
-        !_isScrubbing) {
+    if (intensity >= 1.0 && bundle.cognitive.isEnabled && !_isScrubbing) {
       return const SleepCompanionScreen();
     }
 
     final bottomInset = MediaQuery.of(context).padding.bottom;
     final showInAppPreviewOverlay =
-        !_hasAccessibilityPermission &&
-        (_isPreviewActive || _isScrubbing) &&
-        intensity > 0.0;
+        !_hasAccessibilityPermission && _isScrubbing && intensity > 0.0;
     final previewWarmAlpha = (intensity * warmthTone.maxAlpha).round().clamp(
       0,
       255,
@@ -374,17 +324,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                             letterSpacing: -0.4,
                           ),
                         ),
-                        const Spacer(),
-                        if (_currentNavIndex == 0 && bedtime != null)
-                          Text(
-                            '${duration}m curve',
-                            style: TextStyles.dmSans(
-                              fontSize: 12,
-                              letterSpacing: 0.4,
-                              color: ColorTokens.textTertiary,
-                              tabular: true,
-                            ),
-                          ),
                       ],
                     ),
                   ),
@@ -411,6 +350,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ),
                 ],
+              ),
+            ),
+            // Soft bottom scrim so scrolled content dissolves behind the dock
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: bottomInset + 96,
+              child: const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x000F0F14),
+                        Color(0xB30F0F14),
+                        Color(0xEE0F0F14),
+                      ],
+                      stops: [0.0, 0.55, 1.0],
+                    ),
+                  ),
+                ),
               ),
             ),
             Positioned(
@@ -605,7 +567,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 ),
               if (_isCharging &&
                   intensity >= 0.5 &&
-                  !_isPreviewActive &&
                   !_isScrubbing &&
                   !isSnoozed)
                 GestureDetector(
@@ -655,54 +616,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                     ),
                   ),
                 ),
-              if (_isPreviewActive)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ColorTokens.primaryAccent.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
-                    children: [
-                      const SizedBox(
-                        width: 13,
-                        height: 13,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.8,
-                          color: ColorTokens.champagne,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'Previewing sunset • ${_previewSecondsLeft}s left',
-                          style: TextStyles.dmSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: ColorTokens.champagne,
-                            tabular: true,
-                          ),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: _stopSunsetPreview,
-                        child: Text(
-                          'Stop',
-                          style: TextStyles.dmSans(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: ColorTokens.primaryAccent,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               CircadianArcCard(
                 progress: intensity,
                 timeString: timeString,
@@ -718,249 +632,120 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                 countdownLabel: countdownLabel,
                 mindfulPrompt: mindfulPrompt,
                 onTap: () => showLiveScienceSheet(context),
+                onEditBedtime: () => _pickBedtime(context, bedtime),
               ),
-              const SizedBox(height: 10),
-              Center(
-                child: Text(
-                  'Tap dial to inspect live parameters',
-                  style: TextStyles.dmSans(
-                    fontSize: 11,
-                    color: ColorTokens.textTertiary,
-                    height: 1.2,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              TonalSurface(
-                radius: 22,
-                child: InkWell(
-                  onTap: () => _pickBedtime(context, bedtime),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: ColorTokens.primaryAccent.withValues(
-                              alpha: 0.1,
+              const SizedBox(height: 26),
+              if (intensity > 0 && !isSnoozed && !_isScrubbing)
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: SizedBox(
+                        height: 54,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            backgroundColor: ColorTokens.surfaceElevated,
+                            foregroundColor: ColorTokens.champagne,
+                          ),
+                          onPressed: () => ref
+                              .read(sunsetEngineProvider.notifier)
+                              .skipTonight(),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.pause_circle_outline_rounded,
+                                  size: 19,
+                                ),
+                                SizedBox(width: 8),
+                                Text('Pause Tonight'),
+                              ],
                             ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.bedtime_outlined,
-                            color: ColorTokens.primaryAccent,
-                            size: 19,
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'NIGHTLY TARGET',
-                                style: TextStyles.dmSans(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1.5,
-                                  color: ColorTokens.textTertiary,
-                                  height: 1.2,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                bedtime != null
-                                    ? '$timeString  •  starts ${durationMinutes}m prior'
-                                    : 'Choose your bedtime',
-                                style: TextStyles.dmSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: ColorTokens.textPrimary,
-                                  tabular: true,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 2,
+                      child: SizedBox(
+                        height: 54,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            backgroundColor: ColorTokens.surfaceSubtle,
+                            foregroundColor: ColorTokens.textSecondary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
                           ),
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            ref.read(sunsetEngineProvider.notifier).snooze(15);
+                          },
+                          icon: const Icon(Icons.snooze_rounded, size: 17),
+                          label: const Text('Snooze 15m'),
                         ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: ColorTokens.textTertiary,
-                          size: 20,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      backgroundColor: ColorTokens.primaryAccent,
+                      foregroundColor: ColorTokens.background,
+                    ),
+                    onPressed: () {
+                      if (isSnoozed) {
+                        ref
+                            .read(sunsetEngineProvider.notifier)
+                            .resumeFromSnooze();
+                      } else {
+                        if (!_hasAccessibilityPermission) {
+                          showAccessibilityGuidanceSheet(context);
+                          return;
+                        }
+                        ref
+                            .read(sunsetEngineProvider.notifier)
+                            .startManualSunset();
+                      }
+                    },
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          isSnoozed
+                              ? Icons.play_circle_outline_rounded
+                              : Icons.wb_twilight_outlined,
+                          size: 19,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          isSnoozed
+                              ? 'Resume Now'
+                              : isSkipped
+                              ? 'Resume Sunset'
+                              : 'Start Sunset',
+                          style: TextStyles.dmSans(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            height: 1.1,
+                            color: ColorTokens.background,
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: SizedBox(
-                      height: 54,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          backgroundColor: intensity > 0
-                              ? ColorTokens.surfaceElevated
-                              : ColorTokens.primaryAccent,
-                          foregroundColor: intensity > 0
-                              ? ColorTokens.champagne
-                              : ColorTokens.background,
-                        ),
-                        onPressed: () {
-                          if (_isPreviewActive) {
-                            _stopSunsetPreview();
-                            return;
-                          }
-                          if (isSnoozed) {
-                            ref
-                                .read(sunsetEngineProvider.notifier)
-                                .resumeFromSnooze();
-                          } else if (intensity > 0) {
-                            ref
-                                .read(sunsetEngineProvider.notifier)
-                                .skipTonight();
-                          } else {
-                            if (!_hasAccessibilityPermission) {
-                              showAccessibilityGuidanceSheet(context);
-                              return;
-                            }
-                            ref
-                                .read(sunsetEngineProvider.notifier)
-                                .startManualSunset();
-                          }
-                        },
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                intensity > 0
-                                    ? Icons.pause_circle_outline_rounded
-                                    : Icons.wb_twilight_outlined,
-                                size: 19,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                isSnoozed
-                                    ? 'Resume Now'
-                                    : intensity > 0
-                                    ? 'Pause Tonight'
-                                    : isSkipped
-                                    ? 'Resume Sunset'
-                                    : 'Start Sunset',
-                                style: TextStyles.dmSans(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.1,
-                                  color: intensity > 0
-                                      ? ColorTokens.champagne
-                                      : ColorTokens.background,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (intensity <= 0 &&
-                      !isSnoozed &&
-                      !_isPreviewActive &&
-                      !_isScrubbing) ...[
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      height: 54,
-                      child: TextButton(
-                        style: TextButton.styleFrom(
-                          backgroundColor: ColorTokens.surface,
-                          foregroundColor: ColorTokens.textPrimary,
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
-                        onPressed: _startSunsetPreview,
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.play_circle_outline_rounded,
-                              size: 18,
-                              color: ColorTokens.primaryAccent,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              '30s Demo',
-                              style: TextStyles.dmSans(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                height: 1.1,
-                                color: ColorTokens.textPrimary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              if (intensity > 0 &&
-                  !isSnoozed &&
-                  !_isPreviewActive &&
-                  !_isScrubbing) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(
-                          backgroundColor: ColorTokens.surfaceSubtle,
-                          foregroundColor: ColorTokens.textSecondary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          ref.read(sunsetEngineProvider.notifier).snooze(15);
-                        },
-                        icon: const Icon(Icons.snooze_rounded, size: 16),
-                        label: const Text('Snooze 15m'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextButton.icon(
-                        style: TextButton.styleFrom(
-                          backgroundColor: ColorTokens.surfaceSubtle,
-                          foregroundColor: ColorTokens.textSecondary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: () {
-                          HapticFeedback.selectionClick();
-                          ref.read(sunsetEngineProvider.notifier).snooze(30);
-                        },
-                        icon: const Icon(Icons.snooze_rounded, size: 16),
-                        label: const Text('Snooze 30m'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              if (!_isPreviewActive) ...[
-                const SizedBox(height: 14),
+              if (intensity <= 0 || _isScrubbing) ...[
+                const SizedBox(height: 16),
                 TonalSurface(
                   color: ColorTokens.surfaceSubtle,
                   radius: 20,

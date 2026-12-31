@@ -149,7 +149,7 @@ class _LiveScienceSheetBody extends ConsumerWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'Values shift continuously along your ${prefs.sunsetDurationMinutes}-minute ${prefs.curvePreset.label.toLowerCase()} sigmoid curve — no abrupt lockouts.',
+              'DoomLess follows a normalized ${prefs.sunsetDurationMinutes}-minute ${prefs.curvePreset.label.toLowerCase()} sigmoid curve instead of abrupt lockouts — easing light, motion, and sound together to support natural melatonin onset.',
               style: TextStyles.dmSans(
                 fontSize: 12,
                 color: ColorTokens.textTertiary,

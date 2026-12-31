@@ -79,15 +79,6 @@ object SunsetScheduler {
     fun readLong(prefs: SharedPreferences, key: String): Long? =
         (prefs.all[key] as? Number)?.toLong()
 
-    fun readDouble(prefs: SharedPreferences, key: String, default: Double): Double {
-        val raw = prefs.all[key]
-        return when (raw) {
-            is Number -> raw.toDouble()
-            is String -> raw.toDoubleOrNull() ?: default
-            else -> default
-        }
-    }
-
     fun readBool(prefs: SharedPreferences, key: String, default: Boolean): Boolean =
         (prefs.all[key] as? Boolean) ?: default
 
