@@ -1,7 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <path d="M 526 266 A 164 164 0 1 0 676 492 A 132 132 0 1 1 526 266 Z" fill="#FFFFFF"/>
-  <rect x="278" y="618" width="468" height="24" rx="12" fill="#FFFFFF"/>
-  <rect x="348" y="674" width="328" height="20" rx="10" fill="#FFFFFF"/>
-  <rect x="424" y="726" width="176" height="16" rx="8" fill="#FFFFFF"/>
+  <defs>
+    <mask id="v4cCutout">
+      <rect width="1024" height="1024" fill="#000000"/>
+      <g transform="translate(192, 186) scale(2.5)">
+        <!-- Outer crescent moon -->
+        <path d="M 30 132 C 26 190 70 230 128 230 C 186 230 230 190 226 132 C 209 164 174 182 128 182 C 82 182 47 164 30 132 Z" fill="#FFFFFF"/>
+        <!-- Owl head -->
+        <g transform="translate(0 -10)">
+          <path d="M 59 144 C 55 104 68 72 82 70 C 93 68 104 88 118 90 C 128 86 136 86 146 90 C 160 88 171 68 182 70 C 196 72 207 104 203 144 C 199 178 174 196 128 196 C 82 196 63 178 59 144 Z" fill="#FFFFFF"/>
+          <!-- Carve subtle gap between outer owl head and heart mask features -->
+          <path d="M 89 140 Q 103 152 115 140" stroke="#000000" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <path d="M 141 140 Q 153 152 167 140" stroke="#000000" stroke-width="11" stroke-linecap="round" fill="none"/>
+          <path d="M 118 152 L 138 152 C 136 164 132 170 128 170 C 124 170 120 164 118 152 Z" fill="#000000"/>
+        </g>
+        <!-- Carve subtle separation rim between owl head and hammock moon -->
+        <path d="M 48 158 C 72 182 100 186 128 186 C 156 186 184 182 208 158" stroke="#000000" stroke-width="7" stroke-linecap="round" fill="none"/>
+      </g>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="#FFFFFF" mask="url(#v4cCutout)"/>
 </svg>
-

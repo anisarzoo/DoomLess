@@ -171,8 +171,8 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                               Center(
                                 child: SvgPicture.asset(
                                   'assets/svg/brand_mark.svg',
-                                  width: 52,
-                                  height: 52,
+                                  width: 86,
+                                  height: 86,
                                 ),
                               ),
                               const SizedBox(height: 20),

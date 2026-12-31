@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-31
+
+### Added
+- **V4-C Moon-Hammock Owl Identity:** Replaced the legacy crescent-and-bars emblem with a custom, ringless, friendly owl resting on a crescent hammock across [brand_mark.svg](assets/svg/brand_mark.svg), adaptive/monochrome Android & iOS launcher icons, splash logo, monochrome notification silhouette, empty-journal SVG, and Play Store `1024×500` feature graphic.
+- **Modular Live Mascot (`DoomLessOwl`):** Pure vector Flutter widget (`lib/core/widgets/doomless_owl.dart`) with 7 mood states (`awake`, `yawning`, `midBlink`, `sleeping`, `snoozed`, `morning`, `reading`) and `Reduce Motion` support, wired into Dashboard dial, Sleep Companion breathing orb, Morning Reflection, and Rhythm empty state.
+- **Bedside Clock Wake Lock:** Enables Android `FLAG_KEEP_SCREEN_ON` only while inside Bedside Clock Mode and clears it on exit/dispose.
+- **Morning Check-In Deep Link:** Tapping the Morning Check-In notification opens `MorningReflectionScreen` reliably on both cold and warm app starts via `consumeInitialRoute` / `onNewIntent`.
+- **Balanced Reflection & Journal Control:** Added disrupting tags (`Late caffeine`, `Late meal`, `Stressful day`, `Screen in bed`), dip-aware gentle insights, quick **Reflect on last night** link, and swipe-to-delete with Undo in `RhythmView`.
+- **Play Store Screenshot Set:** Captured 8 raw `1280×2856` Pixel 10 Pro screenshots seeded with 23 nights of sample data in `docs/playstore_assets/screenshots/`.
+
+### Fixed
+- **Weekend Bedtime Alarm Rollover:** `SunsetScheduler.findNextUpcomingWindow()` resolves overrides using the target night's day of week across day boundaries.
+- **Screen-Off Loop Pausing:** `SunsetAccessibilityService` pauses schedule, audio-cap, and heartbeat loops on `ACTION_SCREEN_OFF` and re-syncs cleanly on unlock.
+- **Narrow-Screen Layout & Tests:** Fixed `Nightly Journal` / `Reflect on last night` row overflow in `RhythmView`, added `OwlMood.fromProgress` unit test, and updated widget tests for the animated `DoomLessOwl` widget.
+- **README Markdownlint Compliance:** Removed inline HTML, converted the screenshot gallery to a Markdown table, and fixed heading/list spacing (`MD022`, `MD032`, `MD033`, `MD036`, `MD041`).
+
 ## [1.2.0] - 2026-12-30
 
 ### Added

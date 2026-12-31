@@ -1,13 +1,13 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <!-- Crisp monochrome status-bar silhouette of V4-C owl on crescent -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M12,3a9,9 0,0 0,-0.4 0A7,7 0,0 1,19 10a7,7 0,0 1,-7 7c-0.13,0 -0.27,0 -0.4,-0.01A9,9 0,1 0,12 3z" />
+        android:pathData="M24,132 C20,196 68,236 128,236 C188,236 236,196 232,132 C214,168 176,188 128,188 C80,188 42,168 24,132 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M3,19h18v1.5H3z" />
+        android:pathData="M56,126 C52,82 66,46 82,44 C95,42 106,64 119,68 C128,64 134,64 143,68 C156,64 167,42 180,44 C196,46 210,82 206,126 C202,158 176,174 128,174 C80,174 60,158 56,126 Z" />
 </vector>
-

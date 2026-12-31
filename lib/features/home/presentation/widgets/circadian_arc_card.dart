@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/theme/text_styles.dart';
+import 'package:doomless/core/widgets/doomless_owl.dart';
 
 /// Architectural horological twilight dial replacing the legacy bordered card.
 class CircadianArcCard extends StatelessWidget {
@@ -12,6 +13,8 @@ class CircadianArcCard extends StatelessWidget {
     required this.glowAnimation,
     required this.phaseTitle,
     required this.phaseSubtitle,
+    this.isSnoozed = false,
+    this.isSkipped = false,
     this.countdownLabel,
     this.mindfulPrompt = '',
     this.onTap,
@@ -22,6 +25,8 @@ class CircadianArcCard extends StatelessWidget {
   final Animation<double> glowAnimation;
   final String phaseTitle;
   final String phaseSubtitle;
+  final bool isSnoozed;
+  final bool isSkipped;
   final String? countdownLabel;
   final String mindfulPrompt;
   final VoidCallback? onTap;
@@ -86,49 +91,42 @@ class CircadianArcCard extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 5,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isActive
-                                    ? ColorTokens.primaryAccent
-                                    : ColorTokens.success,
-                              ),
-                            ),
-                            const SizedBox(width: 7),
-                            Text(
-                              phaseTitle.toUpperCase(),
-                              style: TextStyles.dmSans(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1.8,
-                                height: 1.2,
-                                color: isActive
-                                    ? ColorTokens.primaryAccent
-                                    : ColorTokens.textTertiary,
-                              ),
-                            ),
-                          ],
+                        DoomLessOwl(
+                          mood: OwlMood.fromProgress(
+                            progress,
+                            isSnoozed: isSnoozed,
+                            isSkipped: isSkipped,
+                          ),
+                          size: 46,
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 4),
+                        Text(
+                          phaseTitle.toUpperCase(),
+                          style: TextStyles.dmSans(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 1.8,
+                            height: 1.2,
+                            color: isActive
+                                ? ColorTokens.primaryAccent
+                                : ColorTokens.textTertiary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
                         Text(
                           isActive
                               ? '${(progress * 100).toInt()}%'
                               : timeString,
                           style: TextStyles.fraunces(
-                            fontSize: isActive ? 54 : 38,
+                            fontSize: isActive ? 48 : 34,
                             fontWeight: FontWeight.w300,
-                            letterSpacing: -1.2,
+                            letterSpacing: -1.0,
                             height: 1.05,
                             color: ColorTokens.champagne,
                             tabular: true,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Text(
                           isActive ? 'WIND-DOWN' : 'TARGET BEDTIME',
                           style: TextStyles.dmSans(

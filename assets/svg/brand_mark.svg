@@ -1,20 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
-  <defs>
-    <linearGradient id="bmMoon" x1="25%" y1="0%" x2="78%" y2="100%">
-      <stop offset="0%" stop-color="#FFF5E2"/>
-      <stop offset="52%" stop-color="#F5B242"/>
-      <stop offset="100%" stop-color="#E8836B"/>
-    </linearGradient>
-    <linearGradient id="bmBar" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.32"/>
-      <stop offset="50%" stop-color="#FFF2DC"/>
-      <stop offset="100%" stop-color="#E8836B" stop-opacity="0.32"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Ringless brand mark -->
-  <path d="M 67 16 A 29 29 0 1 0 94 56 A 23.5 23.5 0 1 1 67 16 Z" fill="url(#bmMoon)"/>
-  <rect x="18" y="80" width="92" height="5.5" rx="2.75" fill="url(#bmBar)"/>
-  <rect x="32" y="94" width="64" height="4.8" rx="2.4" fill="url(#bmBar)" opacity="0.72"/>
-  <rect x="46" y="107" width="36" height="4" rx="2" fill="url(#bmBar)" opacity="0.45"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Reclining ivory crescent hammock moon -->
+  <path d="M 30 132 C 26 190 70 230 128 230 C 186 230 230 190 226 132 C 209 164 174 182 128 182 C 82 182 47 164 30 132 Z" fill="#FAF3E8"/>
+  <!-- Plump warm amber owl nestled comfortably in the crescent -->
+  <g transform="translate(0 -10)">
+    <path d="M 59 144 C 55 104 68 72 82 70 C 93 68 104 88 118 90 C 128 86 136 86 146 90 C 160 88 171 68 182 70 C 196 72 207 104 203 144 C 199 178 174 196 128 196 C 82 196 63 178 59 144 Z" fill="#F5A623"/>
+    <!-- Warm cream heart-curved face mask -->
+    <path d="M 128 120 C 112 98 76 108 76 140 C 76 168 100 184 128 186 C 156 184 180 168 180 140 C 180 108 144 98 128 120 Z" fill="#FAF3E8"/>
+    <!-- Closed smiling eyes -->
+    <path d="M 89 140 Q 103 152 115 140" stroke="#1A1722" stroke-width="9.5" stroke-linecap="round" fill="none"/>
+    <path d="M 141 140 Q 153 152 167 140" stroke="#1A1722" stroke-width="9.5" stroke-linecap="round" fill="none"/>
+    <!-- Soft coral blush -->
+    <ellipse cx="88" cy="158" rx="9.5" ry="5.5" fill="#E8836B" opacity="0.72"/>
+    <ellipse cx="168" cy="158" rx="9.5" ry="5.5" fill="#E8836B" opacity="0.72"/>
+    <!-- Rounded cute coral beak -->
+    <path d="M 118 152 L 138 152 C 136 164 132 170 128 170 C 124 170 120 164 118 152 Z" fill="#E8836B"/>
+  </g>
+  <!-- Cute rounded coral wing-paws draped lazily over hammock rim -->
+  <ellipse cx="76" cy="182" rx="22" ry="12" transform="rotate(14 76 182)" fill="#E8836B"/>
+  <ellipse cx="180" cy="182" rx="22" ry="12" transform="rotate(-14 180 182)" fill="#E8836B"/>
 </svg>

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:doomless/core/constants/sunset_math.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 import 'package:doomless/core/theme/app_theme.dart';
+import 'package:doomless/core/widgets/doomless_owl.dart';
 import 'package:doomless/features/home/domain/sleep_insights.dart';
 import 'package:doomless/features/home/presentation/dashboard_screen.dart';
 import 'package:doomless/features/home/presentation/views/rhythm_view.dart';
@@ -543,7 +544,8 @@ void main() {
             ),
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
 
         expect(find.text('Read a book'), findsOneWidget);
         expect(find.text('Late caffeine'), findsOneWidget);
@@ -554,6 +556,10 @@ void main() {
     testWidgets('RhythmView swipe-to-delete removes log and supports Undo', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(tester.view.reset);
+
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
       final db = DoomLessDatabase(NativeDatabase.memory());
@@ -587,14 +593,34 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Undo'), findsOneWidget);
       expect((await db.getAllLogs()).length, equals(0));
 
+      await tester.ensureVisible(find.text('Undo'));
       await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       expect((await db.getAllLogs()).length, equals(1));
+    });
+
+    test('OwlMood.fromProgress maps all sunset phases and snooze state', () {
+      expect(OwlMood.fromProgress(0.0), equals(OwlMood.awake));
+      expect(OwlMood.fromProgress(0.2), equals(OwlMood.yawning));
+      expect(OwlMood.fromProgress(0.55), equals(OwlMood.midBlink));
+      expect(OwlMood.fromProgress(0.9), equals(OwlMood.sleeping));
+      expect(
+        OwlMood.fromProgress(0.6, isSnoozed: true),
+        equals(OwlMood.snoozed),
+      );
+      expect(
+        OwlMood.fromProgress(0.4, isSkipped: true),
+        equals(OwlMood.snoozed),
+      );
     });
   });
 }

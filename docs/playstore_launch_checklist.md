@@ -1,6 +1,6 @@
 # DoomLess Play Store Launch Checklist
 
-A practical checklist for shipping DoomLess `1.2.0+3` cleanly to Google Play while preserving 100% policy compliance and on-device privacy.
+A practical checklist for shipping DoomLess `1.3.0+4` cleanly to Google Play while preserving 100% policy compliance and on-device privacy.
 
 ## 1. Release Signing & App Bundle
 - [ ] Generate a release upload keystore (keep outside git):

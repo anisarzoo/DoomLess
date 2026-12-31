@@ -2,75 +2,58 @@
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#0E0E14"/>
-      <stop offset="52%" stop-color="#191625"/>
-      <stop offset="82%" stop-color="#2B1C24"/>
-      <stop offset="100%" stop-color="#121017"/>
+      <stop offset="56%" stop-color="#171522"/>
+      <stop offset="100%" stop-color="#111018"/>
     </linearGradient>
-    <radialGradient id="sunGlow" cx="76%" cy="62%" r="44%">
-      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.42"/>
-      <stop offset="40%" stop-color="#E8836B" stop-opacity="0.16"/>
+    <radialGradient id="warmHalo" cx="76%" cy="54%" r="36%">
+      <stop offset="0%" stop-color="#F5A623" stop-opacity="0.22"/>
       <stop offset="100%" stop-color="#0E0E14" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="crescent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#FFF1D6"/>
-      <stop offset="55%" stop-color="#F5A623"/>
-      <stop offset="100%" stop-color="#E8836B"/>
-    </linearGradient>
     <linearGradient id="curveGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#E8836B" stop-opacity="0.2"/>
-      <stop offset="45%" stop-color="#F5A623" stop-opacity="0.9"/>
-      <stop offset="100%" stop-color="#FFF1D6" stop-opacity="0.95"/>
-    </linearGradient>
-    <linearGradient id="waterLine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#F5A623" stop-opacity="0"/>
-      <stop offset="50%" stop-color="#F5A623" stop-opacity="0.72"/>
-      <stop offset="100%" stop-color="#F5A623" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#E8836B" stop-opacity="0.16"/>
+      <stop offset="45%" stop-color="#F5A623" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#FAF3E8" stop-opacity="0.88"/>
     </linearGradient>
   </defs>
-
   <rect width="1024" height="500" fill="url(#sky)"/>
-  <rect width="1024" height="500" fill="url(#sunGlow)"/>
-
-  <!-- Distant twilight stars -->
-  <circle cx="120" cy="78" r="1.4" fill="#FFF1D6" opacity="0.45"/>
-  <circle cx="290" cy="52" r="1.1" fill="#FFF1D6" opacity="0.32"/>
-  <circle cx="485" cy="92" r="1.5" fill="#FFF1D6" opacity="0.38"/>
-  <circle cx="640" cy="64" r="1.2" fill="#FFF1D6" opacity="0.42"/>
-  <circle cx="885" cy="86" r="1.6" fill="#FFF1D6" opacity="0.5"/>
-  <circle cx="940" cy="148" r="1.1" fill="#FFF1D6" opacity="0.28"/>
-
-  <!-- Subtle distant ridge silhouettes -->
-  <path d="M0 368 Q180 326 360 356 T720 342 T1024 358 L1024 500 L0 500 Z" fill="#14121C" opacity="0.88"/>
-  <path d="M0 402 Q240 374 490 398 T1024 388 L1024 500 L0 500 Z" fill="#0E0D14" opacity="0.96"/>
-
-  <!-- Subtle normalized sigmoid sunset path sweeping rightward -->
-  <path d="M510 358 C610 358, 650 182, 770 162 C855 148, 920 144, 1024 144"
-        fill="none" stroke="url(#curveGrad)" stroke-width="2.5" stroke-linecap="round" opacity="0.72"/>
-  <circle cx="770" cy="162" r="4.5" fill="#FFF1D6" opacity="0.9"/>
-
-  <!-- Ringless crescent and three calm horizon bars (right focal mark) -->
-  <g transform="translate(692, 168)">
-    <path d="M108 42 A54 54 0 1 0 142 128 A42 42 0 1 1 108 42 Z" fill="url(#crescent)"/>
-    <rect x="26" y="148" width="128" height="4" rx="2" fill="url(#waterLine)"/>
-    <rect x="44" y="164" width="92" height="3.2" rx="1.6" fill="url(#waterLine)" opacity="0.72"/>
-    <rect x="64" y="179" width="52" height="2.6" rx="1.3" fill="url(#waterLine)" opacity="0.45"/>
+  <rect width="1024" height="500" fill="url(#warmHalo)"/>
+  <circle cx="132" cy="72" r="1.4" fill="#FAF3E8" opacity="0.4"/>
+  <circle cx="318" cy="48" r="1.2" fill="#FAF3E8" opacity="0.32"/>
+  <circle cx="520" cy="84" r="1.5" fill="#FAF3E8" opacity="0.38"/>
+  <circle cx="912" cy="78" r="1.6" fill="#FAF3E8" opacity="0.46"/>
+  <path d="M0 392 Q220 356 460 384 T1024 374 L1024 500 L0 500 Z" fill="#13121B" opacity="0.9"/>
+  <path d="M510 384 C600 384, 624 196, 760 156 C848 130, 926 124, 1024 124" fill="none" stroke="url(#curveGrad)" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+  <!-- V4-C Moon-Hammock Owl mascot (right focal point) -->
+  <g transform="translate(628, 106) scale(1.18)">
+  <!-- Reclining ivory crescent hammock moon -->
+  <path d="M 30 132 C 26 190 70 230 128 230 C 186 230 230 190 226 132 C 209 164 174 182 128 182 C 82 182 47 164 30 132 Z" fill="#FAF3E8"/>
+  <!-- Plump warm amber owl nestled comfortably in the crescent -->
+  <g transform="translate(0 -10)">
+    <path d="M 59 144 C 55 104 68 72 82 70 C 93 68 104 88 118 90 C 128 86 136 86 146 90 C 160 88 171 68 182 70 C 196 72 207 104 203 144 C 199 178 174 196 128 196 C 82 196 63 178 59 144 Z" fill="#F5A623"/>
+    <!-- Warm cream heart-curved face mask -->
+    <path d="M 128 120 C 112 98 76 108 76 140 C 76 168 100 184 128 186 C 156 184 180 168 180 140 C 180 108 144 98 128 120 Z" fill="#FAF3E8"/>
+    <!-- Closed smiling eyes -->
+    <path d="M 89 140 Q 103 152 115 140" stroke="#1A1722" stroke-width="9.5" stroke-linecap="round" fill="none"/>
+    <path d="M 141 140 Q 153 152 167 140" stroke="#1A1722" stroke-width="9.5" stroke-linecap="round" fill="none"/>
+    <!-- Soft coral blush -->
+    <ellipse cx="88" cy="158" rx="9.5" ry="5.5" fill="#E8836B" opacity="0.72"/>
+    <ellipse cx="168" cy="158" rx="9.5" ry="5.5" fill="#E8836B" opacity="0.72"/>
+    <!-- Rounded cute coral beak -->
+    <path d="M 118 152 L 138 152 C 136 164 132 170 128 170 C 124 170 120 164 118 152 Z" fill="#E8836B"/>
   </g>
-
-  <!-- Subtle left editorial typography -->
-  <text x="76" y="198" fill="#FAF3E8" font-family="Fraunces, Georgia, serif" font-size="78" font-weight="400" letter-spacing="-2">DoomLess</text>
-  <text x="80" y="254" fill="#C8C8D4" font-family="DM Sans, -apple-system, sans-serif" font-size="25" font-weight="400">Your screen softens gradually before bed.</text>
-  <text x="80" y="294" fill="#F5A623" font-family="DM Sans, -apple-system, sans-serif" font-size="18" font-weight="500" letter-spacing="0.8">No lockouts  ·  No ads  ·  100% on-device</text>
-
-  <!-- Calm pill tags -->
-  <g transform="translate(80, 338)">
-    <rect x="0" y="0" width="150" height="36" rx="18" fill="#1E1B2B" opacity="0.92"/>
-    <text x="75" y="23" text-anchor="middle" fill="#FFF1D6" font-family="DM Sans, sans-serif" font-size="14" font-weight="500">Sigmoid Dimming</text>
-
-    <rect x="164" y="0" width="144" height="36" rx="18" fill="#1E1B2B" opacity="0.92"/>
-    <text x="236" y="23" text-anchor="middle" fill="#FFF1D6" font-family="DM Sans, sans-serif" font-size="14" font-weight="500">Scroll Friction</text>
-
-    <rect x="322" y="0" width="142" height="36" rx="18" fill="#1E1B2B" opacity="0.92"/>
-    <text x="393" y="23" text-anchor="middle" fill="#FFF1D6" font-family="DM Sans, sans-serif" font-size="14" font-weight="500">Sleep Companion</text>
+  <!-- Cute rounded coral wing-paws draped lazily over hammock rim -->
+  <ellipse cx="76" cy="182" rx="22" ry="12" transform="rotate(14 76 182)" fill="#E8836B"/>
+  <ellipse cx="180" cy="182" rx="22" ry="12" transform="rotate(-14 180 182)" fill="#E8836B"/>
+</g>
+  <text x="76" y="196" fill="#FAF3E8" font-family="Fraunces, Georgia, serif" font-size="80" font-weight="400" letter-spacing="-2">DoomLess</text>
+  <text x="80" y="252" fill="#C8C8D4" font-family="DM Sans, -apple-system, sans-serif" font-size="25" font-weight="400">Your screen softens gradually before bed.</text>
+  <text x="80" y="294" fill="#F5A623" font-family="DM Sans, -apple-system, sans-serif" font-size="18" font-weight="500" letter-spacing="0.6">No lockouts  ·  No ads  ·  100% on-device</text>
+  <g transform="translate(80, 342)">
+    <rect x="0" y="0" width="150" height="36" rx="18" fill="#1E1B2B" opacity="0.94"/>
+    <text x="75" y="23" text-anchor="middle" fill="#FAF3E8" font-family="DM Sans, sans-serif" font-size="14" font-weight="500">Sigmoid Dimming</text>
+    <rect x="164" y="0" width="144" height="36" rx="18" fill="#1E1B2B" opacity="0.94"/>
+    <text x="236" y="23" text-anchor="middle" fill="#FAF3E8" font-family="DM Sans, sans-serif" font-size="14" font-weight="500">Scroll Friction</text>
+    <rect x="322" y="0" width="142" height="36" rx="18" fill="#1E1B2B" opacity="0.94"/>
+    <text x="393" y="23" text-anchor="middle" fill="#FAF3E8" font-family="DM Sans, sans-serif" font-size="14" font-weight="500">Sleep Companion</text>
   </g>
 </svg>
-

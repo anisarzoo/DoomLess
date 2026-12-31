@@ -362,8 +362,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                       children: [
                         SvgPicture.asset(
                           'assets/svg/brand_mark.svg',
-                          width: 26,
-                          height: 26,
+                          width: 30,
+                          height: 30,
                         ),
                         const SizedBox(width: 10),
                         Text(
@@ -713,6 +713,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
                   isSkipped,
                   isSnoozed,
                 ),
+                isSnoozed: isSnoozed,
+                isSkipped: isSkipped,
                 countdownLabel: countdownLabel,
                 mindfulPrompt: mindfulPrompt,
                 onTap: () => showLiveScienceSheet(context),

@@ -2,10 +2,10 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
+import 'package:doomless/core/widgets/doomless_owl.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 import 'package:doomless/core/logging/app_logger.dart';
 import 'package:doomless/features/morning_reflection/presentation/morning_reflection_screen.dart';
@@ -477,25 +477,35 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
           const SizedBox(height: 28),
           Row(
             children: [
-              const EyebrowLabel('Nightly Journal', padding: EdgeInsets.zero),
-              const Spacer(),
-              GestureDetector(
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  Navigator.of(context).push(
-                    PageRouteBuilder(
-                      pageBuilder: (_, _, _) => const MorningReflectionScreen(),
-                      transitionsBuilder: (_, animation, _, child) =>
-                          FadeTransition(opacity: animation, child: child),
+              const Expanded(
+                child: EyebrowLabel(
+                  'Nightly Journal',
+                  padding: EdgeInsets.zero,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    Navigator.of(context).push(
+                      PageRouteBuilder(
+                        pageBuilder: (_, _, _) =>
+                            const MorningReflectionScreen(),
+                        transitionsBuilder: (_, animation, _, child) =>
+                            FadeTransition(opacity: animation, child: child),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'Reflect on last night',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyles.dmSans(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: ColorTokens.primaryAccent,
                     ),
-                  );
-                },
-                child: Text(
-                  'Reflect on last night',
-                  style: TextStyles.dmSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: ColorTokens.primaryAccent,
                   ),
                 ),
               ),
@@ -509,11 +519,7 @@ class _RhythmViewState extends ConsumerState<RhythmView> {
               child: Center(
                 child: Column(
                   children: [
-                    SvgPicture.asset(
-                      'assets/svg/empty_journal.svg',
-                      width: 180,
-                      height: 106,
-                    ),
+                    const DoomLessOwl(mood: OwlMood.reading, size: 108),
                     const SizedBox(height: 12),
                     Text(
                       'A quiet page awaits tonight.',

@@ -7,6 +7,7 @@ import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/theme/dusk_canvas.dart';
 import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
+import 'package:doomless/core/widgets/doomless_owl.dart';
 import 'package:doomless/features/sunset_engine/presentation/sunset_provider.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/core/database/doomless_database.dart';
@@ -415,11 +416,11 @@ class _SleepCompanionScreenState extends ConsumerState<SleepCompanionScreen>
                                                   ],
                                                 ),
                                               ),
-                                              child: Center(
-                                                child: SvgPicture.asset(
-                                                  'assets/svg/brand_mark.svg',
-                                                  width: 40,
-                                                  height: 40,
+                                              child: const Center(
+                                                child: DoomLessOwl(
+                                                  mood: OwlMood.sleeping,
+                                                  size: 62,
+                                                  animate: false,
                                                 ),
                                               ),
                                             ),

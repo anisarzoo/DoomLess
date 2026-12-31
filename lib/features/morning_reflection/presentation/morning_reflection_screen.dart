@@ -2,13 +2,13 @@ import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:doomless/features/settings/data/preferences_repository.dart';
 import 'package:doomless/features/home/presentation/dashboard_screen.dart';
 import 'package:doomless/core/theme/color_tokens.dart';
 import 'package:doomless/core/theme/dusk_canvas.dart';
 import 'package:doomless/core/theme/editorial_widgets.dart';
 import 'package:doomless/core/theme/text_styles.dart';
+import 'package:doomless/core/widgets/doomless_owl.dart';
 import 'package:doomless/core/database/doomless_database.dart';
 
 /// Editorial dawn reflection screen featuring bespoke rising-sun SVG art.
@@ -209,15 +209,14 @@ class _MorningReflectionScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SizedBox(height: 8),
-                          Center(
-                            child: SvgPicture.asset(
-                              'assets/svg/morning_dawn.svg',
-                              width: 260,
-                              height: 122,
+                          const SizedBox(height: 12),
+                          const Center(
+                            child: DoomLessOwl(
+                              mood: OwlMood.morning,
+                              size: 112,
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Text(
                             'Good Morning',
                             style: TextStyles.fraunces(

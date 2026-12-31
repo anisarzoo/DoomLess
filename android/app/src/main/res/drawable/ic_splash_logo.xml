@@ -1,18 +1,40 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="128"
-    android:viewportHeight="128">
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <!-- Ivory crescent hammock moon -->
     <path
-        android:fillColor="#F5B242"
-        android:pathData="M67,16A29,29 0,1 0,94 56A23.5,23.5 0,1 1,67 16Z" />
+        android:fillColor="#FAF3E8"
+        android:pathData="M30,132 C26,190 70,230 128,230 C186,230 230,190 226,132 C209,164 174,182 128,182 C82,182 47,164 30,132 Z" />
+    <!-- Plump warm amber owl head -->
     <path
-        android:fillColor="#FFF2DC"
-        android:pathData="M21,80h86a2.75,2.75 0,0 1,0 5.5H21a2.75,2.75 0,0 1,0 -5.5z" />
+        android:fillColor="#F5A623"
+        android:pathData="M59,134 C55,94 68,62 82,60 C93,58 104,78 118,80 C128,76 136,76 146,80 C160,78 171,58 182,60 C196,62 207,94 203,134 C199,168 174,186 128,186 C82,186 63,168 59,134 Z" />
+    <!-- Warm cream face mask -->
     <path
-        android:fillColor="#CCF5A623"
-        android:pathData="M34.5,94h59a2.4,2.4 0,0 1,0 4.8H34.5a2.4,2.4 0,0 1,0 -4.8z" />
+        android:fillColor="#FAF3E8"
+        android:pathData="M128,110 C112,88 76,98 76,130 C76,158 100,174 128,176 C156,174 180,158 180,130 C180,98 144,88 128,110 Z" />
+    <!-- Closed smiling eyes -->
     <path
-        android:fillColor="#80E8836B"
-        android:pathData="M48,107h32a2,2 0,0 1,0 4H48a2,2 0,0 1,0 -4z" />
+        android:strokeColor="#1A1722"
+        android:strokeWidth="9.5"
+        android:strokeLineCap="round"
+        android:pathData="M89,130 Q103,142 115,130" />
+    <path
+        android:strokeColor="#1A1722"
+        android:strokeWidth="9.5"
+        android:strokeLineCap="round"
+        android:pathData="M141,130 Q153,142 167,130" />
+    <!-- Cute rounded coral beak -->
+    <path
+        android:fillColor="#E8836B"
+        android:pathData="M118,142 L138,142 C136,154 132,160 128,160 C124,160 120,154 118,142 Z" />
+    <!-- Coral wing-paws draped over hammock -->
+    <path
+        android:fillColor="#E8836B"
+        android:pathData="M54,177 a22,12 14,1 0,44 10 a22,12 14,1 0,-44 -10 z" />
+    <path
+        android:fillColor="#E8836B"
+        android:pathData="M158,187 a22,12 -14,1 0,44 -10 a22,12 -14,1 0,-44 10 z" />
 </vector>

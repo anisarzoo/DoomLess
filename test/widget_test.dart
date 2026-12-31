@@ -122,7 +122,8 @@ void main() {
       db: testDb,
     );
     await tester.pumpWidget(wrapped);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Good Morning'), findsOneWidget);
     expect(find.textContaining('45 minutes'), findsNothing);
